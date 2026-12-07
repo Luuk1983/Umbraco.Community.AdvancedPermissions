@@ -38,8 +38,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- The manual-testing site pins Umbraco to a specific patch (VersionOverride wins over
+         the central [18.0.0,19.0.0) range in Directory.Packages.props). This keeps local
+         testing on a known-good build; bump it deliberately when validating a newer CMS. -->
+    <PackageReference Include="Umbraco.Cms" VersionOverride="18.3.2" />
+    <!-- Matches the EF Core version the pinned Umbraco above references; the central 10.0.7 pin
+         tracks the package's [18.0.0,19.0.0) floor and would be a downgrade here (NU1605). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" VersionOverride="10.0.12" />
     <PackageReference Include="Umbraco.TheStarterKit" />
   </ItemGroup>
 

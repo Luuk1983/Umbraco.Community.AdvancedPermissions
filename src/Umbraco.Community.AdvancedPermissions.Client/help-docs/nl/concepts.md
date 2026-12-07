@@ -29,6 +29,8 @@ Hiermee druk je patronen uit als "vergrendel de takwortel, maar laat alles erond
 
 De **rij Standaardmachtigingen** bovenaan de editors is een virtuele wortel die een basislijn instelt voor alle content. Invoeren hier gelden overal, tenzij een specifiekere invoer ze overschrijft.
 
+De rij geldt ook voor de plekken zonder knooppunt om een invoer op te zetten: bovenaan de contentboom en de Library, en in hun prullenbakken. Iets op het hoogste niveau aanmaken, verplaatsen, kopiëren, publiceren of sorteren vraagt die machtiging op deze rij. Een prullenbak legen of er iets definitief uit verwijderen vraagt **Verwijderen**; een item terugzetten vraagt **Verplaatsen**, en **Node bekijken** om op te zoeken waar het vandaan kwam. Startnodes worden nog steeds eerst gecontroleerd.
+
 <a id="all-users"></a>
 ## De groep Alle gebruikers
 

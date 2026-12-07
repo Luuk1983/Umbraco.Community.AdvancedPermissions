@@ -61,3 +61,10 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+###############################################################################
+# Umbraco writes umbraco-package-schema.json with LF line endings on every build.
+# Check it out with LF as well, so a build does not mark it as modified when
+# its content is unchanged.
+###############################################################################
+umbraco-package-schema.json text eol=lf

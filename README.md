@@ -71,7 +71,7 @@ Your existing permissions carry over, so nothing needs reconfiguring after insta
 
 ### Content Permissions Editor
 
-Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions row at the top sets a baseline for all content, and the tree shows at a glance which nodes have entries defined.
+Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions row at the top sets a baseline for all content, and the tree shows at a glance which nodes have entries defined. The row also decides what a group may do at the top of the content tree and in its recycle bin, where there is no node to set an entry on: creating, moving, copying, publishing or sorting at the top level needs that permission on the row, emptying the bin or deleting from it permanently needs Delete, and restoring needs Move.
 
 ![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
@@ -117,7 +117,7 @@ As in the Access Viewer, click a cell for the full reasoning behind the result.
 
 ### Library Permissions Editor
 
-The Library holds reusable items — folders and elements — that live outside the main content tree. This editor manages, per user group, what each group may do to those items, node by node, using the same verbs as content (Read, Create, Update, Delete, Publish, Unpublish, Duplicate, Move, Rollback). It works exactly like the Content Permissions Editor: the same Allow/Deny states, inheritance down the tree, scope options, and Priority Override, with a Default permissions row at the top setting the baseline for the whole Library.
+The Library holds reusable items — folders and elements — that live outside the main content tree. This editor manages, per user group, what each group may do to those items, node by node, using the same verbs as content (Read, Create, Update, Delete, Publish, Unpublish, Duplicate, Move, Rollback). It works exactly like the Content Permissions Editor: the same Allow/Deny states, inheritance down the tree, scope options, and Priority Override, with a Default permissions row at the top setting the baseline for the whole Library. As for content, that row also decides what a group may do at the Library root and in the Library recycle bin.
 
 Some cells show a hatched **N/A** — a permission that does not apply to that kind of item. "Create" has no meaning on a single item, and item-only actions (Publish, Unpublish, Duplicate, Rollback) do not apply to a folder itself, only to the items inside it.
 

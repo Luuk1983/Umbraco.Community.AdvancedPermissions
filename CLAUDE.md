@@ -141,8 +141,27 @@ dotnet run --urls http://localhost:5000
 
 12. **Permission conditions use Umbraco's per-node current-user endpoints** — the document, element, element-folder and element-or-element-folder conditions are replaced in `entrypoint.ts` and call `GET /user/current/permissions/document|element`, which Umbraco routes through the package's `IContentPermissionService` / `IElementPermissionService`. For a folder, `AdvancedElementPermissionService.GetPermissionsAsync` returns both the canonical `Umb.Element.*` verbs and the `Umb.ElementContainer.*` ones. Since 18.3 Umbraco resolves these conditions by alias everywhere, so no workspace action needs replacing.
 
+## AI Companion Package — check it on every feature change
+
+The optional AI companion, `Umbraco.Community.AdvancedPermissions.AI`, is a **separate repo** at `D:\github\Umbraco.Community.AdvancedPermissions.AI`. Its `main` branch is still the v18 line and `v17/main` the v17 line; there is no v19 AI line yet. When it is created, `main` becomes the v19 line and v18 moves to `v18/main`. It mirrors this package closely:
+
+- its copilot tools call the resolution services directly
+- its grounding and concept text is copied from `help-docs/en/*.md`, `manifests.ts` and `localization/en.ts`
+- its audit and fix-suggestion logic encodes the permission model
+
+**Whenever a feature is added, changed or removed here, check whether the AI package needs a matching update, and say so explicitly when wrapping up.** That includes bug fixes that change what a permission means or what an editor sees. Typical triggers:
+
+- new or changed concepts, help docs or UI labels
+- menu or navigation changes
+- new factors in effective access (for example start nodes)
+- authorization changes on endpoints
+- new verbs or trees
+- base-package version floors the AI package should require
+
+Small updates can be done in the same session. Larger ones get their own session.
+
 ## Umbraco Reference Source
 
-- Umbraco v19 source (sparse checkout of `release-19.0.0-beta1`): `C:\GitHub\UmbracoVersions\v19\src`
+- Umbraco v19 source (sparse checkout of `release-19.0.0-rc3`): `C:\GitHub\UmbracoVersions\v19\src`
 - Umbraco UI library source: `C:\GitHub\UmbracoVersions\UI-latest`
 - Do not read `node_modules` — use the reference source instead.

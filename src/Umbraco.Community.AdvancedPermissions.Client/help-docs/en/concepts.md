@@ -29,6 +29,8 @@ This lets you express patterns like "lock the branch root, but leave everything 
 
 The **Default permissions row** at the top of the editors is a virtual root that sets a baseline for all content. Entries here apply everywhere unless a more specific entry overrides them.
 
+The row also covers the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission on this row. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
+
 <a id="all-users"></a>
 ## The All Users Group
 

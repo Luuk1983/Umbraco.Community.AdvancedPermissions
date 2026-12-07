@@ -135,6 +135,25 @@ dotnet run --urls http://localhost:5000
 
 10. **Namespace collision with `Umbraco.Cms`**: Since the project namespace is `Umbraco.Community.AdvancedPermissions`, the compiler sees `Umbraco` as a parent namespace. Inline fully-qualified references like `Umbraco.Cms.Core.Models.IContent` used *inside* a class declared in this namespace will resolve against the enclosing `Umbraco` first and fail. Keep all `Umbraco.Cms.*` access in `using` directives at the top of the file (absolute resolution), or use `global::Umbraco.Cms.Core...` for inline references.
 
+## AI Companion Package — check it on every feature change
+
+The optional AI companion, `Umbraco.Community.AdvancedPermissions.AI`, is a **separate repo** at `D:\github\Umbraco.Community.AdvancedPermissions.AI`. Its `main` branch is the v18 line and `v17/main` is the v17 line. It mirrors this package closely:
+
+- its copilot tools call the resolution services directly
+- its grounding and concept text is copied from `help-docs/en/*.md`, `manifests.ts` and `localization/en.ts`
+- its audit and fix-suggestion logic encodes the permission model
+
+**Whenever a feature is added, changed or removed here, check whether the AI package needs a matching update, and say so explicitly when wrapping up.** That includes bug fixes that change what a permission means or what an editor sees. Typical triggers:
+
+- new or changed concepts, help docs or UI labels
+- menu or navigation changes
+- new factors in effective access (for example start nodes)
+- authorization changes on endpoints
+- new verbs or trees
+- base-package version floors the AI package should require
+
+Small updates can be done in the same session. Larger ones get their own session.
+
 ## Umbraco Reference Source
 
 - Umbraco v17 backoffice source: `D:\github\UmbracoVersions\v17\Umbraco-CMS\src\Umbraco.Web.UI.Client`

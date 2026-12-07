@@ -69,7 +69,7 @@ Your existing permissions carry over, so nothing needs reconfiguring after insta
 
 ### Content Permissions Editor
 
-Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions row at the top sets a baseline for all content, and the tree shows at a glance which nodes have entries defined.
+Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions row at the top sets a baseline for all content, and the tree shows at a glance which nodes have entries defined. The row also decides what a group may do at the top of the content tree and in the recycle bin, where there is no node to set an entry on: creating, moving, copying, publishing or sorting at the top level needs that permission on the row, emptying the bin or deleting from it permanently needs Delete, and restoring needs Move.
 
 ![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 

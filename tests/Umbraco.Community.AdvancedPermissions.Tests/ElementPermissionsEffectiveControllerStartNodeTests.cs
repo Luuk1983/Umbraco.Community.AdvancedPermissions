@@ -15,7 +15,7 @@ namespace Umbraco.Community.AdvancedPermissions.Tests;
 
 /// <summary>
 /// Tests that the Library effective endpoints report whether the subject can reach the node through
-/// its Library start nodes (issue #66).
+/// its element start nodes (issue #66).
 /// </summary>
 public sealed class ElementPermissionsEffectiveControllerStartNodeTests
 {
@@ -33,7 +33,7 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
 
     /// <summary>A restricted Library scope used as the classification input.</summary>
     private readonly StartNodeScope _restricted =
-        StartNodeScope.NotApplicableFor(StartNodeTree.Library) with { State = StartNodeSubjectState.Restricted };
+        StartNodeScope.NotApplicableFor(StartNodeTree.Element) with { State = StartNodeSubjectState.Restricted };
 
     /// <summary>Initializes a new instance of the <see cref="ElementPermissionsEffectiveControllerStartNodeTests"/> class.</summary>
     public ElementPermissionsEffectiveControllerStartNodeTests() =>
@@ -46,7 +46,7 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
     {
         var userKey = Guid.NewGuid();
         var nodeKey = SeedElement(123, "-1,60,123");
-        _startNodes.GetScopeForUserAsync(userKey, StartNodeTree.Library).Returns(_restricted);
+        _startNodes.GetScopeForUserAsync(userKey, StartNodeTree.Element).Returns(_restricted);
         _startNodes.Classify(_restricted, "-1,60,123").Returns(StartNodeAccess.NotVisible);
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.GetEffectiveForUser(CancellationToken.None, userKey, nodeKey));
@@ -58,7 +58,7 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
     [Fact]
     public async Task GetEffectiveForRole_VirtualRoot_ClassifiesLibraryRoot()
     {
-        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Library).Returns(_restricted);
+        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Element).Returns(_restricted);
         _startNodes.Classify(_restricted, "-1").Returns(StartNodeAccess.PathOnly);
         _permissionService
             .ResolveForRoleAsync("editors", AdvancedPermissionsConstants.VirtualRootNodeKey, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<IEnumerable<string>?>(), Arg.Any<CancellationToken>())
@@ -75,7 +75,7 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
     public async Task GetEffectiveForUser_UnknownUser_IsAccessible()
     {
         var nodeKey = SeedElement(123, "-1,60,123");
-        _startNodes.GetScopeForUserAsync(Arg.Any<Guid>(), StartNodeTree.Library).Returns((StartNodeScope?)null);
+        _startNodes.GetScopeForUserAsync(Arg.Any<Guid>(), StartNodeTree.Element).Returns((StartNodeScope?)null);
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.GetEffectiveForUser(CancellationToken.None, Guid.NewGuid(), nodeKey));
 
@@ -87,8 +87,8 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
     public async Task GetEffectiveForRole_Everyone_IsAccessible()
     {
         var nodeKey = SeedElement(123, "-1,60,123");
-        var notApplicable = StartNodeScope.NotApplicableFor(StartNodeTree.Library);
-        _startNodes.GetScopeForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Library).Returns(notApplicable);
+        var notApplicable = StartNodeScope.NotApplicableFor(StartNodeTree.Element);
+        _startNodes.GetScopeForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Element).Returns(notApplicable);
         _startNodes.Classify(notApplicable, Arg.Any<string>()).Returns(StartNodeAccess.Accessible);
 
         var ok = Assert.IsType<OkObjectResult>(
@@ -110,14 +110,14 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
 
     /// <summary>
     /// The element's path is read once per row: the path used to resolve the permissions is reused to
-    /// classify the element against the subject's Library start nodes.
+    /// classify the element against the subject's element start nodes.
     /// </summary>
     [Fact]
     public async Task GetEffectiveForUser_KnownElement_ReadsPathOnce()
     {
         var userKey = Guid.NewGuid();
         var nodeKey = SeedElement(123, "-1,60,123");
-        _startNodes.GetScopeForUserAsync(userKey, StartNodeTree.Library).Returns(_restricted);
+        _startNodes.GetScopeForUserAsync(userKey, StartNodeTree.Element).Returns(_restricted);
 
         await _sut.GetEffectiveForUser(CancellationToken.None, userKey, nodeKey);
 

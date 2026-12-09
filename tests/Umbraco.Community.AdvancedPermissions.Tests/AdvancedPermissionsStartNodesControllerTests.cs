@@ -95,7 +95,7 @@ public sealed class AdvancedPermissionsStartNodesControllerTests
         Assert.Empty(body.StartNodes);
     }
 
-    /// <summary>The Library endpoints read Library start nodes.</summary>
+    /// <summary>The Library endpoints read element start nodes.</summary>
     [Fact]
     public async Task GetElementForUser_ReadsLibraryTree()
     {
@@ -107,8 +107,8 @@ public sealed class AdvancedPermissionsStartNodesControllerTests
             [60] = new(60, folderKey, "Shared", "-1,60"),
         };
         var source = new StartNodeSource(StartNodeSourceKind.UserGroup, "editors", "Editors", 60);
-        _startNodes.GetForUserAsync(userKey, StartNodeTree.Library).Returns(new StartNodeSnapshot(
-            StartNodeTree.Library, StartNodeSubjectState.Restricted, [60], nodes,
+        _startNodes.GetForUserAsync(userKey, StartNodeTree.Element).Returns(new StartNodeSnapshot(
+            StartNodeTree.Element, StartNodeSubjectState.Restricted, [60], nodes,
             [new StartNodeSourceResult(source, StartNodeSourceStatus.InUse, null)]));
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.GetElementStartNodesForUser(userKey));
@@ -122,7 +122,7 @@ public sealed class AdvancedPermissionsStartNodesControllerTests
     [Fact]
     public async Task GetElementForRole_UnknownGroup_Returns404()
     {
-        _startNodes.GetForUserGroupAsync("nope", StartNodeTree.Library).Returns((StartNodeSnapshot?)null);
+        _startNodes.GetForUserGroupAsync("nope", StartNodeTree.Element).Returns((StartNodeSnapshot?)null);
 
         Assert.IsType<NotFoundObjectResult>(await _sut.GetElementStartNodesForRole("nope"));
     }

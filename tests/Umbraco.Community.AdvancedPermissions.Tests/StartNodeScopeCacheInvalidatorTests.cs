@@ -33,7 +33,7 @@ public sealed class StartNodeScopeCacheInvalidatorTests
         _sut = new StartNodeScopeCacheInvalidator(_cache);
         var scope = new StartNodeScope(StartNodeTree.Content, StartNodeSubjectState.Restricted, [10], ["-1,10"]);
         _cache.SetForUser(UserKey, scope);
-        _cache.SetForUserGroup("editors", scope with { Tree = StartNodeTree.Library });
+        _cache.SetForUserGroup("editors", scope with { Tree = StartNodeTree.Element });
     }
 
     /// <summary>A saved user (their own start nodes or groups may have changed).</summary>
@@ -46,7 +46,7 @@ public sealed class StartNodeScopeCacheInvalidatorTests
     public void UserDeleted_ClearsScopes() =>
         AssertCleared(() => _sut.Handle(new UserDeletedNotification(Substitute.For<IUser>(), new EventMessages())));
 
-    /// <summary>A saved user group (its content or Library start node may have changed).</summary>
+    /// <summary>A saved user group (its content or element start node may have changed).</summary>
     [Fact]
     public void UserGroupSaved_ClearsScopes() =>
         AssertCleared(() => _sut.Handle(new UserGroupSavedNotification(Substitute.For<IUserGroup>(), new EventMessages())));
@@ -84,7 +84,7 @@ public sealed class StartNodeScopeCacheInvalidatorTests
     public void ContentDeleted_ClearsScopes() =>
         AssertCleared(() => _sut.Handle(new ContentDeletedNotification(Substitute.For<IContent>(), new EventMessages())));
 
-    /// <summary>A moved Library folder: a Library start node's path may have changed.</summary>
+    /// <summary>A moved Library folder: an element start node's path may have changed.</summary>
     [Fact]
     public void EntityContainerMoved_ClearsScopes() =>
 #pragma warning disable CS0618 // The obsolete MoveEventInfo overload is enough to build the notification.
@@ -112,7 +112,7 @@ public sealed class StartNodeScopeCacheInvalidatorTests
         handle();
 
         Assert.Null(_cache.GetForUser(UserKey, StartNodeTree.Content));
-        Assert.Null(_cache.GetForUserGroup("editors", StartNodeTree.Library));
+        Assert.Null(_cache.GetForUserGroup("editors", StartNodeTree.Element));
     }
 
     /// <summary>Builds a Library folder.</summary>

@@ -11,7 +11,7 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers.Models;
 /// </param>
 /// <param name="StartNodeAccess">
 /// Whether the subject can reach the node through its start nodes (content start nodes for content
-/// nodes, Library start nodes for Library nodes): <c>Accessible</c>, <c>PathOnly</c> (an ancestor of
+/// nodes, element start nodes for Library nodes): <c>Accessible</c>, <c>PathOnly</c> (an ancestor of
 /// a start node) or <c>NotVisible</c>.
 /// </param>
 public sealed record EffectivePermissionsResponseModel(

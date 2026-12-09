@@ -159,8 +159,8 @@ export function blockedNoteTerm(startNodes: StartNodesResponse | null, tree: Sta
 
 /**
  * The extra card line for the Library Insert Viewer: a restricted subject can only create inside its
- * Library start nodes, not at the Library root.
- * @param state The subject's Library start-node state; null while loading.
+ * element start nodes, not at the Library root.
+ * @param state The subject's element start-node state; null while loading.
  * @returns The localization key, or null when no note applies.
  */
 export function createNoteTerm(state: StartNodeSubjectState | null | undefined): string | null {

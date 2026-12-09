@@ -194,7 +194,7 @@ public sealed class StartNodeRulesTests
     public void Classify_LibraryRecycleBinWithRootAccess_IsAccessible() =>
         Assert.Equal(StartNodeAccess.Accessible, StartNodeRules.Classify("-1,-22,50", [-1], ["-1"], LibraryBin));
 
-    /// <summary>A Library start node in the Library recycle bin is ignored.</summary>
+    /// <summary>A element start node in the Library recycle bin is ignored.</summary>
     [Fact]
     public void Attribute_LibraryTrashedStartNode_IsIgnored()
     {

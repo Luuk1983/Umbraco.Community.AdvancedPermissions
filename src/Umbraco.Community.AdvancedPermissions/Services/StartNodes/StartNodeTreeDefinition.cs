@@ -8,7 +8,7 @@ using Umbraco.Extensions;
 namespace Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
 /// <summary>
-/// Everything that differs between content and Library start nodes, in one place, so the service
+/// Everything that differs between content and element start nodes, in one place, so the service
 /// and the rules stay the same for both trees.
 /// </summary>
 /// <param name="Tree">The tree this definition describes.</param>
@@ -37,9 +37,9 @@ public sealed record StartNodeTreeDefinition(
         user => user.StartContentIds,
         (user, entityService, appCaches) => user.CalculateContentStartNodeIds(entityService, appCaches));
 
-    /// <summary>Library start nodes, which are always element folders.</summary>
-    public static StartNodeTreeDefinition Library { get; } = new(
-        StartNodeTree.Library,
+    /// <summary>Element start nodes, which are always element folders in the Library.</summary>
+    public static StartNodeTreeDefinition Element { get; } = new(
+        StartNodeTree.Element,
         UmbracoObjectTypes.ElementContainer,
         Constants.System.RecycleBinElement,
         group => group.StartElementId,
@@ -51,5 +51,5 @@ public sealed record StartNodeTreeDefinition(
     /// <param name="tree">The tree.</param>
     /// <returns>The tree's definition.</returns>
     public static StartNodeTreeDefinition For(StartNodeTree tree) =>
-        tree == StartNodeTree.Library ? Library : Content;
+        tree == StartNodeTree.Element ? Element : Content;
 }

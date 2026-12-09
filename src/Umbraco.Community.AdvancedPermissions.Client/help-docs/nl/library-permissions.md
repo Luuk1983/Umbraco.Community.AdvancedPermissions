@@ -19,5 +19,6 @@ Hij werkt precies als de Inhoudsmachtigingen-editor: dezelfde Toestaan/Weigeren-
 ## Goed om te weten
 
 - Een gearceerde **N/A**-cel betekent dat de machtiging niet van toepassing is op dat soort item. "Aanmaken" heeft geen betekenis op een los item (het kan geen andere items bevatten), en item-specifieke acties (Publiceren, Depubliceren, Dupliceren, Terugdraaien) gelden niet voor een map zelf — alleen voor de items erin.
+- **Transfer to Library** (een blok uit een document naar de Library verplaatsen) vereist zowel **Aanmaken** als **Publiceren** op de map waar het heen gaat, of op de rij Standaardmachtigingen voor de root van de Library. Een map die maar één van de twee toestaat, kun je niet kiezen. Een blok met velden die door alle talen worden gedeeld, vereist ook de gebruikersgroepinstelling **Allow editing shared content** (zie **Concepten**).
 
 Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de rij Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.

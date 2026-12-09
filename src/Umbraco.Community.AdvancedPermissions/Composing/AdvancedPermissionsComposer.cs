@@ -114,7 +114,7 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<DocTypePermissionCache>();
         builder.Services.AddSingleton<IDocTypePermissionService, DocTypePermissionService>();
 
-        // Start nodes for the viewers (issue #66): reads Umbraco's combined content and Library start
+        // Start nodes for the viewers (issue #66): reads Umbraco's combined content and element start
         // nodes, never enforces.
         builder.Services.AddSingleton<StartNodeScopeCache>();
         builder.Services.AddSingleton<IStartNodeAccessService, StartNodeAccessService>();

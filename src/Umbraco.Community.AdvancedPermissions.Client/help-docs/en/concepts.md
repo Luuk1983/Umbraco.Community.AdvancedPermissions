@@ -64,6 +64,12 @@ Start nodes decide which part of the content tree a user can reach at all. Umbra
 - **A start node set on the user account** replaces any group start node above or below it on the same branch, even root access. On a branch that no group start node covers, it adds access.
 - **Administrators** reach everything only because their group has root access. There is no other exception.
 - **Deleted or trashed start nodes** are ignored. If a user's own start node is deleted, the user falls back to the group start nodes.
-- **The Library has its own start nodes.** A user group has one Library start node (a Library folder), access to the whole Library, or none. They combine exactly like content start nodes, and Umbraco checks them before any Library permission.
-- **After an upgrade to Umbraco 18**, only the Administrators group has access to the whole Library. Every other existing user group has no Library start node, so its users can't reach the Library until you give the group one.
+- **The Library has its own start nodes**, which Umbraco calls *element start nodes*. A user group has one element start node (a Library folder), access to the whole Library, or none. They combine exactly like content start nodes, and Umbraco checks them before any Library permission.
+- **After an upgrade from Umbraco 17 or earlier**, only the Administrators group has access to the whole Library. Every other existing user group has no element start node, so its users can't reach the Library until you give the group one.
 - Some pickers can be configured to ignore start nodes, and backoffice search applies them slightly differently. The viewers show the tree and editor rules.
+
+## Shared content in multilingual sites
+
+On a document that varies by language, some fields are shared by every language. Since Umbraco 19, editing those shared fields needs the user group setting **Allow editing shared content**. Without it, the shared fields stay read-only, even where Advanced Permissions allows Update. Upgraded sites get this setting from their old configuration.
+
+Advanced Permissions doesn't manage this setting, and the viewers don't show it. If a user can open a document but can't change a field, check this setting and the group's language access.

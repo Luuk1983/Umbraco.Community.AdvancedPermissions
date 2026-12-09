@@ -91,7 +91,7 @@ export class UapLibraryInsertViewerRootElement extends UmbLitElement {
   #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
   #abort: AbortController | null = null;
 
-  /** The subject's Library start nodes and their load state, for the card and the blocked dialog. */
+  /** The subject's element start nodes and their load state, for the card and the blocked dialog. */
   #startNodes = new StartNodesLoader(this, (subject, signal) => getElementStartNodes(subject, signal));
 
   /** Live-event subscription; also the entry point for the manual refresh control. */
@@ -496,7 +496,7 @@ export class UapLibraryInsertViewerRootElement extends UmbLitElement {
    */
   #renderRow(row: DocTypeAuditForNodeRow): TemplateResult {
     // Element-type creation is section-global, so a subject without any Library access is blocked on
-    // every row; a subject with Library start nodes can still create inside them.
+    // every row; a subject with element start nodes can still create inside them.
     if (isBlocked(this._startNodeAccess)) {
       const blockedTitle = this.#localize.term('uap_startNodes_blockedCellTitle');
       return html`

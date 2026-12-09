@@ -123,10 +123,10 @@ public sealed class AdvancedElementContainerPermissionServiceTests
     }
 
     /// <summary>
-    /// Creates a user whose single group has the given Library start node.
+    /// Creates a user whose single group has the given element start node.
     /// </summary>
     /// <param name="key">The user key.</param>
-    /// <param name="startElementId">The group's Library start node id; <c>-1</c> is the Library root.</param>
+    /// <param name="startElementId">The group's element start node id; <c>-1</c> is the Library root.</param>
     /// <returns>The substitute user.</returns>
     private static IUser StubUserWithElementStartNode(Guid key, int startElementId)
     {

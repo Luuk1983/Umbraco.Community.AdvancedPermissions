@@ -255,22 +255,22 @@ public sealed class StartNodeAccessServiceTests
         Assert.All(snapshot.Sources, s => Assert.Equal(StartNodeSourceStatus.InUse, s.Status));
     }
 
-    /// <summary>Library start nodes come from the groups' element start node, not the content one.</summary>
+    /// <summary>Element start nodes come from the groups' element start node, not the content one.</summary>
     [Fact]
     public async Task GetForUserAsync_Library_UsesElementStartNodes()
     {
         var user = StubUser([Group("editors", 10, startElementId: 70)], []);
 
-        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.Library);
+        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.Element);
 
-        Assert.Equal(StartNodeTree.Library, snapshot!.Tree);
+        Assert.Equal(StartNodeTree.Element, snapshot!.Tree);
         Assert.Equal(StartNodeSubjectState.Restricted, snapshot.State);
         Assert.Equal(new[] { 70 }, snapshot.EffectiveStartNodeIds);
         Assert.Equal("Campaigns", snapshot.Nodes[70].Name);
     }
 
     /// <summary>
-    /// Review focus 2: a group with a content start node but no Library start node (an upgraded
+    /// Review focus 2: a group with a content start node but no element start node (an upgraded
     /// site) has no Library access, and its content access is unaffected.
     /// </summary>
     [Fact]
@@ -278,7 +278,7 @@ public sealed class StartNodeAccessServiceTests
     {
         var user = StubUser([Group("editors", 10, startElementId: null)], []);
 
-        var library = await _sut.GetForUserAsync(user.Key, StartNodeTree.Library);
+        var library = await _sut.GetForUserAsync(user.Key, StartNodeTree.Element);
         var content = await _sut.GetForUserAsync(user.Key, StartNodeTree.Content);
 
         Assert.Equal(StartNodeSubjectState.NoAccess, library!.State);
@@ -287,25 +287,25 @@ public sealed class StartNodeAccessServiceTests
         _entityService.DidNotReceive().GetAll(Arg.Any<IEnumerable<UmbracoObjectTypes>>(), Arg.Is<int[]>(ids => ids.Length == 0));
     }
 
-    /// <summary>A user-level Library start node in the Library recycle bin is ignored.</summary>
+    /// <summary>A user-level element start node in the Library recycle bin is ignored.</summary>
     [Fact]
     public async Task GetForUserAsync_Library_TrashedUserNode_FallsBackToGroupNodes()
     {
         var user = StubUser([Group("editors", 10, startElementId: 80)], [], startElementIds: [90]);
 
-        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.Library);
+        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.Element);
 
         Assert.Equal(new[] { 80 }, snapshot!.EffectiveStartNodeIds);
         Assert.Equal(StartNodeSourceStatus.Ignored, snapshot.Sources[1].Status);
     }
 
-    /// <summary>A group's own Library start node is used in user group mode.</summary>
+    /// <summary>A group's own element start node is used in user group mode.</summary>
     [Fact]
     public async Task GetForUserGroupAsync_Library_UsesElementStartNode()
     {
         StubGroup("editors", -1, startElementId: 60);
 
-        var snapshot = await _sut.GetForUserGroupAsync("editors", StartNodeTree.Library);
+        var snapshot = await _sut.GetForUserGroupAsync("editors", StartNodeTree.Element);
 
         Assert.Equal(StartNodeSubjectState.Restricted, snapshot!.State);
         Assert.Equal(new[] { 60 }, snapshot.EffectiveStartNodeIds);
@@ -315,9 +315,9 @@ public sealed class StartNodeAccessServiceTests
     [Fact]
     public async Task GetForUserGroupAsync_Library_Everyone_IsNotApplicable()
     {
-        var snapshot = await _sut.GetForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Library);
+        var snapshot = await _sut.GetForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Element);
 
-        Assert.Equal(StartNodeTree.Library, snapshot!.Tree);
+        Assert.Equal(StartNodeTree.Element, snapshot!.Tree);
         Assert.Equal(StartNodeSubjectState.NotApplicable, snapshot.State);
     }
 
@@ -326,7 +326,7 @@ public sealed class StartNodeAccessServiceTests
     public async Task Classify_Library_AncestorAndBin()
     {
         StubGroup("campaigns", null, startElementId: 70);
-        var scope = await _sut.GetScopeForUserGroupAsync("campaigns", StartNodeTree.Library);
+        var scope = await _sut.GetScopeForUserGroupAsync("campaigns", StartNodeTree.Element);
 
         Assert.Equal(StartNodeAccess.PathOnly, _sut.Classify(scope!, "-1,60"));
         Assert.Equal(StartNodeAccess.Accessible, _sut.Classify(scope!, "-1,60,70,123"));
@@ -371,7 +371,7 @@ public sealed class StartNodeAccessServiceTests
         var user = StubUser([Group("editors", 10, startElementId: 70)], []);
 
         var content = await _sut.GetScopeForUserAsync(user.Key, StartNodeTree.Content);
-        var library = await _sut.GetScopeForUserAsync(user.Key, StartNodeTree.Library);
+        var library = await _sut.GetScopeForUserAsync(user.Key, StartNodeTree.Element);
 
         Assert.Equal(new[] { 10 }, content!.EffectiveStartNodeIds);
         Assert.Equal(new[] { 70 }, library!.EffectiveStartNodeIds);
@@ -419,7 +419,7 @@ public sealed class StartNodeAccessServiceTests
     [Fact]
     public async Task GetScopeForUserGroupAsync_Everyone_IsNotApplicable()
     {
-        var scope = await _sut.GetScopeForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Library);
+        var scope = await _sut.GetScopeForUserGroupAsync(AdvancedPermissionsConstants.EveryoneRoleAlias, StartNodeTree.Element);
 
         Assert.Equal(StartNodeSubjectState.NotApplicable, scope!.State);
         Assert.Equal(StartNodeAccess.Accessible, _sut.Classify(scope, "-1,-22,90"));
@@ -468,7 +468,7 @@ public sealed class StartNodeAccessServiceTests
     {
         StubGroup("shared", null, startElementId: 60);
 
-        var snapshot = await _sut.GetForUserGroupAsync("shared", StartNodeTree.Library);
+        var snapshot = await _sut.GetForUserGroupAsync("shared", StartNodeTree.Element);
 
         Assert.Equal("Shared", snapshot!.Nodes[60].Name);
     }
@@ -476,7 +476,7 @@ public sealed class StartNodeAccessServiceTests
     /// <summary>Builds a substitute user and registers it with the user service.</summary>
     /// <param name="groups">The user's groups.</param>
     /// <param name="startContentIds">The user-level content start node ids.</param>
-    /// <param name="startElementIds">The user-level Library start node ids; none when omitted.</param>
+    /// <param name="startElementIds">The user-level element start node ids; none when omitted.</param>
     /// <returns>The substitute user.</returns>
     private IUser StubUser(IReadOnlyUserGroup[] groups, int[] startContentIds, int[]? startElementIds = null)
     {
@@ -493,7 +493,7 @@ public sealed class StartNodeAccessServiceTests
     /// <summary>Builds a substitute read-only user group, as held on a user.</summary>
     /// <param name="alias">The group alias.</param>
     /// <param name="startContentId">The group start node id; <c>-1</c> is root; <see langword="null"/> is none.</param>
-    /// <param name="startElementId">The group Library start node id; <see langword="null"/> is none.</param>
+    /// <param name="startElementId">The group element start node id; <see langword="null"/> is none.</param>
     /// <returns>The substitute group.</returns>
     private static IReadOnlyUserGroup Group(string alias, int? startContentId, int? startElementId = null)
     {
@@ -508,7 +508,7 @@ public sealed class StartNodeAccessServiceTests
     /// <summary>Registers a substitute user group with the user group service.</summary>
     /// <param name="alias">The group alias.</param>
     /// <param name="startContentId">The group start node id; <c>-1</c> is root; <see langword="null"/> is none.</param>
-    /// <param name="startElementId">The group Library start node id; <see langword="null"/> is none.</param>
+    /// <param name="startElementId">The group element start node id; <see langword="null"/> is none.</param>
     private void StubGroup(string alias, int? startContentId, int? startElementId = null)
     {
         var group = Substitute.For<IUserGroup>();

@@ -51,7 +51,7 @@ public sealed class AccessServerEventHandlerTests
 
     /// <summary>
     /// A user group saved together with its users is also routed. Only this notification clears the
-    /// cached content and Library start nodes of the group's users, so routing it guarantees a viewer
+    /// cached content and element start nodes of the group's users, so routing it guarantees a viewer
     /// refetches after the cache is cleared (issue #66).
     /// </summary>
     [Fact]

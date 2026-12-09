@@ -1,13 +1,13 @@
 namespace Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
-/// <summary>Which start nodes apply: the content tree's or the Library's (element folders).</summary>
+/// <summary>Which start nodes apply: the content tree's, or the element start nodes of the Library (element folders).</summary>
 public enum StartNodeTree
 {
     /// <summary>Content start nodes (<c>StartContentId</c> / <c>StartContentIds</c>).</summary>
     Content,
 
-    /// <summary>Library start nodes on element folders (<c>StartElementId</c> / <c>StartElementIds</c>).</summary>
-    Library,
+    /// <summary>Element start nodes: element folders in the Library (<c>StartElementId</c> / <c>StartElementIds</c>).</summary>
+    Element,
 }
 
 /// <summary>

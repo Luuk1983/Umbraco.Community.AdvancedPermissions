@@ -36,7 +36,7 @@ public sealed class StartNodeScopeCacheInvalidator(StartNodeScopeCache cache)
     /// <param name="notification">The notification.</param>
     public void Handle(UserDeletedNotification notification) => cache.Clear();
 
-    /// <summary>Clears the scopes when a user group is saved: its content or Library start node may have changed.</summary>
+    /// <summary>Clears the scopes when a user group is saved: its content or element start node may have changed.</summary>
     /// <param name="notification">The notification.</param>
     public void Handle(UserGroupSavedNotification notification) => cache.Clear();
 
@@ -64,7 +64,7 @@ public sealed class StartNodeScopeCacheInvalidator(StartNodeScopeCache cache)
     /// <param name="notification">The notification.</param>
     public void Handle(ContentDeletedNotification notification) => cache.Clear();
 
-    /// <summary>Clears the scopes when a Library folder is moved or restored: a Library start node's path may have changed.</summary>
+    /// <summary>Clears the scopes when a Library folder is moved or restored: an element start node's path may have changed.</summary>
     /// <param name="notification">The notification.</param>
     public void Handle(EntityContainerMovedNotification notification) => cache.Clear();
 

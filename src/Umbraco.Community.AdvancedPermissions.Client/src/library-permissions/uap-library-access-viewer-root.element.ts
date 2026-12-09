@@ -57,7 +57,7 @@ interface ViewerTreeNode {
   loading: boolean;
   /** Map of verb → resolved effective permission (null = not yet loaded). */
   effectivePerms: Map<string, EffectivePermission> | null;
-  /** Whether the subject can reach the node through its Library start nodes (null = not yet loaded). */
+  /** Whether the subject can reach the node through its element start nodes (null = not yet loaded). */
   startNodeAccess: StartNodeAccess | null;
   children?: ViewerTreeNode[];
 }
@@ -123,7 +123,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
   #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
   #loadAbortController: AbortController | null = null;
 
-  /** The subject's Library start nodes and their load state, for the card and the blocked dialog. */
+  /** The subject's element start nodes and their load state, for the card and the blocked dialog. */
   #startNodes = new StartNodesLoader(this, (subject, signal) => getElementStartNodes(subject, signal));
 
   /** Live-event subscription; also the entry point for the manual refresh control. */
@@ -278,7 +278,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
   }
 
   /**
-   * Starts loading the subject's Library start nodes into the loader the card and the blocked dialog
+   * Starts loading the subject's element start nodes into the loader the card and the blocked dialog
    * read. Fire and forget: the grid does not depend on it, and the loader reports its own failure.
    * @param signal Aborts when the selection changes.
    * @param background True for a live refresh: keep the current card until the new one arrives.

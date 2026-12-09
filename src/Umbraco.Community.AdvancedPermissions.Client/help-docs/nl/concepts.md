@@ -64,6 +64,12 @@ Startnodes bepalen welk deel van de contentboom een gebruiker überhaupt kan ber
 - **Een startnode op het gebruikersaccount** vervangt elke groepsstartnode boven of onder hem op dezelfde tak, zelfs roottoegang. Op een tak die geen groepsstartnode dekt, geeft hij juist extra toegang.
 - **Beheerders** bereiken alles alleen omdat hun groep roottoegang heeft. Er is geen andere uitzondering.
 - **Verwijderde startnodes of startnodes in de prullenbak** worden genegeerd. Als de eigen startnode van een gebruiker wordt verwijderd, valt de gebruiker terug op de startnodes van de groepen.
-- **De Library heeft eigen startnodes.** Een gebruikersgroep heeft één Library-startnode (een Library-map), toegang tot de hele Library, of geen. Ze worden precies zo gecombineerd als contentstartnodes, en Umbraco controleert ze vóór elke Library-machtiging.
-- **Na een upgrade naar Umbraco 18** heeft alleen de groep Beheerders toegang tot de hele Library. Elke andere bestaande gebruikersgroep heeft geen Library-startnode, dus de gebruikers ervan kunnen de Library pas bereiken als je de groep er een geeft.
+- **De Library heeft eigen startnodes**, die Umbraco *elementstartnodes* noemt. Een gebruikersgroep heeft één elementstartnode (een Library-map), toegang tot de hele Library, of geen. Ze worden precies zo gecombineerd als contentstartnodes, en Umbraco controleert ze vóór elke Library-machtiging.
+- **Na een upgrade vanaf Umbraco 17 of eerder** heeft alleen de groep Beheerders toegang tot de hele Library. Elke andere bestaande gebruikersgroep heeft geen elementstartnode, dus de gebruikers ervan kunnen de Library pas bereiken als je de groep er een geeft.
 - Sommige pickers kunnen zo worden ingesteld dat ze startnodes negeren, en zoeken in de backoffice past ze iets anders toe. De viewers tonen de regels van de boom en de editor.
+
+## Gedeelde content in meertalige sites
+
+Op een document dat per taal verschilt, zijn sommige velden gedeeld door alle talen. Sinds Umbraco 19 is voor het bewerken van die gedeelde velden de gebruikersgroepinstelling **Allow editing shared content** nodig. Zonder die instelling blijven de gedeelde velden alleen-lezen, ook waar Advanced Permissions Bijwerken toestaat. Geüpgradede sites nemen deze instelling over uit hun oude configuratie.
+
+Advanced Permissions beheert deze instelling niet, en de viewers tonen haar niet. Kan een gebruiker een document wel openen maar een veld niet wijzigen, controleer dan deze instelling en de taaltoegang van de groep.

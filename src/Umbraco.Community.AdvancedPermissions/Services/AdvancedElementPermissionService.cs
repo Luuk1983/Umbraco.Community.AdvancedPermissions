@@ -101,7 +101,7 @@ public sealed class AdvancedElementPermissionService(
     /// Its default implementation calls <see cref="AuthorizeAccessAsync(IUser, IEnumerable{Guid}, ISet{string})"/>
     /// once per key, which reads paths and start nodes again for every element. This override decides each
     /// element the same way but reads all paths, the start nodes and the shared ancestor ids once. Unknown
-    /// elements and elements outside the user's Library start nodes are left out.
+    /// elements and elements outside the user's element start nodes are left out.
     /// </remarks>
     /// <param name="user">The user to authorize.</param>
     /// <param name="elementKeys">The elements to check.</param>

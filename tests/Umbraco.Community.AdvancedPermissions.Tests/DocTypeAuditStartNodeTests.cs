@@ -101,8 +101,8 @@ public sealed class DocTypeAuditStartNodeTests
     [Fact]
     public async Task ElementTypeAudit_NoLibraryAccess_IsNotVisible()
     {
-        var noAccess = StartNodeScope.NotApplicableFor(StartNodeTree.Library) with { State = StartNodeSubjectState.NoAccess };
-        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Library).Returns(noAccess);
+        var noAccess = StartNodeScope.NotApplicableFor(StartNodeTree.Element) with { State = StartNodeSubjectState.NoAccess };
+        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Element).Returns(noAccess);
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.ElementTypeAudit(CancellationToken.None, null, "editors"));
 
@@ -113,8 +113,8 @@ public sealed class DocTypeAuditStartNodeTests
     [Fact]
     public async Task ElementTypeAudit_RestrictedLibrary_IsAccessible()
     {
-        var restricted = StartNodeScope.NotApplicableFor(StartNodeTree.Library) with { State = StartNodeSubjectState.Restricted };
-        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Library).Returns(restricted);
+        var restricted = StartNodeScope.NotApplicableFor(StartNodeTree.Element) with { State = StartNodeSubjectState.Restricted };
+        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.Element).Returns(restricted);
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.ElementTypeAudit(CancellationToken.None, null, "editors"));
 
@@ -125,7 +125,7 @@ public sealed class DocTypeAuditStartNodeTests
     [Fact]
     public async Task ElementTypeAudit_UnknownGroup_IsAccessible()
     {
-        _startNodes.GetScopeForUserGroupAsync("ghosts", StartNodeTree.Library).Returns((StartNodeScope?)null);
+        _startNodes.GetScopeForUserGroupAsync("ghosts", StartNodeTree.Element).Returns((StartNodeScope?)null);
 
         var ok = Assert.IsType<OkObjectResult>(await _sut.ElementTypeAudit(CancellationToken.None, null, "ghosts"));
 

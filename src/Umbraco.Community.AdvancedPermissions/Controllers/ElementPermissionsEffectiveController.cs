@@ -25,7 +25,7 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </remarks>
 /// <param name="permissionService">The element advanced permission service.</param>
 /// <param name="entityService">The Umbraco entity service (for path resolution).</param>
-/// <param name="startNodeAccessService">Classifies the node against the subject's Library start nodes.</param>
+/// <param name="startNodeAccessService">Classifies the node against the subject's element start nodes.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class ElementPermissionsEffectiveController(
@@ -40,7 +40,7 @@ public sealed class ElementPermissionsEffectiveController(
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <param name="userKey">The key of the user to resolve for.</param>
     /// <param name="nodeKey">The element/folder key to resolve at.</param>
-    /// <returns>The effective permissions for all element verbs, with full reasoning, plus the node's Library start-node access.</returns>
+    /// <returns>The effective permissions for all element verbs, with full reasoning, plus the node's element start-node access.</returns>
     [HttpGet("element/effective", Name = "GetElementEffectiveForUser")]
     [MapToApiVersion("1.0")]
     [ProducesResponseType<EffectivePermissionsResponseModel>(StatusCodes.Status200OK)]
@@ -57,7 +57,7 @@ public sealed class ElementPermissionsEffectiveController(
         }
 
         var resolved = await permissionService.ResolveAllAsync(userKey, targetKey, pathFromRoot, cancellationToken: cancellationToken);
-        var access = Classify(await startNodeAccessService.GetScopeForUserAsync(userKey, StartNodeTree.Library), path);
+        var access = Classify(await startNodeAccessService.GetScopeForUserAsync(userKey, StartNodeTree.Element), path);
         return Ok(new EffectivePermissionsResponseModel(nodeKey, resolved.Values.Select(MapEffective).ToList(), access.ToString()));
     }
 
@@ -68,7 +68,7 @@ public sealed class ElementPermissionsEffectiveController(
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <param name="roleAlias">The role alias to resolve for.</param>
     /// <param name="nodeKey">The element/folder key to resolve at.</param>
-    /// <returns>The effective permissions for all element verbs, with full reasoning, plus the node's Library start-node access.</returns>
+    /// <returns>The effective permissions for all element verbs, with full reasoning, plus the node's element start-node access.</returns>
     [HttpGet("element/effective/by-role", Name = "GetElementEffectiveForRole")]
     [MapToApiVersion("1.0")]
     [ProducesResponseType<EffectivePermissionsResponseModel>(StatusCodes.Status200OK)]
@@ -85,7 +85,7 @@ public sealed class ElementPermissionsEffectiveController(
         }
 
         var resolved = await permissionService.ResolveForRoleAsync(roleAlias, targetKey, pathFromRoot, cancellationToken: cancellationToken);
-        var access = Classify(await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias, StartNodeTree.Library), path);
+        var access = Classify(await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias, StartNodeTree.Element), path);
         return Ok(new EffectivePermissionsResponseModel(nodeKey, resolved.Values.Select(MapEffective).ToList(), access.ToString()));
     }
 
@@ -114,7 +114,7 @@ public sealed class ElementPermissionsEffectiveController(
     /// Classifies a Library node for a subject. A subject that cannot be found reports
     /// <c>Accessible</c>, so the viewer never shows a restriction it could not verify.
     /// </summary>
-    /// <param name="scope">The subject's Library start-node scope, or <see langword="null"/> when unknown.</param>
+    /// <param name="scope">The subject's element start-node scope, or <see langword="null"/> when unknown.</param>
     /// <param name="path">The node's path, as already read to resolve its permissions.</param>
     /// <returns>The node's start-node access.</returns>
     private StartNodeAccess Classify(StartNodeScope? scope, string path) =>

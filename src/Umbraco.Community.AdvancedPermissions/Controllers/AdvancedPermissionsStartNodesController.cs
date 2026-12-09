@@ -10,7 +10,7 @@ using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
 /// <summary>
-/// Provides the content and Library start nodes of a user or user group, with where each one comes
+/// Provides the content and element start nodes of a user or user group, with where each one comes
 /// from. Feeds the start-node card in the four viewers.
 /// </summary>
 /// <param name="startNodeAccessService">Builds start-node snapshots.</param>
@@ -39,25 +39,25 @@ public sealed class AdvancedPermissionsStartNodesController(IStartNodeAccessServ
     [EndpointSummary("Gets one user group's own content start node.")]
     public Task<IActionResult> GetStartNodesForRole(string roleAlias) => ForUserGroupAsync(roleAlias, StartNodeTree.Content);
 
-    /// <summary>Gets a user's effective Library start nodes and their sources.</summary>
+    /// <summary>Gets a user's effective element start nodes and their sources.</summary>
     /// <param name="userKey">The user's key.</param>
     /// <returns>The start nodes, or 404 when the user does not exist.</returns>
     [HttpGet("element/start-nodes", Name = "GetElementStartNodesForUser")]
     [MapToApiVersion("1.0")]
     [ProducesResponseType<StartNodesResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [EndpointSummary("Gets a user's effective Library start nodes and where each comes from.")]
-    public Task<IActionResult> GetElementStartNodesForUser(Guid userKey) => ForUserAsync(userKey, StartNodeTree.Library);
+    [EndpointSummary("Gets a user's effective element start nodes and where each comes from.")]
+    public Task<IActionResult> GetElementStartNodesForUser(Guid userKey) => ForUserAsync(userKey, StartNodeTree.Element);
 
-    /// <summary>Gets one user group's own Library start node.</summary>
+    /// <summary>Gets one user group's own element start node.</summary>
     /// <param name="roleAlias">The user group alias, or <c>$everyone</c>.</param>
     /// <returns>The start nodes, or 404 when the group does not exist.</returns>
     [HttpGet("element/start-nodes/by-role", Name = "GetElementStartNodesForRole")]
     [MapToApiVersion("1.0")]
     [ProducesResponseType<StartNodesResponseModel>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [EndpointSummary("Gets one user group's own Library start node.")]
-    public Task<IActionResult> GetElementStartNodesForRole(string roleAlias) => ForUserGroupAsync(roleAlias, StartNodeTree.Library);
+    [EndpointSummary("Gets one user group's own element start node.")]
+    public Task<IActionResult> GetElementStartNodesForRole(string roleAlias) => ForUserGroupAsync(roleAlias, StartNodeTree.Element);
 
     /// <summary>Loads and maps a user's snapshot.</summary>
     /// <param name="userKey">The user's key.</param>

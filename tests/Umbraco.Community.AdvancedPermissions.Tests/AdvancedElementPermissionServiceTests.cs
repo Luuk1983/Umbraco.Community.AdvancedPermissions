@@ -211,7 +211,7 @@ public sealed class AdvancedElementPermissionServiceTests
     }
 
     /// <summary>
-    /// An element outside the user's Library start nodes is dropped even when the advanced permissions
+    /// An element outside the user's element start nodes is dropped even when the advanced permissions
     /// would allow it: start-node access is enforced before permissions are resolved.
     /// </summary>
     [Fact]
@@ -499,10 +499,10 @@ public sealed class AdvancedElementPermissionServiceTests
             });
 
     /// <summary>
-    /// Creates a user whose single group has the given Library start node.
+    /// Creates a user whose single group has the given element start node.
     /// </summary>
     /// <param name="key">The user key.</param>
-    /// <param name="startElementId">The group's Library start node id; <c>-1</c> is the Library root.</param>
+    /// <param name="startElementId">The group's element start node id; <c>-1</c> is the Library root.</param>
     /// <returns>The substitute user.</returns>
     private static IUser StubUserWithElementStartNode(Guid key, int startElementId)
     {

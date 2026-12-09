@@ -197,7 +197,7 @@ export const getElementPermissionsForPath = <ThrowOnError extends boolean = fals
 });
 
 /**
- * Gets a user's effective Library start nodes and where each comes from.
+ * Gets a user's effective element start nodes and where each comes from.
  */
 export const getElementStartNodesForUser = <ThrowOnError extends boolean = false>(options?: Options<GetElementStartNodesForUserData, ThrowOnError>): RequestResult<GetElementStartNodesForUserResponses, GetElementStartNodesForUserErrors, ThrowOnError> => (options?.client ?? client).get<GetElementStartNodesForUserResponses, GetElementStartNodesForUserErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -206,7 +206,7 @@ export const getElementStartNodesForUser = <ThrowOnError extends boolean = false
 });
 
 /**
- * Gets one user group's own Library start node.
+ * Gets one user group's own element start node.
  */
 export const getElementStartNodesForRole = <ThrowOnError extends boolean = false>(options?: Options<GetElementStartNodesForRoleData, ThrowOnError>): RequestResult<GetElementStartNodesForRoleResponses, GetElementStartNodesForRoleErrors, ThrowOnError> => (options?.client ?? client).get<GetElementStartNodesForRoleResponses, GetElementStartNodesForRoleErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

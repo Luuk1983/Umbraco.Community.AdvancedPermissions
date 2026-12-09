@@ -65,8 +65,8 @@ Base: `GET|PUT /umbraco/management/api/v1/advanced-permissions/`
 | GET | `/effective/by-role?roleAlias=&nodeKey=` | Effective permissions for a role at a node, plus `startNodeAccess` |
 | GET | `/start-nodes?userKey=` | A user's effective content start nodes and where each comes from |
 | GET | `/start-nodes/by-role?roleAlias=` | One user group's own content start node |
-| GET | `/element/start-nodes?userKey=` | A user's effective Library start nodes and where each comes from |
-| GET | `/element/start-nodes/by-role?roleAlias=` | One user group's own Library start node |
+| GET | `/element/start-nodes?userKey=` | A user's effective element start nodes and where each comes from |
+| GET | `/element/start-nodes/by-role?roleAlias=` | One user group's own element start node |
 
 All endpoints require backoffice authentication and return 401 without it. **No `AddApplicationPart()` is needed** — Umbraco's minimal API discovery works automatically.
 

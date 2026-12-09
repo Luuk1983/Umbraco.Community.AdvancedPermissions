@@ -402,8 +402,8 @@ public sealed class DocTypePermissionsController(
         // Element-type creation is section-global, so the verdict is per subject: blocked only when the
         // subject cannot reach the Library at all. A restricted subject still creates inside its folders.
         var scope = hasUser
-            ? await startNodeAccessService.GetScopeForUserAsync(userKey!.Value, StartNodeTree.Library)
-            : await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias!, StartNodeTree.Library);
+            ? await startNodeAccessService.GetScopeForUserAsync(userKey!.Value, StartNodeTree.Element)
+            : await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias!, StartNodeTree.Element);
         var access = scope?.State == StartNodeSubjectState.NoAccess
             ? StartNodeAccess.NotVisible
             : StartNodeAccess.Accessible;

@@ -83,6 +83,12 @@ export interface EffectivePermissions {
   permissions: EffectivePermission[];
   /** Whether the subject can reach the node through its start nodes. */
   startNodeAccess: StartNodeAccess;
+  /**
+   * Content nodes only: the subject's Document Blueprint access through Document Blueprint start
+   * nodes, which creating a blueprint from a document also needs. Null for Library nodes and when the
+   * subject could not be found.
+   */
+  documentBlueprintAccess?: StartNodeSubjectState | null;
 }
 
 /** Which start nodes apply: the content tree's or the Library's. */

@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} kan ikke bruge ${verb} for “${typeName}”: der er ingen adgang til Library.`,
     startNodes_library_ifAccessHeading: 'Hvis der var adgang til Library:',
+    startNodes_blueprintCellTitle: 'Tilladt her, men ingen adgang til Document Blueprints — klik for detaljer',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Oprettelse af en Document Blueprint kræver også adgang til Document Blueprints. ${subject} har det via en Document Blueprint-startnode.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} har heller ingen adgang til Document Blueprints. Oprettelse af en Document Blueprint kræver både denne tilladelse og en Document Blueprint-startnode.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Tilladt her, men ${subject} har ingen adgang til Document Blueprints, så handlingen vises ikke i backoffice. Oprettelse af en Document Blueprint kræver også en Document Blueprint-startnode, sat på en brugergruppe eller på brugeren.`,
     docTypePermissions_pickDocType: '— Vælg en dokumenttype —',
     docTypePermissions_pickToStart: 'Vælg en brugergruppe og dokumenttype for at begynde.',
     docTypePermissions_defaultRowLabel: 'Standard (gælder overalt)',

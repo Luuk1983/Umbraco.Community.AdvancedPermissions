@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} không thể dùng ${verb} cho “${typeName}”: không có quyền truy cập Library.`,
     startNodes_library_ifAccessHeading: 'Nếu có quyền truy cập Library:',
+    startNodes_blueprintCellTitle: 'Được phép ở đây, nhưng không có quyền truy cập Document Blueprints — nhấp để xem chi tiết',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Tạo Document Blueprint cũng cần quyền truy cập Document Blueprints. ${subject} có quyền này thông qua một nút bắt đầu Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} cũng không có quyền truy cập Document Blueprints. Tạo Document Blueprint cần cả quyền này và một nút bắt đầu Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Được phép ở đây, nhưng ${subject} không có quyền truy cập Document Blueprints, nên hành động sẽ không xuất hiện trong backoffice. Tạo Document Blueprint cũng cần một nút bắt đầu Document Blueprints, được đặt trên nhóm người dùng hoặc trên người dùng.`,
     docTypePermissions_pickDocType: '— Chọn một loại tài liệu —',
     docTypePermissions_pickToStart: 'Chọn một nhóm người dùng và loại tài liệu để bắt đầu.',
     docTypePermissions_defaultRowLabel: 'Mặc định (áp dụng ở mọi nơi)',

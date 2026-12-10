@@ -264,6 +264,50 @@ public sealed class AdvancedPermissionsEffectiveControllerTests
         _entityService.Received(1).GetAllPaths(UmbracoObjectTypes.Document, Arg.Any<Guid[]>());
     }
 
+    // ─── Document Blueprint access (issue #69) ───────────────────────────────
+
+    /// <summary>
+    /// Creating a blueprint also needs blueprint start-node access, so a user's response carries
+    /// their Document Blueprint access state.
+    /// </summary>
+    [Fact]
+    public async Task GetEffectiveForUser_KnownNode_CarriesDocumentBlueprintAccess()
+    {
+        var userKey = Guid.NewGuid();
+        var nodeKey = SeedNode(42, "-1,42");
+        _startNodes.GetScopeForUserAsync(userKey, StartNodeTree.DocumentBlueprint)
+            .Returns(StartNodeScope.NotApplicableFor(StartNodeTree.DocumentBlueprint) with { State = StartNodeSubjectState.NoAccess });
+
+        var ok = Assert.IsType<OkObjectResult>(await _sut.GetEffectiveForUser(CancellationToken.None, userKey, nodeKey));
+
+        Assert.Equal("NoAccess", Assert.IsType<EffectivePermissionsResponseModel>(ok.Value).DocumentBlueprintAccess);
+    }
+
+    /// <summary>Role mode carries the group's own Document Blueprint access.</summary>
+    [Fact]
+    public async Task GetEffectiveForRole_KnownNode_CarriesDocumentBlueprintAccess()
+    {
+        var nodeKey = SeedNode(42, "-1,42");
+        _startNodes.GetScopeForUserGroupAsync("editors", StartNodeTree.DocumentBlueprint)
+            .Returns(StartNodeScope.NotApplicableFor(StartNodeTree.DocumentBlueprint) with { State = StartNodeSubjectState.RootAccess });
+
+        var ok = Assert.IsType<OkObjectResult>(await _sut.GetEffectiveForRole(CancellationToken.None, "editors", nodeKey));
+
+        Assert.Equal("RootAccess", Assert.IsType<EffectivePermissionsResponseModel>(ok.Value).DocumentBlueprintAccess);
+    }
+
+    /// <summary>An unknown subject reports no blueprint access state, so the viewer shows no warning it could not verify.</summary>
+    [Fact]
+    public async Task GetEffectiveForUser_UnknownUser_DocumentBlueprintAccessIsNull()
+    {
+        var nodeKey = SeedNode(42, "-1,42");
+        _startNodes.GetScopeForUserAsync(Arg.Any<Guid>(), Arg.Any<StartNodeTree>()).Returns((StartNodeScope?)null);
+
+        var ok = Assert.IsType<OkObjectResult>(await _sut.GetEffectiveForUser(CancellationToken.None, Guid.NewGuid(), nodeKey));
+
+        Assert.Null(Assert.IsType<EffectivePermissionsResponseModel>(ok.Value).DocumentBlueprintAccess);
+    }
+
     /// <summary>Seeds one known node into the entity service and an empty resolver answer.</summary>
     /// <param name="id">The node id.</param>
     /// <param name="path">The node path.</param>

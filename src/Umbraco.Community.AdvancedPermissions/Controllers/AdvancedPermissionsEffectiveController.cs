@@ -21,7 +21,10 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </remarks>
 /// <param name="permissionService">The advanced permission service.</param>
 /// <param name="entityService">The Umbraco entity service (for path resolution).</param>
-/// <param name="startNodeAccessService">Classifies the node against the subject's content start nodes.</param>
+/// <param name="startNodeAccessService">
+/// Classifies the node against the subject's content start nodes and reports the subject's Document
+/// Blueprint access, which creating a blueprint from a document also needs.
+/// </param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsEffectiveController(
@@ -66,7 +69,8 @@ public sealed class AdvancedPermissionsEffectiveController(
         var resolved = await permissionService.ResolveAllAsync(userKey, nodeKey, pathFromRoot, cancellationToken: cancellationToken);
         var items = resolved.Values.Select(MapEffective).ToList();
         var access = Classify(await startNodeAccessService.GetScopeForUserAsync(userKey, StartNodeTree.Content), path);
-        return Ok(new EffectivePermissionsResponseModel(nodeKey, items, access.ToString()));
+        var blueprintScope = await startNodeAccessService.GetScopeForUserAsync(userKey, StartNodeTree.DocumentBlueprint);
+        return Ok(new EffectivePermissionsResponseModel(nodeKey, items, access.ToString(), blueprintScope?.State.ToString()));
     }
 
     /// <summary>
@@ -103,7 +107,8 @@ public sealed class AdvancedPermissionsEffectiveController(
 
         var items = resolved.Values.Select(MapEffective).ToList();
         var access = Classify(await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias, StartNodeTree.Content), path);
-        return Ok(new EffectivePermissionsResponseModel(nodeKey, items, access.ToString()));
+        var blueprintScope = await startNodeAccessService.GetScopeForUserGroupAsync(roleAlias, StartNodeTree.DocumentBlueprint);
+        return Ok(new EffectivePermissionsResponseModel(nodeKey, items, access.ToString(), blueprintScope?.State.ToString()));
     }
 
     /// <summary>

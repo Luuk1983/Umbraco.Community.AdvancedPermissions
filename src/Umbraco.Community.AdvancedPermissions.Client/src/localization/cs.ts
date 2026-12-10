@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} nemůže použít ${verb} pro „${typeName}“: nemá přístup k Library.`,
     startNodes_library_ifAccessHeading: 'Kdyby existoval přístup k Library:',
+    startNodes_blueprintCellTitle: 'Zde povoleno, ale bez přístupu k Document Blueprints — klikněte pro podrobnosti',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Vytvoření Document Blueprint vyžaduje také přístup k Document Blueprints. ${subject} ho má díky počátečnímu uzlu Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} nemá ani přístup k Document Blueprints. Vytvoření Document Blueprint vyžaduje toto oprávnění i počáteční uzel Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Zde povoleno, ale ${subject} nemá přístup k Document Blueprints, takže se akce v backoffice nezobrazí. Vytvoření Document Blueprint vyžaduje také počáteční uzel Document Blueprints nastavený na skupině uživatelů nebo na uživateli.`,
     docTypePermissions_pickDocType: '— Vyberte typ dokumentu —',
     docTypePermissions_pickToStart: 'Vyberte uživatelskou skupinu a typ dokumentu pro začátek.',
     docTypePermissions_defaultRowLabel: 'Výchozí (platí všude)',

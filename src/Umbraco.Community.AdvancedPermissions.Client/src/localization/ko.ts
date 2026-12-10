@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject}은(는) “${typeName}”에 ${verb}을(를) 사용할 수 없습니다: 라이브러리 접근 권한이 없습니다.`,
     startNodes_library_ifAccessHeading: '라이브러리 접근 권한이 있다면:',
+    startNodes_blueprintCellTitle: '여기서는 허용되지만 Document Blueprints 접근 권한이 없습니다 — 클릭하여 자세히 보기',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Document Blueprint를 만들려면 Document Blueprints 접근 권한도 필요합니다. ${subject}은(는) Document Blueprints 시작 노드를 통해 이 권한이 있습니다.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject}은(는) Document Blueprints 접근 권한도 없습니다. Document Blueprint를 만들려면 이 권한과 Document Blueprints 시작 노드가 모두 필요합니다.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `여기서는 허용되지만 ${subject}은(는) Document Blueprints 접근 권한이 없으므로 이 작업이 백오피스에 표시되지 않습니다. Document Blueprint를 만들려면 사용자 그룹이나 사용자에 설정된 Document Blueprints 시작 노드도 필요합니다.`,
     docTypePermissions_pickDocType: '— 문서 유형 선택 —',
     docTypePermissions_pickToStart: '시작하려면 사용자 그룹과 문서 유형을 선택하세요.',
     docTypePermissions_defaultRowLabel: '기본 (모든 곳에 적용)',

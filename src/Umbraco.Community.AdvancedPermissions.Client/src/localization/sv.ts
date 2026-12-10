@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} kan inte använda ${verb} för ”${typeName}”: det finns ingen åtkomst till biblioteket.`,
     startNodes_library_ifAccessHeading: 'Om det fanns åtkomst till biblioteket:',
+    startNodes_blueprintCellTitle: 'Tillåtet här, men ingen åtkomst till Document Blueprints — klicka för detaljer',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Att skapa en Document Blueprint kräver också åtkomst till Document Blueprints. ${subject} har det via en startnod för Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} har inte heller åtkomst till Document Blueprints. Att skapa en Document Blueprint kräver både den här behörigheten och en startnod för Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Tillåtet här, men ${subject} har ingen åtkomst till Document Blueprints, så åtgärden visas inte i backoffice. Att skapa en Document Blueprint kräver också en startnod för Document Blueprints, angiven på en användargrupp eller på användaren.`,
     docTypePermissions_pickDocType: '— Välj en dokumenttyp —',
     docTypePermissions_pickToStart: 'Välj en användargrupp och dokumenttyp för att börja.',
     docTypePermissions_defaultRowLabel: 'Standard (gäller överallt)',

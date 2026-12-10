@@ -66,7 +66,17 @@ Startnodes bepalen welk deel van de contentboom een gebruiker überhaupt kan ber
 - **Verwijderde startnodes of startnodes in de prullenbak** worden genegeerd. Als de eigen startnode van een gebruiker wordt verwijderd, valt de gebruiker terug op de startnodes van de groepen.
 - **De Library heeft eigen startnodes**, die Umbraco *elementstartnodes* noemt. Een gebruikersgroep heeft één elementstartnode (een Library-map), toegang tot de hele Library, of geen. Ze worden precies zo gecombineerd als contentstartnodes, en Umbraco controleert ze vóór elke Library-machtiging.
 - **Na een upgrade vanaf Umbraco 17 of eerder** heeft alleen de groep Beheerders toegang tot de hele Library. Elke andere bestaande gebruikersgroep heeft geen elementstartnode, dus de gebruikers ervan kunnen de Library pas bereiken als je de groep er een geeft.
+- **Inhoudssjablonen (Document Blueprints) hebben ook eigen startnodes.** Een gebruikersgroep heeft één startnode voor inhoudssjablonen (een sjablonenmap in de Library), toegang tot alle inhoudssjablonen, of geen.
 - Sommige pickers kunnen zo worden ingesteld dat ze startnodes negeren, en zoeken in de backoffice past ze iets anders toe. De viewers tonen de regels van de boom en de editor.
+
+## Inhoudssjablonen aanmaken
+
+Sinds Umbraco 19 vereist het aanmaken van een inhoudssjabloon (Document Blueprint) vanuit een document twee dingen:
+
+- de machtiging **Inhoudssjabloon aanmaken** op het document, die Advanced Permissions beheert, en
+- **toegang tot inhoudssjablonen**: een startnode voor inhoudssjablonen op een van de groepen van de gebruiker of op de gebruiker zelf, of toegang tot alle inhoudssjablonen.
+
+Zonder toegang tot inhoudssjablonen ontbreekt de actie in de backoffice, ook waar Advanced Permissions Inhoudssjabloon aanmaken toestaat. De Access Viewer markeert die cellen en legt het uit in de redenering.
 
 ## Gedeelde content in meertalige sites
 

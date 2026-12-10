@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject}, “${typeName}” için ${verb} kullanamaz: Library’ye erişimi yoktur.`,
     startNodes_library_ifAccessHeading: 'Library’ye erişim olsaydı:',
+    startNodes_blueprintCellTitle: 'Burada izin verildi, ancak Document Blueprints erişimi yok — ayrıntılar için tıklayın',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Document Blueprint oluşturmak Document Blueprints erişimi de gerektirir. ${subject}, bu erişime bir Document Blueprints başlangıç düğümü aracılığıyla sahiptir.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject}, Document Blueprints erişimine de sahip değildir. Document Blueprint oluşturmak bu izni ve bir Document Blueprints başlangıç düğümünü gerektirir.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Burada izin verildi, ancak ${subject} Document Blueprints erişimine sahip değildir, bu yüzden eylem backoffice’te görünmez. Document Blueprint oluşturmak ayrıca bir kullanıcı grubunda veya kullanıcıda ayarlanmış bir Document Blueprints başlangıç düğümü gerektirir.`,
     docTypePermissions_pickDocType: '— Bir belge türü seçin —',
     docTypePermissions_pickToStart: 'Başlamak için bir kullanıcı grubu ve belge türü seçin.',
     docTypePermissions_defaultRowLabel: 'Varsayılan (her yerde geçerli)',

@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} не может использовать ${verb} для «${typeName}»: нет доступа к Library.`,
     startNodes_library_ifAccessHeading: 'Если бы был доступ к Library:',
+    startNodes_blueprintCellTitle: 'Здесь разрешено, но нет доступа к Document Blueprints — нажмите для подробностей',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Для создания Document Blueprint также нужен доступ к Document Blueprints. ${subject} имеет его через начальный узел Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} также не имеет доступа к Document Blueprints. Для создания Document Blueprint нужны это разрешение и начальный узел Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Здесь разрешено, но ${subject} не имеет доступа к Document Blueprints, поэтому действие не появится в backoffice. Для создания Document Blueprint также нужен начальный узел Document Blueprints, заданный в группе пользователей или у пользователя.`,
     docTypePermissions_pickDocType: '— Выберите тип документа —',
     docTypePermissions_pickToStart: 'Выберите группу пользователей и тип документа, чтобы начать.',
     docTypePermissions_defaultRowLabel: 'По умолчанию (применяется везде)',

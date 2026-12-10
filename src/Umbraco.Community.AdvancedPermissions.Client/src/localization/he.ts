@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} אינו יכול להשתמש ב-${verb} עבור “${typeName}”: אין גישה לספרייה.`,
     startNodes_library_ifAccessHeading: 'אילו הייתה גישה לספרייה:',
+    startNodes_blueprintCellTitle: 'מותר כאן, אך אין גישה ל-Document Blueprints — לחץ לפרטים',
+    startNodes_blueprintAccess: (subject: string) =>
+      `יצירת Document Blueprint דורשת גם גישה ל-Document Blueprints. ל-${subject} יש גישה כזו דרך צומת התחלה של Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `גם ל-${subject} אין גישה ל-Document Blueprints. יצירת Document Blueprint דורשת הרשאה זו וגם צומת התחלה של Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `מותר כאן, אך ל-${subject} אין גישה ל-Document Blueprints, ולכן הפעולה לא תופיע ב-backoffice. יצירת Document Blueprint דורשת גם צומת התחלה של Document Blueprints, המוגדר בקבוצת משתמשים או במשתמש.`,
     docTypePermissions_pickDocType: '— בחר סוג מסמך —',
     docTypePermissions_pickToStart: 'בחר קבוצת משתמשים וסוג מסמך כדי להתחיל.',
     docTypePermissions_defaultRowLabel: 'ברירת מחדל (חל בכל מקום)',

@@ -196,6 +196,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} kan ${verb} niet gebruiken voor “${typeName}”: er is geen toegang tot de Library.`,
     startNodes_library_ifAccessHeading: 'Als er wel toegang tot de Library zou zijn:',
+    startNodes_blueprintCellTitle: 'Hier toegestaan, maar geen toegang tot inhoudssjablonen — klik voor details',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Een inhoudssjabloon aanmaken vereist ook toegang tot inhoudssjablonen. ${subject} heeft die via een startnode voor inhoudssjablonen.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} heeft ook geen toegang tot inhoudssjablonen. Een inhoudssjabloon aanmaken vereist deze machtiging én een startnode voor inhoudssjablonen.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Hier toegestaan, maar ${subject} heeft geen toegang tot inhoudssjablonen, dus de actie verschijnt niet in de backoffice. Een inhoudssjabloon aanmaken vereist ook een startnode voor inhoudssjablonen, ingesteld op een gebruikersgroep of op de gebruiker.`,
     docTypePermissions_pickDocType: '— Selecteer een documenttype —',
     docTypePermissions_pickToStart: 'Kies een gebruikersgroep en documenttype om te beginnen.',
     docTypePermissions_defaultRowLabel: 'Standaard (geldt overal)',

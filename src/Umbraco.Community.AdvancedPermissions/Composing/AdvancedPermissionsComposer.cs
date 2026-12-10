@@ -137,6 +137,13 @@ public sealed class AdvancedPermissionsComposer : IComposer
         // claims - so this line and AdvancedPermissionsEventAuthorizer are the whole access story.
         // One authorizer claims every source, so there is no second list to fall out of step.
         builder.EventSourceAuthorizers().Append<AdvancedPermissionsEventAuthorizer>();
+
+        // Umbraco's own document and Library events are filtered per recipient by start nodes only.
+        // These add the Read check: Umbraco delivers an event only to users every filter for its source
+        // lets through, so they narrow Umbraco's decision and never widen it (issue #70).
+        builder.ServerEventAccessFilters()
+            .Append<DocumentReadServerEventAccessFilter>()
+            .Append<ElementReadServerEventAccessFilter>();
     }
 
     /// <summary>

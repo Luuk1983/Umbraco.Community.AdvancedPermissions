@@ -43,7 +43,7 @@ export function blueprintAccessNote(
  * @param verb The cell's verb.
  * @param isAllowed Whether the verb is allowed at the node.
  * @param access The subject's Document Blueprint access.
- * @returns True when the cell should be flagged.
+ * @returns True when the cell should be shown dimmed (outside-allowed).
  */
 export function lacksBlueprintAccess(
   verb: string,

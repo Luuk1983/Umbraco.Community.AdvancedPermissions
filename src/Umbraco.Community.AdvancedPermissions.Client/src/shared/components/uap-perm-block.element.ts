@@ -37,8 +37,10 @@ export class UapPermBlockElement extends LitElement {
   @property({ type: Boolean }) pending = false;
 
   /**
-   * When true, dims the allow/deny block and applies a dashed muted border, flagging a doc type
-   * that resolves allow/deny but isn't currently an insert option on the node. Uniform path only;
+   * When true, dims the allow/deny block and applies a dashed muted border: the permission resolves,
+   * but Umbraco would not offer the action here anyway. Used for a doc type
+   * that isn't currently an insert option on the node (Insert Options Viewer), and for an allowed
+   * Create Document Blueprint without Document Blueprint access (Access Viewer). Uniform path only;
    * the allow/deny fill (and ✓/✗ icon) is retained so the underlying state still reads.
    */
   @property({ type: Boolean, attribute: 'outside-allowed' }) outsideAllowed = false;

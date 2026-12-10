@@ -28,7 +28,7 @@ De viewer houdt ook rekening met de **startnodes** van het onderwerp, omdat Umbr
 
 Een inhoudssjabloon (Document Blueprint) aanmaken vanuit een document vereist twee dingen: de machtiging **Inhoudssjabloon aanmaken** op het document, en **toegang tot inhoudssjablonen** via een startnode voor inhoudssjablonen. Advanced Permissions beheert alleen het eerste.
 
-- Is Inhoudssjabloon aanmaken toegestaan maar heeft het onderwerp geen toegang tot inhoudssjablonen, dan krijgt de cel een klein **!**-teken. De actie verschijnt dan niet in de backoffice.
+- Is Inhoudssjabloon aanmaken toegestaan maar heeft het onderwerp geen toegang tot inhoudssjablonen, dan wordt de cel **gedimd** getoond, net als in de Insert Options Viewer: de toegestane machtiging is nog te zien, maar de actie verschijnt niet in de backoffice. Klik erop om te zien waarom.
 - Klik op de cel: de redenering zegt of het onderwerp toegang tot inhoudssjablonen heeft.
 - Met een gebruikersgroep geselecteerd gebruikt de viewer de eigen startnode voor inhoudssjablonen van die groep. Kies een gebruiker om het gecombineerde resultaat van al hun groepen te zien.
 

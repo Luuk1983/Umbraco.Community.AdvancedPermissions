@@ -744,18 +744,20 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     const wasOverride = perm?.wasPriorityOverrideActive === true;
     const info: CellInfo = { split: false, nodeClass: cls, descClass: cls, nodeOverride: wasOverride, descOverride: wasOverride };
     // Allowed, but unusable: creating a blueprint also needs Document Blueprint access (issue #69).
+    // Shown dimmed, like a document type that isn't an insert option in the Insert Options Viewer:
+    // the resolved permission still reads, but Umbraco won't offer the action here.
     const noBlueprintAccess = lacksBlueprintAccess(verb, isAllowed, node.documentBlueprintAccess);
     const title = noBlueprintAccess
       ? this.#localize.term('uap_startNodes_blueprintCellTitle')
       : this.#localize.term('uap_clickForReasoning', isAllowed ? this.#localize.term('uap_allow') : this.#localize.term('uap_deny'));
 
     return html`
-      <td class="perm-td ${noBlueprintAccess ? 'has-flag' : ''}" title=${title}
+      <td class="perm-td" title=${title}
         @click=${() => this.#openReasoning(node, verb)}>
         <uap-perm-block
           .info=${info}
+          ?outside-allowed=${noBlueprintAccess}
           priority-override-title=${this.#localize.term('uap_priorityOverrideWonTitle')}></uap-perm-block>
-        ${noBlueprintAccess ? html`<span class="cell-flag" aria-hidden="true">!</span>` : nothing}
       </td>
     `;
   }
@@ -968,25 +970,6 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       text-align: center;
       vertical-align: middle;
       cursor: pointer;
-    }
-    .perm-td.has-flag {
-      position: relative;
-    }
-    /* Allowed, but the subject has no Document Blueprint access (issue #69). */
-    .cell-flag {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 14px;
-      text-align: center;
-      color: var(--uui-color-warning-contrast, #000);
-      background: var(--uui-color-warning, #fbd142);
-      pointer-events: none;
     }
 
   `;

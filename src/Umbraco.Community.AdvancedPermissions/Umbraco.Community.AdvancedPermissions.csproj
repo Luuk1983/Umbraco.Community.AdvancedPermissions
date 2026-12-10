@@ -49,6 +49,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Lets the tests reach internal types, such as the server-event Read filters, without making
+         them part of the public API. -->
+    <InternalsVisibleTo Include="Umbraco.Community.AdvancedPermissions.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Public contract package: a REAL NuGet dependency (no PrivateAssets), so it is declared in
          the .nuspec and shared by add-ons/overrides. Excluded from the bundle target below. -->
     <ProjectReference Include="..\Umbraco.Community.AdvancedPermissions.Abstractions\Umbraco.Community.AdvancedPermissions.Abstractions.csproj" />

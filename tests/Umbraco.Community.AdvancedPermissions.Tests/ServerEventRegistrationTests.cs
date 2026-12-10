@@ -9,6 +9,7 @@ using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Models.ServerEvents;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.ServerEvents;
+using Umbraco.Cms.Core.Services.Filters;
 using Umbraco.Community.AdvancedPermissions.Composing;
 using Umbraco.Community.AdvancedPermissions.Notifications;
 using Umbraco.Community.AdvancedPermissions.ServerEvents;
@@ -171,6 +172,30 @@ public sealed class ServerEventRegistrationTests
         var lastOther = IndexOfLast(registrations, isServerEvent: false);
 
         Assert.True(firstServerEvent < lastOther);
+    }
+
+    /// <summary>
+    /// Both Read filters are appended to Umbraco's server-event access filters (issue #70). A filter that
+    /// is never registered fails silently: denied users simply keep receiving document and Library events.
+    /// </summary>
+    [Fact]
+    public void ReadFilters_AreAppendedToUmbracosAccessFilters()
+    {
+        var accessFilters = new ServerEventAccessFilterCollectionBuilder();
+        var builder = Substitute.For<IUmbracoBuilder>();
+        builder.Services.Returns(new ServiceCollection());
+        builder.WithCollectionBuilder<ContentTypeFilterCollectionBuilder>().Returns(new ContentTypeFilterCollectionBuilder());
+        builder.WithCollectionBuilder<EventSourceAuthorizerCollectionBuilder>().Returns(new EventSourceAuthorizerCollectionBuilder());
+        builder.WithCollectionBuilder<ServerEventAccessFilterCollectionBuilder>().Returns(accessFilters);
+
+        var method = typeof(AdvancedPermissionsComposer).GetMethod(
+            "RegisterServices",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+        method.Invoke(null, [builder]);
+
+        Assert.Contains(typeof(DocumentReadServerEventAccessFilter), accessFilters.GetTypes());
+        Assert.Contains(typeof(ElementReadServerEventAccessFilter), accessFilters.GetTypes());
     }
 
     /// <summary>Gets whether a descriptor registers one of the server-event handlers.</summary>

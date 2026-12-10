@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} nie może użyć ${verb} dla „${typeName}”: brak dostępu do Library.`,
     startNodes_library_ifAccessHeading: 'Gdyby był dostęp do Library:',
+    startNodes_blueprintCellTitle: 'Dozwolone tutaj, ale brak dostępu do Document Blueprints — kliknij, aby zobaczyć szczegóły',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Utworzenie Document Blueprint wymaga też dostępu do Document Blueprints. ${subject} ma go dzięki węzłowi startowemu Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} nie ma też dostępu do Document Blueprints. Utworzenie Document Blueprint wymaga tego uprawnienia oraz węzła startowego Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Dozwolone tutaj, ale ${subject} nie ma dostępu do Document Blueprints, więc akcja nie pojawia się w backoffice. Utworzenie Document Blueprint wymaga też węzła startowego Document Blueprints, ustawionego w grupie użytkowników lub u użytkownika.`,
     docTypePermissions_pickDocType: '— Wybierz typ dokumentu —',
     docTypePermissions_pickToStart: 'Wybierz grupę użytkowników i typ dokumentu, aby rozpocząć.',
     docTypePermissions_defaultRowLabel: 'Domyślne (dotyczy wszędzie)',

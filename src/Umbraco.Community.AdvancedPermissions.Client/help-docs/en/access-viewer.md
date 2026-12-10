@@ -24,4 +24,12 @@ The viewer also takes the subject's **start nodes** into account, because Umbrac
 - Click a blocked cell to see why, and what the permissions would be if the node were inside a start node.
 - With a user group selected, the viewer uses that group's own start node. A user gets the combined start nodes of all their groups, so pick a user to see the real result.
 
+## Create Document Blueprint
+
+Creating a Document Blueprint from a document needs two things: the **Create Document Blueprint** permission on the document, and **Document Blueprint access** through a Document Blueprint start node. Advanced Permissions only manages the first.
+
+- When Create Document Blueprint is allowed but the subject has no Document Blueprint access, the cell gets a small **!** marker. The action won't appear in the backoffice.
+- Click the cell: the reasoning says whether the subject has Document Blueprint access.
+- With a user group selected, the viewer uses that group's own Document Blueprint start node. Pick a user to see the combined result of all their groups.
+
 See the **Concepts** tab for how permissions are resolved.

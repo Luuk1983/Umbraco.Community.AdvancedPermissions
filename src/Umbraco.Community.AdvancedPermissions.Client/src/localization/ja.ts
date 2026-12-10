@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} は「${typeName}」に ${verb} を使用できません: ライブラリへのアクセスがありません。`,
     startNodes_library_ifAccessHeading: 'ライブラリへのアクセスがあった場合:',
+    startNodes_blueprintCellTitle: 'ここでは許可されていますが、Document Blueprints へのアクセスがありません — クリックして詳細を表示',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Document Blueprint の作成には Document Blueprints へのアクセスも必要です。${subject} は Document Blueprints の開始ノードを通じてアクセスできます。`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} は Document Blueprints へのアクセスもありません。Document Blueprint の作成には、この権限と Document Blueprints の開始ノードの両方が必要です。`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `ここでは許可されていますが、${subject} は Document Blueprints へのアクセスがないため、このアクションはバックオフィスに表示されません。Document Blueprint の作成には、ユーザーグループまたはユーザーに設定された Document Blueprints の開始ノードも必要です。`,
     docTypePermissions_pickDocType: '— ドキュメントタイプを選択 —',
     docTypePermissions_pickToStart: '開始するにはユーザーグループとドキュメントタイプを選択してください。',
     docTypePermissions_defaultRowLabel: 'デフォルト（すべてに適用）',

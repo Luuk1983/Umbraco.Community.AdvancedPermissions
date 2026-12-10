@@ -24,4 +24,12 @@ De viewer houdt ook rekening met de **startnodes** van het onderwerp, omdat Umbr
 - Klik op een geblokkeerde cel om te zien waarom, en wat de machtigingen zouden zijn als de node binnen een startnode viel.
 - Met een gebruikersgroep geselecteerd gebruikt de viewer de eigen startnode van die groep. Een gebruiker krijgt de gecombineerde startnodes van al hun groepen; kies dus een gebruiker om het echte resultaat te zien.
 
+## Inhoudssjabloon aanmaken
+
+Een inhoudssjabloon (Document Blueprint) aanmaken vanuit een document vereist twee dingen: de machtiging **Inhoudssjabloon aanmaken** op het document, en **toegang tot inhoudssjablonen** via een startnode voor inhoudssjablonen. Advanced Permissions beheert alleen het eerste.
+
+- Is Inhoudssjabloon aanmaken toegestaan maar heeft het onderwerp geen toegang tot inhoudssjablonen, dan krijgt de cel een klein **!**-teken. De actie verschijnt dan niet in de backoffice.
+- Klik op de cel: de redenering zegt of het onderwerp toegang tot inhoudssjablonen heeft.
+- Met een gebruikersgroep geselecteerd gebruikt de viewer de eigen startnode voor inhoudssjablonen van die groep. Kies een gebruiker om het gecombineerde resultaat van al hun groepen te zien.
+
 Zie het tabblad **Concepten** voor hoe machtigingen worden opgelost.

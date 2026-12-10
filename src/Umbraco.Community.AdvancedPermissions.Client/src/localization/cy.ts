@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `Ni all ${subject} ddefnyddio ${verb} ar gyfer “${typeName}”: does dim mynediad i’r Library.`,
     startNodes_library_ifAccessHeading: 'Pe bai mynediad i’r Library:',
+    startNodes_blueprintCellTitle: 'Caniateir yma, ond dim mynediad i Document Blueprints — cliciwch am fanylion',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Mae creu Document Blueprint hefyd angen mynediad i Document Blueprints. Mae gan ${subject} hwn drwy nod cychwyn Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `Does gan ${subject} ddim mynediad i Document Blueprints chwaith. Mae creu Document Blueprint angen y caniatâd hwn a nod cychwyn Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Caniateir yma, ond does gan ${subject} ddim mynediad i Document Blueprints, felly nid yw’r weithred yn ymddangos yn y backoffice. Mae creu Document Blueprint hefyd angen nod cychwyn Document Blueprints, wedi’i osod ar grŵp defnyddwyr neu ar y defnyddiwr.`,
     docTypePermissions_pickDocType: '— Dewiswch fath o ddogfen —',
     docTypePermissions_pickToStart: 'Dewiswch grŵp defnyddiwr a math o ddogfen i ddechrau.',
     docTypePermissions_defaultRowLabel: 'Diofyn (yn gymwys ym mhobman)',

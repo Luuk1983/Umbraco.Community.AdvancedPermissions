@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `لا يمكن لـ ${subject} استخدام ${verb} لـ “${typeName}”: لا يوجد وصول إلى Library.`,
     startNodes_library_ifAccessHeading: 'لو كان هناك وصول إلى Library:',
+    startNodes_blueprintCellTitle: 'مسموح هنا، ولكن لا يوجد وصول إلى Document Blueprints — انقر للتفاصيل',
+    startNodes_blueprintAccess: (subject: string) =>
+      `يتطلب إنشاء Document Blueprint أيضًا الوصول إلى Document Blueprints. لدى ${subject} هذا الوصول عبر عقدة بداية لـ Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `لا يملك ${subject} أيضًا وصولًا إلى Document Blueprints. يتطلب إنشاء Document Blueprint هذا الإذن وعقدة بداية لـ Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `مسموح هنا، ولكن لا يملك ${subject} وصولًا إلى Document Blueprints، لذا لن يظهر الإجراء في الواجهة الخلفية. يتطلب إنشاء Document Blueprint أيضًا عقدة بداية لـ Document Blueprints، تُعيَّن على مجموعة مستخدمين أو على المستخدم.`,
     docTypePermissions_pickDocType: '— اختر نوع وثيقة —',
     docTypePermissions_pickToStart: 'اختر مجموعة مستخدمين ونوع وثيقة للبدء.',
     docTypePermissions_defaultRowLabel: 'الافتراضي (ينطبق في كل مكان)',

@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} can't use ${verb} for “${typeName}”: they have no access to the Library.`,
     startNodes_library_ifAccessHeading: 'If they had access to the Library:',
+    startNodes_blueprintCellTitle: 'Allowed here, but no Document Blueprint access — click for details',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Creating a Document Blueprint also needs Document Blueprint access. ${subject} has it through a Document Blueprint start node.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} also has no Document Blueprint access. Creating a Document Blueprint needs this permission and a Document Blueprint start node.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Allowed here, but ${subject} has no Document Blueprint access, so the action won't appear in the backoffice. Creating a Document Blueprint also needs a Document Blueprint start node, set on a user group or on the user.`,
     docTypePermissions_pickDocType: '— Select a document type —',
     docTypePermissions_pickToStart: 'Pick a role and document type to start.',
     docTypePermissions_defaultRowLabel: 'Default (applies everywhere)',

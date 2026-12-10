@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} 無法對「${typeName}」使用 ${verb}：沒有 Library 存取權。`,
     startNodes_library_ifAccessHeading: '如果擁有 Library 存取權：',
+    startNodes_blueprintCellTitle: '此處允許，但沒有 Document Blueprints 存取權 — 點擊查看詳細資訊',
+    startNodes_blueprintAccess: (subject: string) =>
+      `建立 Document Blueprint 還需要 Document Blueprints 存取權。${subject} 透過 Document Blueprints 起始節點擁有此存取權。`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} 也沒有 Document Blueprints 存取權。建立 Document Blueprint 需要此權限以及 Document Blueprints 起始節點。`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `此處允許，但 ${subject} 沒有 Document Blueprints 存取權，因此該動作不會出現在後台中。建立 Document Blueprint 還需要在使用者群組或使用者上設定的 Document Blueprints 起始節點。`,
     docTypePermissions_pickDocType: '— 選擇文檔類型 —',
     docTypePermissions_pickToStart: '選擇使用者群組與文檔類型以開始。',
     docTypePermissions_defaultRowLabel: '預設（套用至各處）',

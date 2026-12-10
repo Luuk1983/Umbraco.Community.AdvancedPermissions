@@ -12,10 +12,13 @@ import type {
   PathNode,
   PermissionEntry,
   StartNodeAccess,
+  StartNodeSubjectState,
 } from '../models/permission.models.js';
 import { getVerbs, getRoles, getTreeRoot, getTreeChildren, getEffectiveForUser, getEffectiveForRole, getPermissionsForPath, getStartNodes } from '../api/advanced-permissions.api.js';
 import { blockedPlaceholderPermission, isBlocked, rowBadge } from '../start-nodes/start-node-display.js';
 import { StartNodesLoader } from '../start-nodes/start-nodes-loader.js';
+import { blueprintAccessNote, lacksBlueprintAccess } from '../start-nodes/blueprint-access.js';
+import type { BlueprintAccessNote } from '../start-nodes/blueprint-access.js';
 
 import { UAP_ROLE_PICKER_MODAL } from './role-picker-modal.token.js';
 import { UAP_USER_PICKER_MODAL } from './user-picker-modal.token.js';
@@ -47,6 +50,8 @@ interface ViewerTreeNode {
   effectivePerms: Map<string, EffectivePermission> | null;
   /** Whether the subject can reach the node through its start nodes (null = not yet loaded). */
   startNodeAccess: StartNodeAccess | null;
+  /** The subject's Document Blueprint access, as reported with the node's answer (null = unknown). */
+  documentBlueprintAccess: StartNodeSubjectState | null;
   children?: ViewerTreeNode[];
 }
 
@@ -252,6 +257,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
         loading: false,
         effectivePerms: null,
         startNodeAccess: null,
+        documentBlueprintAccess: null,
       }));
       // Load effective permissions for root nodes in batches to avoid request flooding
       await this.#loadEffectiveBatch(this._treeNodes, controller.signal);
@@ -344,6 +350,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     for (const node of nodes) {
       node.effectivePerms = null;
       node.startNodeAccess = null;
+      node.documentBlueprintAccess = null;
       if (node.children) this.#clearEffectiveRecursive(node.children);
     }
   }
@@ -404,6 +411,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       }
       node.effectivePerms = permsMap;
       node.startNodeAccess = result.startNodeAccess;
+      node.documentBlueprintAccess = result.documentBlueprintAccess ?? null;
       this._treeNodes = [...this._treeNodes]; // trigger re-render
       return true;
     } catch {
@@ -438,6 +446,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
         loading: false,
         effectivePerms: null,
         startNodeAccess: null,
+        documentBlueprintAccess: null,
       }));
       this.#updateNode(node.key, { expanded: true, loading: false, children: childNodes });
       // Load effective permissions in batches
@@ -734,13 +743,19 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     const cls: 'allow' | 'deny' = isAllowed ? 'allow' : 'deny';
     const wasOverride = perm?.wasPriorityOverrideActive === true;
     const info: CellInfo = { split: false, nodeClass: cls, descClass: cls, nodeOverride: wasOverride, descOverride: wasOverride };
+    // Allowed, but unusable: creating a blueprint also needs Document Blueprint access (issue #69).
+    const noBlueprintAccess = lacksBlueprintAccess(verb, isAllowed, node.documentBlueprintAccess);
+    const title = noBlueprintAccess
+      ? this.#localize.term('uap_startNodes_blueprintCellTitle')
+      : this.#localize.term('uap_clickForReasoning', isAllowed ? this.#localize.term('uap_allow') : this.#localize.term('uap_deny'));
 
     return html`
-      <td class="perm-td" title=${this.#localize.term('uap_clickForReasoning', isAllowed ? this.#localize.term('uap_allow') : this.#localize.term('uap_deny'))}
+      <td class="perm-td ${noBlueprintAccess ? 'has-flag' : ''}" title=${title}
         @click=${() => this.#openReasoning(node, verb)}>
         <uap-perm-block
           .info=${info}
           priority-override-title=${this.#localize.term('uap_priorityOverrideWonTitle')}></uap-perm-block>
+        ${noBlueprintAccess ? html`<span class="cell-flag" aria-hidden="true">!</span>` : nothing}
       </td>
     `;
   }
@@ -805,6 +820,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
         .defaultState=${'deny'}
         .startNodeAccess=${this._reasoningNode?.startNodeAccess ?? 'Accessible'}
         .startNodes=${this.#startNodes.data}
+        .accessNote=${this.#currentBlueprintNote()}
         .roleNameLookup=${(alias: string) => this.#roleName(alias)}
         @uap-reasoning-close=${this.#onReasoningClose}>
       </uap-reasoning-dialog>
@@ -821,6 +837,13 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     return isBlocked(this._reasoningNode.startNodeAccess)
       ? blockedPlaceholderPermission(this._reasoningVerb)
       : null;
+  }
+
+  /** Returns the Document Blueprint access note for the reasoning dialog, if the verb needs one. */
+  #currentBlueprintNote(): BlueprintAccessNote | null {
+    const perm = this.#currentEffectivePerm();
+    if (!this._reasoningNode || !this._reasoningVerb || !perm) return null;
+    return blueprintAccessNote(this._reasoningVerb, perm.isAllowed, this._reasoningNode.documentBlueprintAccess);
   }
 
   /** Returns the subject's display name for the reasoning dialog banner. */
@@ -945,6 +968,25 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       text-align: center;
       vertical-align: middle;
       cursor: pointer;
+    }
+    .perm-td.has-flag {
+      position: relative;
+    }
+    /* Allowed, but the subject has no Document Blueprint access (issue #69). */
+    .cell-flag {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 14px;
+      text-align: center;
+      color: var(--uui-color-warning-contrast, #000);
+      background: var(--uui-color-warning, #fbd142);
+      pointer-events: none;
     }
 
   `;

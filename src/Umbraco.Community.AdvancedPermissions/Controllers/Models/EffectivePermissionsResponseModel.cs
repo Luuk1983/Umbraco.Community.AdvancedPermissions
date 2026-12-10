@@ -14,10 +14,18 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers.Models;
 /// nodes, element start nodes for Library nodes): <c>Accessible</c>, <c>PathOnly</c> (an ancestor of
 /// a start node) or <c>NotVisible</c>.
 /// </param>
+/// <param name="DocumentBlueprintAccess">
+/// Content nodes only: the subject's Document Blueprint access through blueprint start nodes:
+/// <c>RootAccess</c>, <c>Restricted</c> (one or more blueprint folders), <c>NoAccess</c>, or
+/// <c>NotApplicable</c> (the All Users group, which has no start nodes of its own). Creating a blueprint
+/// from a document needs this access as well as the document's Create Document Blueprint permission.
+/// <see langword="null"/> for Library nodes and when the subject could not be found.
+/// </param>
 public sealed record EffectivePermissionsResponseModel(
     Guid NodeKey,
     IReadOnlyList<EffectivePermissionItem> Permissions,
-    string StartNodeAccess);
+    string StartNodeAccess,
+    string? DocumentBlueprintAccess = null);
 
 /// <summary>
 /// Represents the resolved effective permission for a single verb, including reasoning.

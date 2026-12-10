@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} 无法对“${typeName}”使用 ${verb}：没有 Library 访问权限。`,
     startNodes_library_ifAccessHeading: '如果拥有 Library 访问权限：',
+    startNodes_blueprintCellTitle: '此处允许，但没有 Document Blueprints 访问权限 — 点击查看详情',
+    startNodes_blueprintAccess: (subject: string) =>
+      `创建 Document Blueprint 还需要 Document Blueprints 访问权限。${subject} 通过 Document Blueprints 起始节点拥有该权限。`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} 也没有 Document Blueprints 访问权限。创建 Document Blueprint 需要此权限以及 Document Blueprints 起始节点。`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `此处允许，但 ${subject} 没有 Document Blueprints 访问权限，因此该操作不会出现在后台中。创建 Document Blueprint 还需要在用户组或用户上设置的 Document Blueprints 起始节点。`,
     docTypePermissions_pickDocType: '— 选择一个文档类型 —',
     docTypePermissions_pickToStart: '选择一个用户组和文档类型以开始。',
     docTypePermissions_defaultRowLabel: '默认（应用于所有位置）',

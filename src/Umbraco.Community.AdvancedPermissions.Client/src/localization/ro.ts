@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} nu poate folosi ${verb} pentru „${typeName}”: nu are acces la Library.`,
     startNodes_library_ifAccessHeading: 'Dacă ar avea acces la Library:',
+    startNodes_blueprintCellTitle: 'Permis aici, dar fără acces la Document Blueprints — faceți clic pentru detalii',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Crearea unui Document Blueprint necesită și acces la Document Blueprints. ${subject} îl are printr-un nod de start pentru Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} nu are nici acces la Document Blueprints. Crearea unui Document Blueprint necesită această permisiune și un nod de start pentru Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Permis aici, dar ${subject} nu are acces la Document Blueprints, deci acțiunea nu apare în backoffice. Crearea unui Document Blueprint necesită și un nod de start pentru Document Blueprints, setat pe un grup de utilizatori sau pe utilizator.`,
     docTypePermissions_pickDocType: '— Selectați un tip de document —',
     docTypePermissions_pickToStart: 'Alegeți un grup de utilizatori și un tip de document pentru a începe.',
     docTypePermissions_defaultRowLabel: 'Implicit (se aplică peste tot)',

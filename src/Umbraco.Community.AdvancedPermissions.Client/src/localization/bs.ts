@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} ne može koristiti ${verb} za „${typeName}”: nema pristupa Biblioteci.`,
     startNodes_library_ifAccessHeading: 'Kada bi postojao pristup Biblioteci:',
+    startNodes_blueprintCellTitle: 'Ovdje dozvoljeno, ali nema pristupa Document Blueprints — kliknite za detalje',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Kreiranje Document Blueprinta zahtijeva i pristup Document Blueprints. ${subject} ga ima putem početnog čvora za Document Blueprints.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} također nema pristup Document Blueprints. Kreiranje Document Blueprinta zahtijeva ovu dozvolu i početni čvor za Document Blueprints.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Ovdje dozvoljeno, ali ${subject} nema pristup Document Blueprints, pa se radnja ne prikazuje u backofficeu. Kreiranje Document Blueprinta zahtijeva i početni čvor za Document Blueprints, postavljen na korisničkoj grupi ili na korisniku.`,
     docTypePermissions_pickDocType: '— Odaberite tip dokumenta —',
     docTypePermissions_pickToStart: 'Odaberite grupu korisnika i tip dokumenta za početak.',
     docTypePermissions_defaultRowLabel: 'Zadano (primjenjuje se svuda)',

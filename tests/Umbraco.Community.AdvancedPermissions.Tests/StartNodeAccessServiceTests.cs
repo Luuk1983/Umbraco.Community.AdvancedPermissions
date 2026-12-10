@@ -52,6 +52,12 @@ public sealed class StartNodeAccessServiceTests
             (70, "Campaigns", "-1,60,70"),
             (80, "Brand", "-1,80"),
             (90, "Old folder", "-1,-22,90"));
+
+        // Document Blueprints: 100 Blueprints > 110 Landing pages.
+        SeedTree(
+            UmbracoObjectTypes.DocumentBlueprintContainer,
+            (100, "Blueprints", "-1,100"),
+            (110, "Landing pages", "-1,100,110"));
         // A real runtime cache for the package's scope cache; Umbraco's own isolated user cache stays
         // disabled, so every miss recalculates the start nodes from the seeded tree.
         var appCaches = new AppCaches(new ObjectCacheAppCache(), NoAppCache.Instance, new IsolatedCaches(_ => NoAppCache.Instance));
@@ -377,6 +383,53 @@ public sealed class StartNodeAccessServiceTests
         Assert.Equal(new[] { 70 }, library!.EffectiveStartNodeIds);
     }
 
+    /// <summary>Document Blueprint start nodes come from the groups' blueprint start node (issue #69).</summary>
+    [Fact]
+    public async Task GetForUserAsync_DocumentBlueprint_UsesBlueprintStartNodes()
+    {
+        var user = StubUser([Group("editors", 10, startDocumentBlueprintId: 110)], []);
+
+        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.DocumentBlueprint);
+
+        Assert.Equal(StartNodeTree.DocumentBlueprint, snapshot!.Tree);
+        Assert.Equal(StartNodeSubjectState.Restricted, snapshot.State);
+        Assert.Equal(new[] { 110 }, snapshot.EffectiveStartNodeIds);
+        Assert.Equal("Landing pages", snapshot.Nodes[110].Name);
+    }
+
+    /// <summary>A user whose groups have no blueprint start node has no Document Blueprint access.</summary>
+    [Fact]
+    public async Task GetForUserAsync_DocumentBlueprint_NoBlueprintStartNode_NoAccess()
+    {
+        var user = StubUser([Group("editors", -1, startElementId: -1)], []);
+
+        var snapshot = await _sut.GetForUserAsync(user.Key, StartNodeTree.DocumentBlueprint);
+
+        Assert.Equal(StartNodeSubjectState.NoAccess, snapshot!.State);
+    }
+
+    /// <summary>A group's own blueprint root access is used in user group mode.</summary>
+    [Fact]
+    public async Task GetForUserGroupAsync_DocumentBlueprint_Root_RootAccess()
+    {
+        StubGroup("editors", null, startDocumentBlueprintId: -1);
+
+        var snapshot = await _sut.GetForUserGroupAsync("editors", StartNodeTree.DocumentBlueprint);
+
+        Assert.Equal(StartNodeSubjectState.RootAccess, snapshot!.State);
+    }
+
+    /// <summary>A group without a blueprint start node has no Document Blueprint access.</summary>
+    [Fact]
+    public async Task GetForUserGroupAsync_DocumentBlueprint_None_NoAccess()
+    {
+        StubGroup("editors", -1, startElementId: -1);
+
+        var snapshot = await _sut.GetForUserGroupAsync("editors", StartNodeTree.DocumentBlueprint);
+
+        Assert.Equal(StartNodeSubjectState.NoAccess, snapshot!.State);
+    }
+
     /// <summary>Clearing the cache makes the next row load the subject's start nodes again.</summary>
     [Fact]
     public async Task GetScopeForUserAsync_AfterClear_LoadsAgain()
@@ -477,8 +530,13 @@ public sealed class StartNodeAccessServiceTests
     /// <param name="groups">The user's groups.</param>
     /// <param name="startContentIds">The user-level content start node ids.</param>
     /// <param name="startElementIds">The user-level element start node ids; none when omitted.</param>
+    /// <param name="startDocumentBlueprintIds">The user-level blueprint start node ids; none when omitted.</param>
     /// <returns>The substitute user.</returns>
-    private IUser StubUser(IReadOnlyUserGroup[] groups, int[] startContentIds, int[]? startElementIds = null)
+    private IUser StubUser(
+        IReadOnlyUserGroup[] groups,
+        int[] startContentIds,
+        int[]? startElementIds = null,
+        int[]? startDocumentBlueprintIds = null)
     {
         var user = Substitute.For<IUser>();
         var key = Guid.NewGuid();
@@ -486,6 +544,7 @@ public sealed class StartNodeAccessServiceTests
         user.Groups.Returns(groups);
         user.StartContentIds.Returns(startContentIds);
         user.StartElementIds.Returns(startElementIds ?? []);
+        user.StartDocumentBlueprintIds.Returns(startDocumentBlueprintIds ?? []);
         _userService.GetAsync(key).Returns(user);
         return user;
     }
@@ -494,14 +553,20 @@ public sealed class StartNodeAccessServiceTests
     /// <param name="alias">The group alias.</param>
     /// <param name="startContentId">The group start node id; <c>-1</c> is root; <see langword="null"/> is none.</param>
     /// <param name="startElementId">The group element start node id; <see langword="null"/> is none.</param>
+    /// <param name="startDocumentBlueprintId">The group blueprint start node id; <see langword="null"/> is none.</param>
     /// <returns>The substitute group.</returns>
-    private static IReadOnlyUserGroup Group(string alias, int? startContentId, int? startElementId = null)
+    private static IReadOnlyUserGroup Group(
+        string alias,
+        int? startContentId,
+        int? startElementId = null,
+        int? startDocumentBlueprintId = null)
     {
         var group = Substitute.For<IReadOnlyUserGroup>();
         group.Alias.Returns(alias);
         group.Name.Returns(alias);
         group.StartContentId.Returns(startContentId);
         group.StartElementId.Returns(startElementId);
+        group.StartDocumentBlueprintId.Returns(startDocumentBlueprintId);
         return group;
     }
 
@@ -509,13 +574,15 @@ public sealed class StartNodeAccessServiceTests
     /// <param name="alias">The group alias.</param>
     /// <param name="startContentId">The group start node id; <c>-1</c> is root; <see langword="null"/> is none.</param>
     /// <param name="startElementId">The group element start node id; <see langword="null"/> is none.</param>
-    private void StubGroup(string alias, int? startContentId, int? startElementId = null)
+    /// <param name="startDocumentBlueprintId">The group blueprint start node id; <see langword="null"/> is none.</param>
+    private void StubGroup(string alias, int? startContentId, int? startElementId = null, int? startDocumentBlueprintId = null)
     {
         var group = Substitute.For<IUserGroup>();
         group.Alias.Returns(alias);
         group.Name.Returns(alias);
         group.StartContentId.Returns(startContentId);
         group.StartElementId.Returns(startElementId);
+        group.StartDocumentBlueprintId.Returns(startDocumentBlueprintId);
         _userGroupService.GetAsync(alias).Returns(group);
     }
 

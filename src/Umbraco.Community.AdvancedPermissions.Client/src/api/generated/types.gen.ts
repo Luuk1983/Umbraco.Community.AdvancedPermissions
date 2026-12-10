@@ -1148,6 +1148,7 @@ export type EffectivePermissionsResponseModel = {
     nodeKey: string;
     permissions: Array<EffectivePermissionItem>;
     startNodeAccess: string;
+    documentBlueprintAccess?: null | string;
 };
 
 export type ElementConfigurationResponseModel = {

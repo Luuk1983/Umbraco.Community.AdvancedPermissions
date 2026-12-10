@@ -66,7 +66,17 @@ Start nodes decide which part of the content tree a user can reach at all. Umbra
 - **Deleted or trashed start nodes** are ignored. If a user's own start node is deleted, the user falls back to the group start nodes.
 - **The Library has its own start nodes**, which Umbraco calls *element start nodes*. A user group has one element start node (a Library folder), access to the whole Library, or none. They combine exactly like content start nodes, and Umbraco checks them before any Library permission.
 - **After an upgrade from Umbraco 17 or earlier**, only the Administrators group has access to the whole Library. Every other existing user group has no element start node, so its users can't reach the Library until you give the group one.
+- **Document Blueprints have their own start nodes too.** A user group has one Document Blueprint start node (a blueprint folder in the Library), access to all Document Blueprints, or none.
 - Some pickers can be configured to ignore start nodes, and backoffice search applies them slightly differently. The viewers show the tree and editor rules.
+
+## Creating Document Blueprints
+
+Since Umbraco 19, creating a Document Blueprint from a document needs two things:
+
+- the **Create Document Blueprint** permission on the document, which Advanced Permissions manages, and
+- **Document Blueprint access**: a Document Blueprint start node on one of the user's groups or on the user, or access to all Document Blueprints.
+
+Without Document Blueprint access, the action is missing from the backoffice, even where Advanced Permissions allows Create Document Blueprint. The Access Viewer marks those cells and explains it in the reasoning.
 
 ## Shared content in multilingual sites
 

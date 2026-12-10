@@ -12,6 +12,7 @@ import type {
 } from '../../models/permission.models.js';
 import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedHeadingTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
+import type { BlueprintAccessNote } from '../../start-nodes/blueprint-access.js';
 import type { CellInfo } from '../../utils/cell-info.js';
 import './uap-perm-block.element.js';
 
@@ -106,6 +107,13 @@ export class UapReasoningDialogElement extends UmbLitElement {
    */
   @property({ type: Boolean }) blockedSubjectWide = false;
 
+  /**
+   * An extra note about something outside the advanced permissions that the action also needs, such as
+   * Document Blueprint access for Create Document Blueprint. Its term takes the subject's name. A warning
+   * note means the permission is allowed but cannot be used. Not shown in blocked mode.
+   */
+  @property({ attribute: false }) accessNote: BlueprintAccessNote | null = null;
+
   @query('dialog') private _dialog!: HTMLDialogElement;
 
   /**
@@ -121,6 +129,7 @@ export class UapReasoningDialogElement extends UmbLitElement {
         <uui-dialog-layout headline=${this.#localize.term('uap_reasoningHeadline', this.verbLabel, this.nodeName)}>
           ${this.#renderBanner()}
           ${this.#renderInfoNote()}
+          ${this.#renderAccessNote()}
 
           ${this.loading
             ? html`<div class="dialog-loading"><uui-loader-circle></uui-loader-circle></div>`
@@ -242,6 +251,23 @@ export class UapReasoningDialogElement extends UmbLitElement {
       <div class="info-note">
         <span class="info-note-icon">ⓘ</span>
         <span class="info-note-text">${this.#localize.term(term)}</span>
+      </div>
+    `;
+  }
+
+  /**
+   * Renders the extra access note (see `accessNote`). Returns nothing while loading, before the
+   * effective permission lands, in blocked mode, or when there is no note.
+   */
+  #renderAccessNote(): TemplateResult {
+    if (this.loading || !this.effectivePerm || !this.accessNote || isBlocked(this.startNodeAccess)) {
+      return html``;
+    }
+    const warning = this.accessNote.warning;
+    return html`
+      <div class="info-note ${warning ? 'warning-note' : ''}" role=${warning ? 'alert' : 'note'}>
+        <span class="info-note-icon">${warning ? '⚠' : 'ⓘ'}</span>
+        <span class="info-note-text">${this.#localize.term(this.accessNote.key, this.subjectName)}</span>
       </div>
     `;
   }
@@ -439,6 +465,13 @@ export class UapReasoningDialogElement extends UmbLitElement {
     }
     .info-note-text {
       color: var(--uui-color-text, #333);
+    }
+    .info-note.warning-note {
+      background: color-mix(in srgb, var(--uui-color-warning, #fbd142) 18%, transparent);
+      border-left-color: var(--uui-color-warning-emphasis, #f0ac00);
+    }
+    .warning-note .info-note-icon {
+      color: var(--uui-color-warning-emphasis, #f0ac00);
     }
 
     .dialog-table-wrap {

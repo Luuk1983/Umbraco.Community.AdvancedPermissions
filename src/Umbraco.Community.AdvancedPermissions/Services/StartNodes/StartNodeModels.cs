@@ -1,6 +1,9 @@
 namespace Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
-/// <summary>Which start nodes apply: the content tree's, or the element start nodes of the Library (element folders).</summary>
+/// <summary>
+/// Which start nodes apply: the content tree's, the element start nodes of the Library (element
+/// folders), or the Document Blueprint start nodes of the Library (blueprint folders).
+/// </summary>
 public enum StartNodeTree
 {
     /// <summary>Content start nodes (<c>StartContentId</c> / <c>StartContentIds</c>).</summary>
@@ -8,6 +11,13 @@ public enum StartNodeTree
 
     /// <summary>Element start nodes: element folders in the Library (<c>StartElementId</c> / <c>StartElementIds</c>).</summary>
     Element,
+
+    /// <summary>
+    /// Document Blueprint start nodes: blueprint folders in the Library (<c>StartDocumentBlueprintId</c> /
+    /// <c>StartDocumentBlueprintIds</c>). Creating a blueprint from a document needs access here as well
+    /// as the document's Create Document Blueprint permission.
+    /// </summary>
+    DocumentBlueprint,
 }
 
 /// <summary>

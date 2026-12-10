@@ -174,6 +174,13 @@ export default {
     startNodes_library_blockedNoAccess: (subject: string, verb: string, typeName: string) =>
       `${subject} non può usare ${verb} per “${typeName}”: non ha accesso alla Library.`,
     startNodes_library_ifAccessHeading: 'Se avesse accesso alla Library:',
+    startNodes_blueprintCellTitle: 'Consentito qui, ma nessun accesso ai Document Blueprint — fai clic per i dettagli',
+    startNodes_blueprintAccess: (subject: string) =>
+      `Creare un Document Blueprint richiede anche l’accesso ai Document Blueprint. ${subject} ce l’ha tramite un nodo iniziale dei Document Blueprint.`,
+    startNodes_blueprintNoAccess: (subject: string) =>
+      `${subject} non ha nemmeno accesso ai Document Blueprint. Creare un Document Blueprint richiede questo permesso e un nodo iniziale dei Document Blueprint.`,
+    startNodes_blueprintNoAccessAllowed: (subject: string) =>
+      `Consentito qui, ma ${subject} non ha accesso ai Document Blueprint, quindi l’azione non compare nel backoffice. Creare un Document Blueprint richiede anche un nodo iniziale dei Document Blueprint, impostato su un gruppo di utenti o sull’utente.`,
     docTypePermissions_pickDocType: '— Seleziona un tipo di documento —',
     docTypePermissions_pickToStart: 'Scegli un gruppo di utenti e un tipo di documento per iniziare.',
     docTypePermissions_defaultRowLabel: 'Predefinito (si applica ovunque)',

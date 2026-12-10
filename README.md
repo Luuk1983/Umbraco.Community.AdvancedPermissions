@@ -89,7 +89,7 @@ Click any result to open its reasoning chain, a full explanation of how the perm
 
 ![Reasoning chain detail: how a permission was resolved, with contributing user group, source node, and explicit/inherited state](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_access_viewer.jpg)
 
-The viewer also takes the subject's **start nodes** into account, because Umbraco blocks every node outside them before any permission is checked. A card under the picker shows which start nodes apply and who set them, and nodes the subject can't reach show as blocked. **Create Document Blueprint** is flagged when it is allowed on the node but the subject has no Document Blueprint access, which Umbraco 19 also requires.
+The viewer also takes the subject's **start nodes** into account, because Umbraco blocks every node outside them before any permission is checked. A card under the picker shows which start nodes apply and who set them, and nodes the subject can't reach show as blocked. **Create Document Blueprint** shows dimmed when it is allowed on the node but the subject has no Document Blueprint access, which Umbraco 19 also requires: the action won't appear in the backoffice.
 
 ### Document Type Permissions Editor
 

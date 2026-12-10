@@ -39,9 +39,9 @@ commits since that beta. For a meaningful first-stable release, **curate the rel
 
 - Central versions live in
   [`Directory.Packages.props`](Directory.Packages.props). Before a stable release, the Umbraco
-  package floors (`Umbraco.Cms*`, `Umbraco.Cms.Persistence.EFCore`) and `uSync` must move off
-  their `-rc` floors to the **stable** floor (e.g. `[18.0.0,19.0.0)`), not stay at
-  `[18.0.0-rc2,19.0.0)`. See the skill's Phase 1 for why a prerelease floor keeps resolving to
+  package floors (`Umbraco.Cms*`, `Umbraco.Cms.Persistence.EFCore`) must move off
+  their `-rc` floors to the **stable** floor (e.g. `[19.0.0,20.0.0)`), not stay at
+  `[19.0.0-rc5,20.0.0)`. See the skill's Phase 1 for why a prerelease floor keeps resolving to
   the rc even after stable ships.
 - `Microsoft.EntityFrameworkCore.*` is pinned to exactly match the version Umbraco references —
   re-check it against the **stable** Umbraco release, not the rc, to avoid MSB3277 conflicts.
@@ -57,7 +57,7 @@ describe all of them (not just link them in the Documentation section):
 
 Checks:
 
-- [ ] **Prerequisites** in [`README.md`](README.md) state the correct Umbraco major (**v18**) and
+- [ ] **Prerequisites** in [`README.md`](README.md) state the correct Umbraco major (**v19** on `main`) and
       .NET version. (Historically lagged on `v17.3.0` — verify it's updated.)
 - [ ] **Library editors/viewers** are described in Features / How It Works, not only linked.
 - [ ] Terminology is consistent with the current UI (e.g. **All Users Group**) per the

@@ -10,7 +10,7 @@ Fine-grained, explicit permission management for Umbraco user groups. Decide exa
 
 ## Features
 
-Umbraco's built-in permissions cover the everyday cases well: you grant a user group a set of permissions, optionally override them per node, and those overrides inherit down the content tree. Advanced Permissions builds on that same model and adds finer-grained control for the situations that call for it. That control spans your content tree, document-type creation, and — new in v18 — Umbraco's Library. Here is what it adds on top of the defaults.
+Umbraco's built-in permissions cover the everyday cases well: you grant a user group a set of permissions, optionally override them per node, and those overrides inherit down the content tree. Advanced Permissions builds on that same model and adds finer-grained control for the situations that call for it. That control spans your content tree, document-type creation, and Umbraco's Library. Here is what it adds on top of the defaults.
 
 - **Override one permission, inherit the rest.** This is the big one. In Umbraco, the permissions you set on a node are all-or-nothing: they replace everything that node would otherwise inherit, so to change a single permission you have to restate every other permission you want to keep. Advanced Permissions treats each permission independently, so you can change just the one you care about on a node and let the others keep inheriting from above. You override exactly what you need and leave the rest untouched.
 
@@ -89,6 +89,8 @@ Click any result to open its reasoning chain, a full explanation of how the perm
 
 ![Reasoning chain detail: how a permission was resolved, with contributing user group, source node, and explicit/inherited state](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_access_viewer.jpg)
 
+The viewer also takes the subject's **start nodes** into account, because Umbraco blocks every node outside them before any permission is checked. A card under the picker shows which start nodes apply and who set them, and nodes the subject can't reach show as blocked. **Create Document Blueprint** shows dimmed when it is allowed on the node but the subject has no Document Blueprint access, which Umbraco 19 also requires: the action won't appear in the backoffice.
+
 ### Document Type Permissions Editor
 
 In Umbraco, when an editor adds content they choose from a list of document types allowed under the selected parent node. This list, the node's insert options, comes from the parent document type's configuration (its allowed child node types) and is the same for everyone: if a type is allowed under a node, every user who can create content there sees it. There is no built-in way to say that one user group may create a given type at a node while another may not.
@@ -125,7 +127,7 @@ Some cells show a hatched **N/A** — a permission that does not apply to that k
 
 ### Library Access Viewer
 
-The read-only companion to the Library Permissions Editor, and the Library equivalent of the Access Viewer. Pick a user or user group, browse the Library tree, and see the fully resolved permission for every item, combined across all the groups the subject belongs to. Click any cell for the reasoning chain: which group contributed, from which item, and whether the rule was set explicitly or inherited.
+The read-only companion to the Library Permissions Editor, and the Library equivalent of the Access Viewer. Pick a user or user group, browse the Library tree, and see the fully resolved permission for every item, combined across all the groups the subject belongs to. Click any cell for the reasoning chain: which group contributed, from which item, and whether the rule was set explicitly or inherited. The subject's element start nodes count here just as content start nodes do in the Access Viewer.
 
 ![Library Access Viewer: effective Library permissions for a user or user group, with reasoning](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/library_access_viewer.jpg)
 

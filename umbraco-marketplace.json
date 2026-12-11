@@ -14,6 +14,13 @@
   },
   "DocumentationUrl": "https://github.com/Luuk1983/Umbraco.Community.AdvancedPermissions",
   "IssueTrackerUrl": "https://github.com/Luuk1983/Umbraco.Community.AdvancedPermissions/issues",
+  "RelatedPackages": [
+    {
+      "PackageId": "Umbraco.Community.AdvancedPermissions.AI",
+      "GroupTitle": "Optional add-ons",
+      "Description": "AI Copilot Tools: makes the Umbraco backoffice copilot permission-aware, so editors can ask in plain language who can do what, why an action is blocked and what would fix it. Strictly read-only and requires Umbraco AI. Entirely optional: Advanced Permissions works the same without it."
+    }
+  ],
   "Tags": [
     "permissions",
     "security",

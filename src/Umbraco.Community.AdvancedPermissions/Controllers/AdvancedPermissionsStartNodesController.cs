@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
@@ -14,9 +15,12 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// start-node strip in the Access Viewer and the Insert Options Viewer.
 /// </summary>
 /// <param name="startNodeAccessService">Builds start-node snapshots.</param>
+/// <param name="authorizer">Decides which groups, nodes and users the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
-public sealed class AdvancedPermissionsStartNodesController(IStartNodeAccessService startNodeAccessService)
+public sealed class AdvancedPermissionsStartNodesController(
+    IStartNodeAccessService startNodeAccessService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>Gets a user's effective start nodes and their sources.</summary>
@@ -29,6 +33,11 @@ public sealed class AdvancedPermissionsStartNodesController(IStartNodeAccessServ
     [EndpointSummary("Gets a user's effective start nodes and where each comes from.")]
     public async Task<IActionResult> GetStartNodesForUser(Guid userKey)
     {
+        if (!await authorizer.CanViewUserAsync(userKey))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
+        }
+
         var snapshot = await startNodeAccessService.GetForUserAsync(userKey);
         return snapshot is null
             ? NotFound(new ProblemDetails { Title = "User not found", Detail = $"No user with key {userKey}.", Status = StatusCodes.Status404NotFound })

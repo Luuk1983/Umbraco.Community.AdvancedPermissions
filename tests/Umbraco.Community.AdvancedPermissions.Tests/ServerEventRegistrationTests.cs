@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.ServerEvents;
 using Umbraco.Cms.Core.Services.Filters;
 using Umbraco.Community.AdvancedPermissions.Composing;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.ServerEvents;
 
 namespace Umbraco.Community.AdvancedPermissions.Tests;
@@ -159,5 +160,25 @@ public sealed class ServerEventRegistrationTests
         Assert.True(
             authorizers.Has<AdvancedPermissionsEventAuthorizer>(),
             "The composer does not register AdvancedPermissionsEventAuthorizer, so core will never deliver any of this package's server events.");
+    }
+
+    /// <summary>
+    /// Every management controller needs <see cref="IPermissionManagementAuthorizer"/>. If the composer forgot
+    /// to register it, the controllers could not be created and every management endpoint would fail at
+    /// runtime, while every controller test, which builds the controllers by hand, stayed green.
+    /// </summary>
+    [Fact]
+    public void Composer_RegistersThePermissionManagementAuthorizer()
+    {
+        var services = new ServiceCollection();
+        var builder = Substitute.For<IUmbracoBuilder>();
+        builder.Services.Returns(services);
+        builder.WithCollectionBuilder<EventSourceAuthorizerCollectionBuilder>().Returns(new EventSourceAuthorizerCollectionBuilder());
+        builder.WithCollectionBuilder<ContentTypeFilterCollectionBuilder>().Returns(new ContentTypeFilterCollectionBuilder());
+
+        Invoke("RegisterServices", builder);
+
+        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IPermissionManagementAuthorizer));
+        Assert.Equal(typeof(PermissionManagementAuthorizer), descriptor.ImplementationType);
     }
 }

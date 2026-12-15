@@ -16,6 +16,8 @@ using Umbraco.Community.AdvancedPermissions.Data.Migrations;
 using Umbraco.Community.AdvancedPermissions.Filters;
 using Umbraco.Community.AdvancedPermissions.Migrations;
 using Umbraco.Community.AdvancedPermissions.Notifications;
+using Umbraco.Community.AdvancedPermissions.Preview;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.ServerEvents;
 using Umbraco.Community.AdvancedPermissions.Services;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
@@ -131,6 +133,16 @@ public sealed class AdvancedPermissionsComposer : IComposer
 
         // Start nodes for the viewers (issue #66): reads Umbraco's combined start nodes, never enforces.
         builder.Services.AddSingleton<IStartNodeAccessService, StartNodeAccessService>();
+
+        // Who may change or see what in the management screens. Users-section access alone is not enough:
+        // this applies Umbraco's own delegation rules for user groups. Stateless — it reads the current user
+        // per call through the accessor — so a singleton is safe.
+        builder.Services.AddSingleton<IPermissionManagementAuthorizer, PermissionManagementAuthorizer>();
+
+        // Website preview (Umbraco 17.7.2+) decides draft access from native group permissions, bypassing
+        // IContentPermissionService. Replace that check with one that uses this package's Read verdict.
+        // On older Umbraco versions the hook does not exist and nothing is registered.
+        PreviewAccessHook.Register(builder.Services, PreviewAccessHook.FindUmbracoHook());
 
         // Register the IContentTypeFilter that enforces doc-type create restrictions in
         // Umbraco's allowed-children / allowed-at-root pipelines.

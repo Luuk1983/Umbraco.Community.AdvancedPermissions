@@ -15,7 +15,7 @@
     <!-- The manual-testing site pins Umbraco to a specific patch (VersionOverride wins over
          the central [17.4.0,18.0.0) range in Directory.Packages.props). This keeps local
          testing on a known-good build; bump it deliberately when validating a newer CMS. -->
-    <PackageReference Include="Umbraco.Cms" VersionOverride="17.5.3" />
+    <PackageReference Include="Umbraco.Cms" VersionOverride="17.9.0" />
     <PackageReference Include="uSync" />
   </ItemGroup>
 

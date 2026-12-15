@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
@@ -76,6 +77,33 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
     /// <returns>The path, or <see langword="null"/> when the document does not exist.</returns>
     protected static string? GetDocumentPath(Guid nodeKey, IEntityService entityService) =>
         entityService.GetAllPaths(UmbracoObjectTypes.Document, nodeKey).FirstOrDefault()?.Path;
+
+    /// <summary>
+    /// Builds the <c>403 Forbidden</c> returned when the current user may not change or see what was asked
+    /// for, with a readable reason the backoffice can show.
+    /// </summary>
+    /// <param name="detail">Why the request was refused.</param>
+    /// <returns>The 403 result.</returns>
+    protected ObjectResult ForbiddenProblem(string detail) =>
+        StatusCode(
+            StatusCodes.Status403Forbidden,
+            new ProblemDetails
+            {
+                Title = "Not allowed",
+                Detail = detail,
+                Status = StatusCodes.Status403Forbidden,
+            });
+
+    /// <summary>
+    /// The refusal for a write to a user group or node the current user may not change.
+    /// </summary>
+    /// <param name="roleAlias">The user group alias.</param>
+    /// <param name="nodeKey">The node key.</param>
+    /// <returns>The 403 result.</returns>
+    protected ObjectResult ForbiddenToManage(string roleAlias, Guid nodeKey) =>
+        ForbiddenProblem(
+            $"You may not change the permissions of user group '{roleAlias}' on node '{nodeKey}'. " +
+            "Only administrators may change other user groups, the All Users group, or nodes outside their own start nodes.");
 
     /// <summary>
     /// Maps a domain <see cref="AdvancedPermissionEntry"/> to an API <see cref="PermissionEntryResponseModel"/>.

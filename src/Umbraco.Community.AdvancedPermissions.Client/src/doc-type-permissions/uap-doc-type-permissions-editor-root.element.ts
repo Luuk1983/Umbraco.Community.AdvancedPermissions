@@ -51,6 +51,7 @@ import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
 import type { UapPermissionScopeDialogElement } from '../shared/components/uap-permission-scope-dialog.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
+import { describeError } from '../utils/describe-error.js';
 
 /** The single verb v1 ships for doc-type permissions. */
 const VERB = 'Umb.Document.CreateOfType';
@@ -317,7 +318,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     try {
       this._docTypes = await getDocTypes();
     } catch (err) {
-      this._error = String(err);
+      this._error = describeError(err);
     }
   }
 
@@ -445,7 +446,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       ];
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
     } finally {
       if (!controller.signal.aborted) this._loading = false;
     }
@@ -496,7 +497,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       return true;
     } catch (err) {
       if (controller.signal.aborted) return false;
-      this._error = String(err);
+      this._error = describeError(err);
       this._treeStale = true;
       return false;
     } finally {
@@ -582,7 +583,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       });
     } catch (err) {
       this.#updateNode(node.key, { loading: false });
-      this._error = String(err);
+      this._error = describeError(err);
     }
   }
 
@@ -783,7 +784,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {
@@ -956,7 +957,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       });
     } catch (err) {
       this.#notificationContext?.peek('danger', {
-        data: { message: this.#localize.term('uap_saveFailed', String(err)) },
+        data: { message: this.#localize.term('uap_saveFailed', describeError(err)) },
       });
     } finally {
       this._saving = false;

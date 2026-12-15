@@ -12,6 +12,7 @@ using Umbraco.Community.AdvancedPermissions.Core.Concurrency;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
 using Umbraco.Community.AdvancedPermissions.Core.Exceptions;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
@@ -30,6 +31,7 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// <param name="entityService">Used to resolve content node paths for the audit.</param>
 /// <param name="userService">Used to look up the audited user's groups.</param>
 /// <param name="startNodeAccessService">Classifies the audited node against the subject's start nodes.</param>
+/// <param name="authorizer">Decides which groups, nodes and users the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class DocTypePermissionsController(
@@ -38,7 +40,8 @@ public sealed class DocTypePermissionsController(
     IContentTypeService contentTypeService,
     IEntityService entityService,
     IUserService userService,
-    IStartNodeAccessService startNodeAccessService)
+    IStartNodeAccessService startNodeAccessService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -116,6 +119,11 @@ public sealed class DocTypePermissionsController(
         [FromBody] SaveDocTypePermissionsRequestModel request,
         CancellationToken cancellationToken)
     {
+        if (!authorizer.CanManageRole(request.RoleAlias) || !authorizer.CanManageNode(request.NodeKey))
+        {
+            return ForbiddenToManage(request.RoleAlias, request.NodeKey);
+        }
+
         if (!TryMapEntries(request.Entries, out var mapped, out var problem))
         {
             return BadRequest(problem);
@@ -170,6 +178,16 @@ public sealed class DocTypePermissionsController(
         [FromBody] BatchSaveDocTypePermissionsRequestModel request,
         CancellationToken cancellationToken)
     {
+        // Authorize every triple before anything else: the batch is all or nothing, so one triple the
+        // user may not change refuses the lot rather than riding along with the ones they may change.
+        foreach (var node in request.Nodes)
+        {
+            if (!authorizer.CanManageRole(node.RoleAlias) || !authorizer.CanManageNode(node.NodeKey))
+            {
+                return ForbiddenToManage(node.RoleAlias, node.NodeKey);
+            }
+        }
+
         // Validate everything first. A batch that cannot be mapped is a client bug, not a
         // conflict, and reporting it as one would send the user to a dialog about somebody else's
         // changes when nobody else has changed anything.
@@ -353,6 +371,11 @@ public sealed class DocTypePermissionsController(
             });
         }
 
+        if (hasUser && !await authorizer.CanViewUserAsync(userKey!.Value))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
+        }
+
         IReadOnlyList<string> roleAliases;
         if (hasUser)
         {
@@ -446,6 +469,15 @@ public sealed class DocTypePermissionsController(
         Guid contentTypeKey)
     {
         var isVirtualRoot = nodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey;
+
+        // The path lists the names of the node and its ancestors: only show it for a node in the user's own
+        // start-node branch.
+        var documentPath = isVirtualRoot ? null : GetDocumentPath(nodeKey, entityService);
+        if (documentPath is not null && !authorizer.CanSeeNode(documentPath))
+        {
+            return ForbiddenProblem("This node is outside your start nodes.");
+        }
+
         var contentPath = isVirtualRoot ? [] : BuildPathFromRoot(nodeKey, entityService);
 
         var pathNodes = new List<PathNodeModel>

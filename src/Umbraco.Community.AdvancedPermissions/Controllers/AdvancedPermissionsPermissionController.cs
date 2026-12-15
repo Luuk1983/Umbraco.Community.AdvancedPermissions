@@ -11,6 +11,7 @@ using Umbraco.Community.AdvancedPermissions.Core.Concurrency;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
 using Umbraco.Community.AdvancedPermissions.Core.Exceptions;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
@@ -20,17 +21,22 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </summary>
 /// <remarks>
 /// Gated on Users-section access: it exposes the mutating (PUT/DELETE) endpoints, which are a
-/// privilege-escalation primitive if reachable by any authenticated backoffice user.
+/// privilege-escalation primitive if reachable by any authenticated backoffice user. Users-section access
+/// alone is not enough to write, though: every write also asks <see cref="IPermissionManagementAuthorizer"/>,
+/// which applies Umbraco's own delegation rules (a non-admin may only change groups they belong to, within
+/// their own start nodes, and never <c>$everyone</c>).
 /// </remarks>
 /// <param name="permissionService">The advanced permission service.</param>
 /// <param name="repository">The permission repository for batch queries.</param>
 /// <param name="entityService">The Umbraco entity service for path resolution.</param>
+/// <param name="authorizer">Decides which groups and nodes the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsPermissionController(
     IAdvancedPermissionService permissionService,
     IAdvancedPermissionRepository repository,
-    IEntityService entityService)
+    IEntityService entityService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -103,6 +109,11 @@ public sealed class AdvancedPermissionsPermissionController(
         [FromBody] SavePermissionsRequestModel request,
         CancellationToken cancellationToken)
     {
+        if (!authorizer.CanManageRole(request.RoleAlias) || !authorizer.CanManageNode(request.NodeKey))
+        {
+            return ForbiddenToManage(request.RoleAlias, request.NodeKey);
+        }
+
         if (!TryMapEntries(request.Entries, out var mapped, out var problem))
         {
             return BadRequest(problem);
@@ -154,6 +165,16 @@ public sealed class AdvancedPermissionsPermissionController(
         [FromBody] BatchSavePermissionsRequestModel request,
         CancellationToken cancellationToken)
     {
+        // Authorize every pair before anything else: the batch is all or nothing, so one pair the user
+        // may not change refuses the lot rather than riding along with the pairs they may change.
+        foreach (var node in request.Nodes)
+        {
+            if (!authorizer.CanManageRole(node.RoleAlias) || !authorizer.CanManageNode(node.NodeKey))
+            {
+                return ForbiddenToManage(node.RoleAlias, node.NodeKey);
+            }
+        }
+
         // Validate everything first. A batch that cannot be mapped is a client bug, not a
         // conflict, and reporting it as one would send the user to a dialog about somebody
         // else's changes when nobody else has changed anything.
@@ -307,6 +328,14 @@ public sealed class AdvancedPermissionsPermissionController(
         Guid nodeKey,
         string verb)
     {
+        // The path lists the names of the node and its ancestors: only show it for a node in the
+        // user's own start-node branch.
+        var documentPath = GetDocumentPath(nodeKey, entityService);
+        if (documentPath is not null && !authorizer.CanSeeNode(documentPath))
+        {
+            return ForbiddenProblem("This node is outside your start nodes.");
+        }
+
         // Build the content path from root to target
         var contentPath = BuildPathFromRoot(nodeKey, entityService);
 
@@ -369,6 +398,11 @@ public sealed class AdvancedPermissionsPermissionController(
         string roleAlias,
         string verb)
     {
+        if (!authorizer.CanManageRole(roleAlias) || !authorizer.CanManageNode(nodeKey))
+        {
+            return ForbiddenToManage(roleAlias, nodeKey);
+        }
+
         await permissionService.DeleteEntryAsync(nodeKey, roleAlias, verb, cancellationToken);
         return Ok();
     }

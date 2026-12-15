@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
@@ -24,12 +25,14 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// <param name="permissionService">The advanced permission service.</param>
 /// <param name="entityService">The Umbraco entity service (for path resolution).</param>
 /// <param name="startNodeAccessService">Classifies the node against the subject's start nodes.</param>
+/// <param name="authorizer">Decides which users the current user may look at.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsEffectiveController(
     IAdvancedPermissionService permissionService,
     IEntityService entityService,
-    IStartNodeAccessService startNodeAccessService)
+    IStartNodeAccessService startNodeAccessService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -58,6 +61,11 @@ public sealed class AdvancedPermissionsEffectiveController(
         Guid userKey,
         Guid nodeKey)
     {
+        if (!await authorizer.CanViewUserAsync(userKey))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
+        }
+
         var pathFromRoot = BuildPathFromRoot(nodeKey, entityService);
         if (pathFromRoot.Count == 0)
         {

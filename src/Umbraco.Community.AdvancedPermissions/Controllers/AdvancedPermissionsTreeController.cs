@@ -8,6 +8,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Security;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
@@ -20,11 +21,13 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </remarks>
 /// <param name="permissionService">The advanced permission service.</param>
 /// <param name="entityService">The Umbraco entity service.</param>
+/// <param name="authorizer">Decides which groups, nodes and users the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsTreeController(
     IAdvancedPermissionService permissionService,
-    IEntityService entityService)
+    IEntityService entityService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -78,7 +81,9 @@ public sealed class AdvancedPermissionsTreeController(
         string roleAlias,
         CancellationToken cancellationToken)
     {
-        var nodeList = nodes.ToList();
+        // Only nodes in the user's own start-node branch, as in Umbraco's own content tree, so the names of
+        // nodes elsewhere in the site stay hidden.
+        var nodeList = nodes.Where(node => authorizer.CanSeeNode(node.Path)).ToList();
 
         // Single batch query for all nodes instead of one query per node
         var allEntries = await permissionService.GetEntriesByNodesAndRoleAsync(

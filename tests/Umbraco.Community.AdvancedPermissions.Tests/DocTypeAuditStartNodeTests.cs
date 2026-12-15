@@ -43,7 +43,8 @@ public sealed class DocTypeAuditStartNodeTests
             contentTypeService,
             _entityService,
             _userService,
-            _startNodes);
+            _startNodes,
+            TestAuthorizers.AllowAll());
     }
 
     /// <summary>Auditing the content root classifies path <c>-1</c> for the user.</summary>

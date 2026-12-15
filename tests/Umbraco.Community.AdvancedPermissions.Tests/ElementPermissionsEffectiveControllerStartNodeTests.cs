@@ -38,7 +38,7 @@ public sealed class ElementPermissionsEffectiveControllerStartNodeTests
     /// <summary>Initializes a new instance of the <see cref="ElementPermissionsEffectiveControllerStartNodeTests"/> class.</summary>
     public ElementPermissionsEffectiveControllerStartNodeTests() =>
         _sut = new ElementPermissionsEffectiveController(
-            _permissionService, _entityService, _startNodes);
+            _permissionService, _entityService, _startNodes, TestAuthorizers.AllowAll());
 
     /// <summary>A known element carries the Library classification for the user.</summary>
     [Fact]

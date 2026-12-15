@@ -8,10 +8,13 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Models.ServerEvents;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Preview;
 using Umbraco.Cms.Core.ServerEvents;
 using Umbraco.Cms.Core.Services.Filters;
 using Umbraco.Community.AdvancedPermissions.Composing;
 using Umbraco.Community.AdvancedPermissions.Notifications;
+using Umbraco.Community.AdvancedPermissions.Preview;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.ServerEvents;
 
 namespace Umbraco.Community.AdvancedPermissions.Tests;
@@ -203,6 +206,57 @@ public sealed class ServerEventRegistrationTests
     /// <returns><see langword="true"/> for a server-event handler.</returns>
     private static bool IsServerEvent(ServiceDescriptor descriptor) =>
         descriptor.ImplementationType is { } type && ServerEventHandlerTypes.Contains(type);
+
+    /// <summary>
+    /// Every management controller needs <see cref="IPermissionManagementAuthorizer"/>. If the composer forgot
+    /// to register it, the controllers could not be created and every management endpoint would fail at
+    /// runtime, while every controller test, which builds the controllers by hand, stayed green.
+    /// </summary>
+    [Fact]
+    public void Composer_RegistersThePermissionManagementAuthorizer()
+    {
+        var services = new ServiceCollection();
+        var builder = Substitute.For<IUmbracoBuilder>();
+        builder.Services.Returns(services);
+        builder.WithCollectionBuilder<EventSourceAuthorizerCollectionBuilder>().Returns(new EventSourceAuthorizerCollectionBuilder());
+        builder.WithCollectionBuilder<ContentTypeFilterCollectionBuilder>().Returns(new ContentTypeFilterCollectionBuilder());
+        builder.WithCollectionBuilder<ServerEventAccessFilterCollectionBuilder>().Returns(new ServerEventAccessFilterCollectionBuilder());
+
+        var method = typeof(AdvancedPermissionsComposer).GetMethod(
+            "RegisterServices",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+        method.Invoke(null, [builder]);
+
+        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IPermissionManagementAuthorizer));
+        Assert.Equal(typeof(PermissionManagementAuthorizer), descriptor.ImplementationType);
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+    }
+
+    /// <summary>
+    /// Umbraco's own website-preview check reads native group permissions, which this package replaces. The
+    /// composer must put the package's evaluator in its place, not add a second registration Umbraco ignores.
+    /// </summary>
+    [Fact]
+    public void Composer_ReplacesUmbracosPreviewAccessEvaluator()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Substitute.For<IPreviewAccessEvaluator>());
+        var builder = Substitute.For<IUmbracoBuilder>();
+        builder.Services.Returns(services);
+        builder.WithCollectionBuilder<EventSourceAuthorizerCollectionBuilder>().Returns(new EventSourceAuthorizerCollectionBuilder());
+        builder.WithCollectionBuilder<ContentTypeFilterCollectionBuilder>().Returns(new ContentTypeFilterCollectionBuilder());
+        builder.WithCollectionBuilder<ServerEventAccessFilterCollectionBuilder>().Returns(new ServerEventAccessFilterCollectionBuilder());
+
+        var method = typeof(AdvancedPermissionsComposer).GetMethod(
+            "RegisterServices",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.NotNull(method);
+        method.Invoke(null, [builder]);
+
+        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IPreviewAccessEvaluator));
+        Assert.Equal(typeof(AdvancedPreviewAccessEvaluator), descriptor.ImplementationType);
+    }
 
     /// <summary>Finds the first descriptor of the given kind.</summary>
     /// <param name="registrations">The registrations, in order.</param>

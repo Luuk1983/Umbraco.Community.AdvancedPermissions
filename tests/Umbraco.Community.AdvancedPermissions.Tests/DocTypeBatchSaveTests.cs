@@ -517,5 +517,6 @@ public sealed class DocTypeBatchSaveTests
             Substitute.For<global::Umbraco.Cms.Core.Services.IContentTypeService>(),
             Substitute.For<global::Umbraco.Cms.Core.Services.IEntityService>(),
             Substitute.For<global::Umbraco.Cms.Core.Services.IUserService>(),
-            Substitute.For<IStartNodeAccessService>());
+            Substitute.For<IStartNodeAccessService>(),
+            TestAuthorizers.AllowAll());
 }

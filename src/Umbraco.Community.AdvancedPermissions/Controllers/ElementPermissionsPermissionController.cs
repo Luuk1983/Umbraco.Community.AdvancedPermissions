@@ -11,6 +11,7 @@ using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
 using Umbraco.Community.AdvancedPermissions.Services;
+using Umbraco.Community.AdvancedPermissions.Security;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
@@ -21,17 +22,22 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </summary>
 /// <remarks>
 /// Gated on Users-section access: it exposes the mutating (PUT/DELETE) element endpoints, which are a
-/// privilege-escalation primitive if reachable by any authenticated backoffice user.
+/// privilege-escalation primitive if reachable by any authenticated backoffice user. Users-section access
+/// alone is not enough to write, though: every write also asks <see cref="IPermissionManagementAuthorizer"/>,
+/// which applies Umbraco's own delegation rules (a non-admin may only change groups they belong to, within
+/// their own Library start nodes, and never <c>$everyone</c>).
 /// </remarks>
 /// <param name="permissionService">The element advanced permission service.</param>
 /// <param name="repository">The element permission repository for batch queries.</param>
 /// <param name="entityService">The Umbraco entity service for path resolution.</param>
+/// <param name="authorizer">Decides which groups and Library nodes the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class ElementPermissionsPermissionController(
     IElementNodePermissionService permissionService,
     IElementPermissionRepository repository,
-    IEntityService entityService)
+    IEntityService entityService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -99,16 +105,23 @@ public sealed class ElementPermissionsPermissionController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<BatchSaveConflictResponseModel>(StatusCodes.Status409Conflict)]
     [EndpointSummary("Saves (replaces) element permission entries for a node and role.")]
-    public Task<IActionResult> SavePermissions(
+    public async Task<IActionResult> SavePermissions(
         [FromBody] SavePermissionsRequestModel request,
-        CancellationToken cancellationToken) =>
-        PermissionSaveRequests.SaveNodeAsync(
+        CancellationToken cancellationToken)
+    {
+        if (!authorizer.CanManageRole(request.RoleAlias) || !authorizer.CanManageLibraryNode(request.NodeKey))
+        {
+            return ForbiddenToManage(request.RoleAlias, request.NodeKey);
+        }
+
+        return await PermissionSaveRequests.SaveNodeAsync(
             permissionService,
             request,
             AdvancedPermissionsConstants.ElementVerbs,
             "element permission verb",
             MapEntry,
             cancellationToken);
+    }
 
     /// <summary>
     /// Replaces element permission entries for several nodes and user groups at once, refusing the
@@ -132,16 +145,28 @@ public sealed class ElementPermissionsPermissionController(
     [ProducesResponseType<BatchSaveConflictResponseModel>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [EndpointSummary("Saves element permission entries for several nodes at once, all or nothing.")]
-    public Task<IActionResult> BatchSavePermissions(
+    public async Task<IActionResult> BatchSavePermissions(
         [FromBody] BatchSavePermissionsRequestModel request,
-        CancellationToken cancellationToken) =>
-        PermissionSaveRequests.SaveNodeBatchAsync(
+        CancellationToken cancellationToken)
+    {
+        // Authorize every pair before anything else: the batch is all or nothing, so one pair the user
+        // may not change refuses the lot rather than riding along with the pairs they may change.
+        foreach (var node in request.Nodes)
+        {
+            if (!authorizer.CanManageRole(node.RoleAlias) || !authorizer.CanManageLibraryNode(node.NodeKey))
+            {
+                return ForbiddenToManage(node.RoleAlias, node.NodeKey);
+            }
+        }
+
+        return await PermissionSaveRequests.SaveNodeBatchAsync(
             permissionService,
             request,
             AdvancedPermissionsConstants.ElementVerbs,
             "element permission verb",
             MapEntry,
             cancellationToken);
+    }
 
     /// <summary>
     /// Gets the inheritance path from virtual root to a target node, along with all stored element
@@ -161,7 +186,15 @@ public sealed class ElementPermissionsPermissionController(
         Guid nodeKey,
         string verb)
     {
-        var path = ElementTreePathResolver.BuildPathFromRoot(entityService, nodeKey);
+        // The path lists the names of the node and its ancestors: only show it for a node in the user's own
+        // Library start-node branch.
+        var libraryPath = ElementTreePathResolver.GetPath(entityService, nodeKey);
+        if (libraryPath is not null && !authorizer.CanSeeLibraryNode(libraryPath))
+        {
+            return ForbiddenProblem("This node is outside your Library start nodes.");
+        }
+
+        var path = libraryPath is null ? [] : ElementTreePathResolver.BuildPathFromRoot(entityService, libraryPath);
 
         var pathNodes = new List<PathNodeModel>
         {
@@ -218,6 +251,11 @@ public sealed class ElementPermissionsPermissionController(
         string roleAlias,
         string verb)
     {
+        if (!authorizer.CanManageRole(roleAlias) || !authorizer.CanManageLibraryNode(nodeKey))
+        {
+            return ForbiddenToManage(roleAlias, nodeKey);
+        }
+
         await permissionService.DeleteEntryAsync(nodeKey, roleAlias, verb, cancellationToken);
         return Ok();
     }

@@ -33,7 +33,7 @@ public sealed class ElementPermissionsTreeControllerTests
     /// </summary>
     public ElementPermissionsTreeControllerTests()
     {
-        _sut = new ElementPermissionsTreeController(_permissionService, _entityService);
+        _sut = new ElementPermissionsTreeController(_permissionService, _entityService, TestAuthorizers.AllowAll());
         _permissionService
             .GetEntriesByNodesAndRoleAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<AdvancedPermissionEntry>());

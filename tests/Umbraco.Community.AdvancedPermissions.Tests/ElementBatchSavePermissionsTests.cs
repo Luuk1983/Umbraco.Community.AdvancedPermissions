@@ -41,5 +41,6 @@ public sealed class ElementBatchSavePermissionsTests : NodeBatchSaveTestsBase<IE
     private static ElementPermissionsPermissionController BuildController(IElementNodePermissionService service) =>
         new(service,
             Substitute.For<IElementPermissionRepository>(),
-            Substitute.For<global::Umbraco.Cms.Core.Services.IEntityService>());
+            Substitute.For<global::Umbraco.Cms.Core.Services.IEntityService>(),
+            TestAuthorizers.AllowAll());
 }

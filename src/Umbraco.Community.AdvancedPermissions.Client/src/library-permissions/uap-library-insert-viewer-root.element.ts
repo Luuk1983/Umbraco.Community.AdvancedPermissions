@@ -28,6 +28,7 @@ import type {
   UapReasoningDialogElement,
   ReasoningRoleEntries,
 } from '../shared/components/uap-reasoning-dialog.element.js';
+import { describeError } from '../utils/describe-error.js';
 
 /** The canonical element-type create verb the audit resolves. */
 const ELEMENT_CREATE_OF_TYPE = 'Umb.Element.CreateOfType';
@@ -182,7 +183,7 @@ export class UapLibraryInsertViewerRootElement extends UmbLitElement {
       const roles = await getRoles();
       for (const r of roles) this.#roleNames.set(r.alias, r.name);
     } catch (err) {
-      this._error = String(err);
+      this._error = describeError(err);
     }
   }
 
@@ -229,7 +230,7 @@ export class UapLibraryInsertViewerRootElement extends UmbLitElement {
       this._startNodeAccess = result.startNodeAccess;
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       if (background) throw err;
     } finally {
       // Cleared by whichever load finishes un-superseded, background included. A background

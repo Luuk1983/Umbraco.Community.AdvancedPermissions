@@ -43,6 +43,7 @@ import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
 import type { UapPermissionScopeDialogElement } from '../shared/components/uap-permission-scope-dialog.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
+import { describeError } from '../utils/describe-error.js';
 
 /** Stable identifier used to key this surface's remembered selection (issue #46). */
 const SURFACE_ID = 'element-type-permissions-editor';
@@ -363,7 +364,7 @@ export class UapElementTypePermissionsEditorRootElement extends UmbLitElement {
       this._stored = stored;
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
     } finally {
       // Cleared by whichever load finishes un-superseded. A live refresh aborts a load that was
       // still showing the loader, and that load's own `finally` then skips clearing it, so
@@ -462,7 +463,7 @@ export class UapElementTypePermissionsEditorRootElement extends UmbLitElement {
       this.#adoptConflicts(conflicts);
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {
@@ -638,7 +639,7 @@ export class UapElementTypePermissionsEditorRootElement extends UmbLitElement {
       this.#resetLiveState();
       this.#notificationContext?.peek('positive', { data: { message: this.#localize.term('uap_permissionsSaved') } });
     } catch (err) {
-      this.#notificationContext?.peek('danger', { data: { message: this.#localize.term('uap_saveFailed', String(err)) } });
+      this.#notificationContext?.peek('danger', { data: { message: this.#localize.term('uap_saveFailed', describeError(err)) } });
     } finally {
       this._saving = false;
     }

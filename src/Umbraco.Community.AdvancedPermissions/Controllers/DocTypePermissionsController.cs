@@ -12,6 +12,7 @@ using Umbraco.Community.AdvancedPermissions.Core.Constants;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
+using Umbraco.Community.AdvancedPermissions.Security;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
@@ -28,6 +29,7 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// <param name="entityService">Used to resolve content node paths for the audit.</param>
 /// <param name="userService">Used to look up the audited user's groups.</param>
 /// <param name="startNodeAccessService">Classifies the audited node against the subject's start nodes.</param>
+/// <param name="authorizer">Decides which groups, nodes and users the current user may change or see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class DocTypePermissionsController(
@@ -36,7 +38,8 @@ public sealed class DocTypePermissionsController(
     IContentTypeService contentTypeService,
     IEntityService entityService,
     IUserService userService,
-    IStartNodeAccessService startNodeAccessService)
+    IStartNodeAccessService startNodeAccessService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -147,16 +150,23 @@ public sealed class DocTypePermissionsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<BatchSaveDocTypeConflictResponseModel>(StatusCodes.Status409Conflict)]
     [EndpointSummary("Saves (replaces) doc-type permission entries for a node+role+content-type triple.")]
-    public Task<IActionResult> Save(
+    public async Task<IActionResult> Save(
         [FromBody] SaveDocTypePermissionsRequestModel request,
-        CancellationToken cancellationToken) =>
-        PermissionSaveRequests.SaveDocTypeAsync(
+        CancellationToken cancellationToken)
+    {
+        if (!authorizer.CanManageRole(request.RoleAlias) || !authorizer.CanManageNode(request.NodeKey))
+        {
+            return ForbiddenToManage(request.RoleAlias, request.NodeKey);
+        }
+
+        return await PermissionSaveRequests.SaveDocTypeAsync(
             docTypeService,
             request,
             AcceptedVerbs,
             AcceptedVerbsDescription,
             MapDocTypeEntry,
             cancellationToken);
+    }
 
     /// <summary>
     /// Replaces doc-type permission entries for several node, user group and document type triples
@@ -182,16 +192,28 @@ public sealed class DocTypePermissionsController(
     [ProducesResponseType<BatchSaveDocTypeConflictResponseModel>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [EndpointSummary("Saves doc-type permission entries for several node+role+content-type triples at once, all or nothing.")]
-    public Task<IActionResult> BatchSaveDocTypePermissions(
+    public async Task<IActionResult> BatchSaveDocTypePermissions(
         [FromBody] BatchSaveDocTypePermissionsRequestModel request,
-        CancellationToken cancellationToken) =>
-        PermissionSaveRequests.SaveDocTypeBatchAsync(
+        CancellationToken cancellationToken)
+    {
+        // Authorize every triple before anything else: the batch is all or nothing, so one triple the
+        // user may not change refuses the lot rather than riding along with the ones they may change.
+        foreach (var node in request.Nodes)
+        {
+            if (!authorizer.CanManageRole(node.RoleAlias) || !authorizer.CanManageNode(node.NodeKey))
+            {
+                return ForbiddenToManage(node.RoleAlias, node.NodeKey);
+            }
+        }
+
+        return await PermissionSaveRequests.SaveDocTypeBatchAsync(
             docTypeService,
             request,
             AcceptedVerbs,
             AcceptedVerbsDescription,
             MapDocTypeEntry,
             cancellationToken);
+    }
 
     /// <summary>
     /// Tree-style audit endpoint: for one node, returns one row per non-element doc-type with
@@ -230,6 +252,11 @@ public sealed class DocTypePermissionsController(
                 Detail = "Supply exactly one of userKey or roleAlias.",
                 Status = StatusCodes.Status400BadRequest,
             });
+        }
+
+        if (hasUser && !await authorizer.CanViewUserAsync(userKey!.Value))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
         }
 
         IReadOnlyList<string> roleAliases;
@@ -345,6 +372,11 @@ public sealed class DocTypePermissionsController(
             });
         }
 
+        if (hasUser && !await authorizer.CanViewUserAsync(userKey!.Value))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
+        }
+
         IReadOnlyList<string> roleAliases;
         if (hasUser)
         {
@@ -429,7 +461,16 @@ public sealed class DocTypePermissionsController(
         Guid contentTypeKey)
     {
         var isVirtualRoot = nodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey;
-        var contentPath = isVirtualRoot ? [] : BuildPathFromRoot(nodeKey, entityService);
+
+        // The path lists the names of the node and its ancestors: only show it for a node in the user's own
+        // start-node branch.
+        var documentPath = isVirtualRoot ? null : GetDocumentPath(nodeKey, entityService);
+        if (documentPath is not null && !authorizer.CanSeeNode(documentPath))
+        {
+            return ForbiddenProblem("This node is outside your start nodes.");
+        }
+
+        var contentPath = documentPath is null ? [] : BuildPathFromRoot(documentPath, entityService);
 
         var pathNodes = new List<PathNodeModel>
         {

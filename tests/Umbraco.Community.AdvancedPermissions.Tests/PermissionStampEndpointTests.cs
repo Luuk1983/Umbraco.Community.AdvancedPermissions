@@ -90,7 +90,7 @@ public sealed class PermissionStampEndpointTests
         ];
         service.GetEntriesAsync(nodeKey, "editors", Arg.Any<CancellationToken>()).Returns(stored);
         var sut = new AdvancedPermissionsPermissionController(
-            service, Substitute.For<IAdvancedPermissionRepository>(), Substitute.For<IEntityService>())
+            service, Substitute.For<IAdvancedPermissionRepository>(), Substitute.For<IEntityService>(), TestAuthorizers.AllowAll())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -115,7 +115,7 @@ public sealed class PermissionStampEndpointTests
         service.GetEntriesAsync(nodeKey, "editors", Arg.Any<CancellationToken>())
             .Returns(Array.Empty<AdvancedPermissionEntry>());
         var sut = new AdvancedPermissionsPermissionController(
-            service, Substitute.For<IAdvancedPermissionRepository>(), Substitute.For<IEntityService>())
+            service, Substitute.For<IAdvancedPermissionRepository>(), Substitute.For<IEntityService>(), TestAuthorizers.AllowAll())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -141,7 +141,7 @@ public sealed class PermissionStampEndpointTests
         ];
         service.GetEntriesAsync(nodeKey, "editors", Arg.Any<CancellationToken>()).Returns(stored);
         var sut = new ElementPermissionsPermissionController(
-            service, Substitute.For<IElementPermissionRepository>(), Substitute.For<IEntityService>())
+            service, Substitute.For<IElementPermissionRepository>(), Substitute.For<IEntityService>(), TestAuthorizers.AllowAll())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -166,7 +166,7 @@ public sealed class PermissionStampEndpointTests
         service.GetEntriesAsync(nodeKey, "editors", Arg.Any<CancellationToken>())
             .Returns(Array.Empty<AdvancedPermissionEntry>());
         var sut = new ElementPermissionsPermissionController(
-            service, Substitute.For<IElementPermissionRepository>(), Substitute.For<IEntityService>())
+            service, Substitute.For<IElementPermissionRepository>(), Substitute.For<IEntityService>(), TestAuthorizers.AllowAll())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -196,7 +196,7 @@ public sealed class PermissionStampEndpointTests
         var entityService = Substitute.For<IEntityService>();
         IEntitySlim[] roots = [StubEntity(withEntries, "Has entries"), StubEntity(withoutEntries, "Has none")];
         entityService.GetRootEntities(UmbracoObjectTypes.Document).Returns(roots);
-        var sut = new AdvancedPermissionsTreeController(service, entityService);
+        var sut = new AdvancedPermissionsTreeController(service, entityService, TestAuthorizers.AllowAll());
 
         var result = await sut.GetRoot(CancellationToken.None, "editors");
 
@@ -228,7 +228,7 @@ public sealed class PermissionStampEndpointTests
         var entityService = Substitute.For<IEntityService>();
         IEntitySlim[] children = [StubEntity(withEntries, "Has entries"), StubEntity(withoutEntries, "Has none")];
         entityService.GetChildren(parentKey, UmbracoObjectTypes.Document).Returns(children);
-        var sut = new AdvancedPermissionsTreeController(service, entityService);
+        var sut = new AdvancedPermissionsTreeController(service, entityService, TestAuthorizers.AllowAll());
 
         var result = await sut.GetChildren(CancellationToken.None, parentKey, "editors");
 
@@ -259,7 +259,7 @@ public sealed class PermissionStampEndpointTests
             entityService,
             StubEntity(folderKey, "Folder", Constants.ObjectTypes.ElementContainer),
             StubEntity(elementKey, "Element", Constants.ObjectTypes.Element));
-        var sut = new ElementPermissionsTreeController(service, entityService);
+        var sut = new ElementPermissionsTreeController(service, entityService, TestAuthorizers.AllowAll());
 
         var result = await sut.GetRoot(CancellationToken.None, "editors");
 
@@ -290,7 +290,7 @@ public sealed class PermissionStampEndpointTests
             entityService,
             StubEntity(folderKey, "Sub folder", Constants.ObjectTypes.ElementContainer),
             StubEntity(elementKey, "Element", Constants.ObjectTypes.Element));
-        var sut = new ElementPermissionsTreeController(service, entityService);
+        var sut = new ElementPermissionsTreeController(service, entityService, TestAuthorizers.AllowAll());
 
         var result = await sut.GetChildren(CancellationToken.None, Guid.NewGuid(), "editors");
 
@@ -325,7 +325,8 @@ public sealed class PermissionStampEndpointTests
             Substitute.For<IContentTypeService>(),
             Substitute.For<IEntityService>(),
             Substitute.For<IUserService>(),
-            Substitute.For<IStartNodeAccessService>());
+            Substitute.For<IStartNodeAccessService>(),
+            TestAuthorizers.AllowAll());
 
         var result = await sut.GetForEditor(CancellationToken.None, "editors", typeKey);
 

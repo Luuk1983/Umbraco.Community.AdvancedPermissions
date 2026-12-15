@@ -17,7 +17,7 @@ public sealed class AdvancedPermissionsStartNodesControllerTests
 
     /// <summary>Initializes a new instance of the <see cref="AdvancedPermissionsStartNodesControllerTests"/> class.</summary>
     public AdvancedPermissionsStartNodesControllerTests() =>
-        _sut = new AdvancedPermissionsStartNodesController(_startNodes);
+        _sut = new AdvancedPermissionsStartNodesController(_startNodes, TestAuthorizers.AllowAll());
 
     /// <summary>An unknown user is a 404.</summary>
     [Fact]

@@ -7,6 +7,7 @@ using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
+using Umbraco.Community.AdvancedPermissions.Security;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
@@ -25,12 +26,14 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// Classifies the node against the subject's content start nodes and reports the subject's Document
 /// Blueprint access, which creating a blueprint from a document also needs.
 /// </param>
+/// <param name="authorizer">Decides which users the current user may look at.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsEffectiveController(
     IAdvancedPermissionService permissionService,
     IEntityService entityService,
-    IStartNodeAccessService startNodeAccessService)
+    IStartNodeAccessService startNodeAccessService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -59,6 +62,11 @@ public sealed class AdvancedPermissionsEffectiveController(
         Guid userKey,
         Guid nodeKey)
     {
+        if (!await authorizer.CanViewUserAsync(userKey))
+        {
+            return ForbiddenProblem("Only administrators may look at an administrator's access.");
+        }
+
         var path = GetDocumentPath(nodeKey, entityService);
         var pathFromRoot = path is null ? [] : BuildPathFromRoot(path, entityService);
         if (path is null || pathFromRoot.Count == 0)

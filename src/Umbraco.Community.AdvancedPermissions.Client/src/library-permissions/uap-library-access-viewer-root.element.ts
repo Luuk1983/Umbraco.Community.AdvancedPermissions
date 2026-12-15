@@ -44,6 +44,7 @@ import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
 import type { UapReasoningDialogElement } from '../shared/components/uap-reasoning-dialog.element.js';
+import { describeError } from '../utils/describe-error.js';
 
 /** Client-side library tree node with effective permissions for all element verbs. */
 interface ViewerTreeNode {
@@ -220,7 +221,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
         this.#roleNames.set(r.alias, r.name);
       }
     } catch (err) {
-      this._error = String(err);
+      this._error = describeError(err);
     }
   }
 
@@ -271,7 +272,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
       await this.#loadEffectiveBatch(this._treeNodes, controller.signal);
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
     } finally {
       if (!controller.signal.aborted) this._loading = false;
     }
@@ -337,7 +338,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
       complete = (await this.#reloadExpandedChildren(this._treeNodes, controller.signal)) && complete;
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       if (background) throw err;
     } finally {
       // Cleared by whichever load finishes un-superseded, background included. A background
@@ -466,7 +467,7 @@ export class UapLibraryAccessViewerRootElement extends UmbLitElement {
       await this.#loadEffectiveBatch(childNodes, this.#loadAbortController?.signal ?? new AbortController().signal);
     } catch (err) {
       this.#updateNode(node.key, { loading: false });
-      this.#notificationContext?.peek('danger', { data: { message: String(err) } });
+      this.#notificationContext?.peek('danger', { data: { message: describeError(err) } });
     }
   }
 

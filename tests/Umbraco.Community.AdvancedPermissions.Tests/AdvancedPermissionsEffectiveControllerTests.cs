@@ -32,7 +32,7 @@ public sealed class AdvancedPermissionsEffectiveControllerTests
     /// </summary>
     public AdvancedPermissionsEffectiveControllerTests()
     {
-        _sut = new AdvancedPermissionsEffectiveController(_permissionService, _entityService, _startNodes);
+        _sut = new AdvancedPermissionsEffectiveController(_permissionService, _entityService, _startNodes, TestAuthorizers.AllowAll());
     }
 
     // ─── GetEffectiveForUser ─────────────────────────────────────────────────

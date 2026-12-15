@@ -3,6 +3,7 @@ using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Persistence.Querying;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Services.AuthorizationStatus;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
@@ -24,6 +25,12 @@ public sealed class AdvancedContentPermissionServiceTests
     private readonly IAdvancedPermissionService _permissionService = Substitute.For<IAdvancedPermissionService>();
     private readonly IEntityService _entityService = Substitute.For<IEntityService>();
     private readonly ILanguageService _languageService = Substitute.For<ILanguageService>();
+
+    /// <summary>
+    /// The user service substitute that supplies Umbraco's own permissions, which decide the verbs the
+    /// package does not manage.
+    /// </summary>
+    private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly AdvancedContentPermissionService _sut;
 
     /// <summary>
@@ -35,7 +42,8 @@ public sealed class AdvancedContentPermissionServiceTests
             _permissionService,
             _entityService,
             AppCaches.Disabled,
-            _languageService);
+            _languageService,
+            _userService);
     }
 
     // ─── GetPermissionsAsync ──────────────────────────────────────────────────
@@ -309,7 +317,207 @@ public sealed class AdvancedContentPermissionServiceTests
         await _permissionService.DidNotReceiveWithAnyArgs().ResolveAllAsync(default, default, default!, default, default);
     }
 
+    // ─── Verbs the package does not manage ────────────────────────────────────
+
+    /// <summary>A verb outside <see cref="AdvancedPermissionsConstants.AllVerbs"/>, as another package might ask for.</summary>
+    private const string UnmanagedVerb = "Umb.DocumentRecycleBin.Restore";
+
+    /// <summary>
+    /// A verb the package does not manage used to come back as allowed: the resolver only answers for the
+    /// package's own verbs, and an empty answer counted as "nothing denied". It must instead be decided the
+    /// way Umbraco decides it, by the user's own group permissions on the node's path.
+    /// </summary>
+    /// <param name="grantedNatively">Whether Umbraco's own permissions grant the verb on the path.</param>
+    /// <param name="expected">The status the check must return.</param>
+    [Theory]
+    [InlineData(false, ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess)]
+    [InlineData(true, ContentAuthorizationStatus.Success)]
+    public async Task AuthorizeAccessAsync_UnmanagedVerb_IsDecidedByUmbracosOwnPermissions(bool grantedNatively, ContentAuthorizationStatus expected)
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        var nodeKey = Guid.NewGuid();
+        StubSingleNode(42, nodeKey, "-1,42");
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, "-1,42", grantedNatively ? [UnmanagedVerb] : []);
+
+        var result = await _sut.AuthorizeAccessAsync(user, [nodeKey], new HashSet<string> { UnmanagedVerb });
+
+        Assert.Equal(expected, result);
+    }
+
+    /// <summary>
+    /// A request that mixes a managed and an unmanaged verb needs both: the package's verdict for the managed
+    /// verb and Umbraco's own permissions for the other.
+    /// </summary>
+    [Fact]
+    public async Task AuthorizeAccessAsync_MixedVerbs_ManagedAllowedButUnmanagedMissing_IsDenied()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        var nodeKey = Guid.NewGuid();
+        StubSingleNode(42, nodeKey, "-1,42");
+        StubResolverAllows(userKey, nodeKey, AdvancedPermissionsConstants.VerbRead);
+        StubNativePermissions(user, "-1,42", []);
+
+        var result = await _sut.AuthorizeAccessAsync(
+            user,
+            [nodeKey],
+            new HashSet<string> { AdvancedPermissionsConstants.VerbRead, UnmanagedVerb });
+
+        Assert.Equal(ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess, result);
+    }
+
+    /// <summary>
+    /// The descendants check must not wave an unmanaged verb through either.
+    /// </summary>
+    [Fact]
+    public async Task AuthorizeDescendantsAccessAsync_UnmanagedVerbNotGrantedNatively_IsDenied()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        var parentKey = Guid.NewGuid();
+        var parent = StubEntity(10, parentKey);
+        parent.Path.Returns("-1,10");
+        var child = StubEntity(11, Guid.NewGuid());
+        child.Path.Returns("-1,10,11");
+        _entityService.Get(parentKey, UmbracoObjectTypes.Document).Returns(parent);
+        _entityService
+            .GetPagedDescendants(10, UmbracoObjectTypes.Document, Arg.Any<long>(), Arg.Any<int>(), out Arg.Any<long>(), Arg.Any<IQuery<IUmbracoEntity>?>(), Arg.Any<Ordering?>())
+            .Returns(x =>
+            {
+                x[4] = 1L;
+                return (long)x[2] == 0 ? new[] { child } : [];
+            });
+        _entityService.GetAll(UmbracoObjectTypes.Document, Arg.Any<int[]>()).Returns([parent, child]);
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, "-1,10,11", []);
+
+        var result = await _sut.AuthorizeDescendantsAccessAsync(user, parentKey, new HashSet<string> { UnmanagedVerb });
+
+        Assert.Equal(ContentAuthorizationStatus.UnauthorizedMissingDescendantAccess, result);
+    }
+
+    /// <summary>
+    /// Filtering must drop a node whose unmanaged verb Umbraco's own permissions do not grant.
+    /// </summary>
+    [Fact]
+    public async Task FilterAuthorizedAccessAsync_UnmanagedVerbNotGrantedNatively_ExcludesTheNode()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        var nodeKey = Guid.NewGuid();
+        StubSingleNode(42, nodeKey, "-1,42");
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, "-1,42", []);
+
+        var result = await _sut.FilterAuthorizedAccessAsync(user, [nodeKey], new HashSet<string> { UnmanagedVerb });
+
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// The content root is decided like Umbraco does it, on the path <c>-1</c>, for unmanaged verbs.
+    /// </summary>
+    [Fact]
+    public async Task AuthorizeRootAccessAsync_UnmanagedVerbNotGrantedNatively_IsDenied()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, Umbraco.Cms.Core.Constants.System.RootString, []);
+
+        var result = await _sut.AuthorizeRootAccessAsync(user, new HashSet<string> { UnmanagedVerb });
+
+        Assert.Equal(ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess, result);
+    }
+
+    /// <summary>
+    /// The recycle bin is decided like Umbraco does it, on the path <c>-20</c>, for unmanaged verbs.
+    /// </summary>
+    [Fact]
+    public async Task AuthorizeBinAccessAsync_UnmanagedVerbNotGrantedNatively_IsDenied()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, Umbraco.Cms.Core.Constants.System.RecycleBinContentString, []);
+
+        var result = await _sut.AuthorizeBinAccessAsync(user, new HashSet<string> { UnmanagedVerb });
+
+        Assert.Equal(ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess, result);
+    }
+
+    /// <summary>
+    /// The content root grants an unmanaged verb when Umbraco's own permissions do.
+    /// </summary>
+    [Fact]
+    public async Task AuthorizeRootAccessAsync_UnmanagedVerbGrantedNatively_IsAllowed()
+    {
+        var userKey = Guid.NewGuid();
+        var user = StubUserWithContentStartNode(userKey, Umbraco.Cms.Core.Constants.System.Root);
+        StubResolverReturnsNothing(userKey);
+        StubNativePermissions(user, Umbraco.Cms.Core.Constants.System.RootString, [UnmanagedVerb]);
+
+        var result = await _sut.AuthorizeRootAccessAsync(user, new HashSet<string> { UnmanagedVerb });
+
+        Assert.Equal(ContentAuthorizationStatus.Success, result);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Makes the entity service resolve one document with the given id, key and path.
+    /// </summary>
+    /// <param name="id">The document id.</param>
+    /// <param name="key">The document key.</param>
+    /// <param name="path">The document's materialised path.</param>
+    private void StubSingleNode(int id, Guid key, string path)
+    {
+        var entity = StubEntity(id, key);
+        _entityService
+            .GetAllPaths(UmbracoObjectTypes.Document, Arg.Any<Guid[]>())
+            .Returns([new TreeEntityPath { Id = id, Key = key, Path = path }]);
+        _entityService
+            .GetAll(UmbracoObjectTypes.Document, Arg.Any<int[]>())
+            .Returns([entity]);
+    }
+
+    /// <summary>
+    /// Makes the resolver behave like the real one for unmanaged verbs: it answers for none of them.
+    /// </summary>
+    /// <param name="userKey">The user key.</param>
+    private void StubResolverReturnsNothing(Guid userKey) =>
+        _permissionService
+            .ResolveAllAsync(userKey, Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<IEnumerable<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, EffectivePermission>());
+
+    /// <summary>
+    /// Makes the resolver allow the given managed verb at the node.
+    /// </summary>
+    /// <param name="userKey">The user key.</param>
+    /// <param name="nodeKey">The node key.</param>
+    /// <param name="verb">The managed verb to allow.</param>
+    private void StubResolverAllows(Guid userKey, Guid nodeKey, string verb) =>
+        _permissionService
+            .ResolveAllAsync(userKey, nodeKey, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<IEnumerable<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, EffectivePermission>
+            {
+                [verb] = new(verb, IsAllowed: true, IsExplicit: true, Reasoning: []),
+            });
+
+    /// <summary>
+    /// Makes Umbraco's own permission lookup return the given verbs for the user on the path.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <param name="path">The path Umbraco is asked about.</param>
+    /// <param name="verbs">The verbs Umbraco's own permissions grant there.</param>
+    private void StubNativePermissions(IUser user, string path, string[] verbs) =>
+        _userService
+            .GetPermissionsForPath(user, path)
+            .Returns(new EntityPermissionSet(
+                0,
+                new EntityPermissionCollection([new EntityPermission(1, 0, verbs.ToHashSet())])));
 
     private static IUser StubUser(Guid key)
     {

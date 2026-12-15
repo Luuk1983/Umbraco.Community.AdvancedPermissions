@@ -31,11 +31,16 @@ namespace Umbraco.Community.AdvancedPermissions.Services;
 /// <param name="entityService">The Umbraco entity service used to get content paths and start nodes.</param>
 /// <param name="appCaches">The Umbraco application caches, used for start node calculations.</param>
 /// <param name="languageService">The language service used for culture access checks.</param>
+/// <param name="userService">
+/// The user service, whose path permissions decide the verbs this package does not manage, exactly as
+/// Umbraco's own <see cref="IContentPermissionService"/> would.
+/// </param>
 public sealed class AdvancedContentPermissionService(
     IAdvancedPermissionService advancedPermissionService,
     IEntityService entityService,
     AppCaches appCaches,
-    ILanguageService languageService)
+    ILanguageService languageService,
+    IUserService userService)
     : IContentPermissionService
 {
     /// <inheritdoc />
@@ -78,10 +83,7 @@ public sealed class AdvancedContentPermissionService(
         {
             IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(entityPath.Path, idToKeyCache);
 
-            var allPerms = await advancedPermissionService.ResolveAllAsync(
-                user.Key, entityPath.Key, pathFromRoot, permissionsToCheck);
-
-            if (allPerms.Values.Any(p => !p.IsAllowed))
+            if (!await AreAllowedAsync(user, entityPath.Key, pathFromRoot, entityPath.Path, permissionsToCheck))
             {
                 return ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess;
             }
@@ -134,10 +136,7 @@ public sealed class AdvancedContentPermissionService(
 
                 IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(descendant.Path, idToKeyCache);
 
-                var allPerms = await advancedPermissionService.ResolveAllAsync(
-                    user.Key, descendant.Key, pathFromRoot, permissionsToCheck);
-
-                if (allPerms.Values.Any(p => !p.IsAllowed))
+                if (!await AreAllowedAsync(user, descendant.Key, pathFromRoot, descendant.Path, permissionsToCheck))
                 {
                     denied.Add(descendant);
                 }
@@ -165,7 +164,7 @@ public sealed class AdvancedContentPermissionService(
             return ContentAuthorizationStatus.UnauthorizedMissingRootAccess;
         }
 
-        return await AreAllowedByGroupDefaultsAsync(user, permissionsToCheck)
+        return await AreAllowedByGroupDefaultsAsync(user, Constants.System.RootString, permissionsToCheck)
             ? ContentAuthorizationStatus.Success
             : ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess;
     }
@@ -191,7 +190,7 @@ public sealed class AdvancedContentPermissionService(
             return ContentAuthorizationStatus.UnauthorizedMissingBinAccess;
         }
 
-        return await AreAllowedByGroupDefaultsAsync(user, permissionsToCheck)
+        return await AreAllowedByGroupDefaultsAsync(user, Constants.System.RecycleBinContentString, permissionsToCheck)
             ? ContentAuthorizationStatus.Success
             : ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess;
     }
@@ -201,22 +200,77 @@ public sealed class AdvancedContentPermissionService(
     /// root. The root and the recycle bin are not nodes in the tree, so their checks are decided here.
     /// </summary>
     /// <param name="user">The user to resolve for.</param>
+    /// <param name="umbracoPath">
+    /// The path Umbraco itself checks for this location (<c>-1</c> or <c>-20</c>), used for the verbs this
+    /// package does not manage.
+    /// </param>
     /// <param name="permissionsToCheck">The verbs that must all be allowed; none means allowed.</param>
     /// <returns><see langword="true"/> when every verb is allowed.</returns>
-    private async Task<bool> AreAllowedByGroupDefaultsAsync(IUser user, ISet<string> permissionsToCheck)
+    private Task<bool> AreAllowedByGroupDefaultsAsync(IUser user, string umbracoPath, ISet<string> permissionsToCheck) =>
+        permissionsToCheck.Count == 0
+            ? Task.FromResult(true)
+            : AreAllowedAsync(
+                user,
+                AdvancedPermissionsConstants.VirtualRootNodeKey,
+                [AdvancedPermissionsConstants.VirtualRootNodeKey],
+                umbracoPath,
+                permissionsToCheck);
+
+    /// <summary>
+    /// Whether every requested verb is allowed for the user at one location.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The verbs this package manages (<see cref="AdvancedPermissionsConstants.AllVerbs"/>) are decided by
+    /// the Advanced Permissions resolution. Each one must be present in its answer and allowed, so a verb the
+    /// resolution did not answer for counts as denied, never as allowed.
+    /// </para>
+    /// <para>
+    /// Any other verb, for example one another package asks for, is decided exactly as Umbraco's own
+    /// <see cref="IContentPermissionService"/> would: by the user's group permissions on the path. Those verbs
+    /// used to be allowed unconditionally, because the resolution returns nothing for them and an empty answer
+    /// read as "nothing denied".
+    /// </para>
+    /// </remarks>
+    /// <param name="user">The user to authorize.</param>
+    /// <param name="nodeKey">The node key, or the virtual root for the content root and recycle bin.</param>
+    /// <param name="pathFromRoot">The node keys from the root to the node.</param>
+    /// <param name="umbracoPath">The materialised path Umbraco checks the unmanaged verbs on.</param>
+    /// <param name="permissionsToCheck">The verbs that must all be allowed.</param>
+    /// <returns><see langword="true"/> when every verb is allowed.</returns>
+    private async Task<bool> AreAllowedAsync(
+        IUser user,
+        Guid nodeKey,
+        IReadOnlyList<Guid> pathFromRoot,
+        string umbracoPath,
+        ISet<string> permissionsToCheck)
     {
-        if (permissionsToCheck.Count == 0)
+        var managed = permissionsToCheck
+            .Where(verb => AdvancedPermissionsConstants.AllVerbs.Contains(verb, StringComparer.Ordinal))
+            .ToList();
+        var unmanaged = permissionsToCheck
+            .Where(verb => !AdvancedPermissionsConstants.AllVerbs.Contains(verb, StringComparer.Ordinal))
+            .ToList();
+
+        if (managed.Count > 0)
         {
-            return true;
+            var resolved = await advancedPermissionService.ResolveAllAsync(user.Key, nodeKey, pathFromRoot, managed);
+            if (!managed.All(verb => resolved.TryGetValue(verb, out var permission) && permission.IsAllowed))
+            {
+                return false;
+            }
         }
 
-        var resolved = await advancedPermissionService.ResolveAllAsync(
-            user.Key,
-            AdvancedPermissionsConstants.VirtualRootNodeKey,
-            [AdvancedPermissionsConstants.VirtualRootNodeKey],
-            permissionsToCheck);
+        if (unmanaged.Count > 0)
+        {
+            var granted = userService.GetPermissionsForPath(user, umbracoPath).GetAllPermissions();
+            if (!unmanaged.All(granted.Contains))
+            {
+                return false;
+            }
+        }
 
-        return resolved.Values.All(p => p.IsAllowed);
+        return true;
     }
 
     /// <inheritdoc />
@@ -275,10 +329,7 @@ public sealed class AdvancedContentPermissionService(
 
             IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(entityPath.Path, idToKeyCache);
 
-            var allPerms = await advancedPermissionService.ResolveAllAsync(
-                user.Key, entityPath.Key, pathFromRoot, permissionsToCheck);
-
-            if (allPerms.Values.All(p => p.IsAllowed))
+            if (await AreAllowedAsync(user, entityPath.Key, pathFromRoot, entityPath.Path, permissionsToCheck))
             {
                 authorizedKeys.Add(entityPath.Key);
             }

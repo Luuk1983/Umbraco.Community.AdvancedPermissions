@@ -39,5 +39,6 @@ public sealed class BatchSavePermissionsTests : NodeBatchSaveTestsBase<IAdvanced
     private static AdvancedPermissionsPermissionController BuildController(IAdvancedPermissionService service) =>
         new(service,
             Substitute.For<IAdvancedPermissionRepository>(),
-            Substitute.For<global::Umbraco.Cms.Core.Services.IEntityService>());
+            Substitute.For<global::Umbraco.Cms.Core.Services.IEntityService>(),
+            TestAuthorizers.AllowAll());
 }

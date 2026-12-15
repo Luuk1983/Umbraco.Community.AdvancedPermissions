@@ -14,6 +14,8 @@ using Umbraco.Community.AdvancedPermissions.Data.Migrations;
 using Umbraco.Community.AdvancedPermissions.Filters;
 using Umbraco.Community.AdvancedPermissions.Migrations;
 using Umbraco.Community.AdvancedPermissions.Notifications;
+using Umbraco.Community.AdvancedPermissions.Preview;
+using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.ServerEvents;
 using Umbraco.Community.AdvancedPermissions.Services;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
@@ -119,6 +121,11 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<StartNodeScopeCache>();
         builder.Services.AddSingleton<IStartNodeAccessService, StartNodeAccessService>();
 
+        // Who may change or see what in the management screens. Users-section access alone is not enough:
+        // this applies Umbraco's own delegation rules for user groups. Stateless — it reads the current user
+        // per call through the accessor — so a singleton is safe.
+        builder.Services.AddSingleton<IPermissionManagementAuthorizer, PermissionManagementAuthorizer>();
+
         // Register the IContentTypeFilter that enforces doc-type create restrictions in
         // Umbraco's allowed-children / allowed-at-root pipelines.
         builder.ContentTypeFilters().Append<DocTypeCreateContentTypeFilter>();
@@ -131,6 +138,11 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<IElementNodePermissionService, ElementNodePermissionService>();
         builder.Services.AddUnique<IElementPermissionService, AdvancedElementPermissionService>();
         builder.Services.AddUnique<IElementContainerPermissionService, AdvancedElementContainerPermissionService>();
+
+        // Website preview (Umbraco 18.3.0+) decides draft access from native group permissions, bypassing
+        // IContentPermissionService and IElementPermissionService. Replace that check with one that uses this
+        // package's Read verdicts. On older Umbraco versions the hook does not exist and nothing is registered.
+        PreviewAccessHook.Register(builder.Services, PreviewAccessHook.FindUmbracoHook());
 
         // Server events: publish this package's changes on Umbraco's built-in hub. The authorizer
         // is what makes the sources reachable at all - core delivers no source that no authorizer

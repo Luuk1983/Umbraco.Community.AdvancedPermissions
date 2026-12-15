@@ -33,7 +33,8 @@ public sealed class DocTypePermissionsControllerElementTypeAuditTests
     {
         _sut = new DocTypePermissionsController(
             _docTypeService, _repository, _contentTypeService, _entityService, _userService,
-            Substitute.For<IStartNodeAccessService>());
+            Substitute.For<IStartNodeAccessService>(),
+            TestAuthorizers.AllowAll());
     }
 
     /// <summary>

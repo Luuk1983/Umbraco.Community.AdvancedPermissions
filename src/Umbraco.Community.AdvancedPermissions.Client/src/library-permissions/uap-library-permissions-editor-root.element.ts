@@ -46,6 +46,7 @@ import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
 import type { UapPermissionScopeDialogElement } from '../shared/components/uap-permission-scope-dialog.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
+import { describeError } from '../utils/describe-error.js';
 
 /** Map of verb → pending entries for a single node. */
 type PendingNodeChanges = Map<string, PendingVerbEntries>;
@@ -365,7 +366,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       this._treeNodes = [virtualRoot, ...nodes.map((n) => ({ ...n, expanded: false, loading: false }))];
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
     } finally {
       if (!controller.signal.aborted) this._loading = false;
     }
@@ -388,7 +389,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       });
     } catch (err) {
       this.#updateNode(node.key, { loading: false });
-      this._error = String(err);
+      this._error = describeError(err);
     }
   }
 
@@ -517,7 +518,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       this._treeNodes = this.#withFreshAdopted(this._treeNodes, fresh);
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       this._treeNodes = [];
     } finally {
       // Cleared by whichever load finishes un-superseded. A live refresh aborts a reload that was
@@ -656,7 +657,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       this.#adoptConflicts(conflicts);
     } catch (err) {
       if (controller.signal.aborted) return;
-      this._error = String(err);
+      this._error = describeError(err);
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {
@@ -968,7 +969,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       clearElementEffectivePermissionCache();
       this.#notificationContext?.peek('positive', { data: { message: this.#localize.term('uap_library_permissionsSaved') } });
     } catch (err) {
-      this.#notificationContext?.peek('danger', { data: { message: this.#localize.term('uap_saveFailed', String(err)) } });
+      this.#notificationContext?.peek('danger', { data: { message: this.#localize.term('uap_saveFailed', describeError(err)) } });
     } finally {
       this._saving = false;
     }

@@ -9,6 +9,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Security;
 
 namespace Umbraco.Community.AdvancedPermissions.Controllers;
 
@@ -22,11 +23,13 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// </remarks>
 /// <param name="permissionService">The element advanced permission service.</param>
 /// <param name="entityService">The Umbraco entity service.</param>
+/// <param name="authorizer">Decides which Library nodes the current user may see.</param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class ElementPermissionsTreeController(
     IElementNodePermissionService permissionService,
-    IEntityService entityService)
+    IEntityService entityService,
+    IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -99,7 +102,10 @@ public sealed class ElementPermissionsTreeController(
             trashed: false,
             out _);
 
+        // Only nodes in the user's own Library start-node branch, as in Umbraco's own Library tree, so the
+        // names of folders and elements elsewhere stay hidden.
         return children
+            .Where(e => authorizer.CanSeeLibraryNode(e.Path))
             .OrderByDescending(e => e.NodeObjectType == Constants.ObjectTypes.ElementContainer)
             .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();

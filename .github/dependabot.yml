@@ -1,0 +1,47 @@
+# Keeps the pinned GitHub Actions current. Every action is pinned to a commit SHA, with its version in
+# a trailing comment, so that a moved tag cannot change what runs in a release. Dependabot reads that
+# comment and updates the SHA and the comment together.
+#
+# Only actions get version updates. npm and NuGet do not, on purpose:
+# - Umbraco is held to the oldest version each major supports (Directory.Packages.props, and the
+#   backoffice in the client's package.json), so the dependencies that matter most are not ones to
+#   float. The hey-api client generator is held back on purpose as well (RELEASE.md).
+# - Each Umbraco major has its own branch, and the branches never merge into each other, so every
+#   bump would be three pull requests to review and keep apart.
+# - What ships is small: the only npm code in the bundle is `marked`, and NuGet consumers resolve
+#   their own versions inside our ranges.
+# Security updates still come for npm and NuGet: they are switched on in the repository settings and
+# need no entry here. GitHub raises them on the default branch only, so a fix for an older major is a
+# backport (SECURITY.md).
+#
+# Dependabot reads this file from the default branch only. One entry per release line, because each
+# line's publish.yml is the one its own tags run.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: v18/main
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: v17/main
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

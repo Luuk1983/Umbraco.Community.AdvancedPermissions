@@ -6,22 +6,29 @@ on:
   push:
     branches: ['**/hotfix/**']
 
+# Read-only for every job. Nothing here writes to the repository, and a token that cannot write is one
+# less thing a compromised dependency's install script could use.
+permissions:
+  contents: read
+
+# Every action is pinned to a commit SHA with its version in a comment, so a moved tag cannot change
+# what runs. .github/dependabot.yml keeps them current.
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # Full history needed for MinVer
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 
@@ -34,6 +41,12 @@ jobs:
           npm ci
           npm run build
 
+      # The client's own unit tests. `npm run build` type-checks them but never runs them, so without
+      # this step a failing client test passes CI.
+      - name: Test frontend
+        working-directory: src/Umbraco.Community.AdvancedPermissions.Client
+        run: npm test
+
       - name: Build
         run: dotnet build --configuration Release --no-restore
 
@@ -45,9 +58,28 @@ jobs:
           dotnet pack src/Umbraco.Community.AdvancedPermissions.Abstractions/ --configuration Release --output ./artifacts
           dotnet pack src/Umbraco.Community.AdvancedPermissions/ --configuration Release --output ./artifacts
 
+      # The SBOM step's own tests. It runs last in a release, so a break found there is found with the
+      # tag already public.
+      - name: Test SBOM tool
+        run: (cd tools/sbom && node --test)
+
+      # A CycloneDX SBOM per package, written to ./artifacts/sbom exactly as publish.yml writes them,
+      # so a pull request finds a broken step before a tag does. The tool's version is pinned like the
+      # actions and updated by hand. Roll forward, because the tool targets the .NET it was released
+      # for and a branch may build with a newer one.
+      - name: Install CycloneDX
+        run: dotnet tool install --global CycloneDX --version 6.3.2
+
+      - name: Write an SBOM for each package
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: node tools/sbom/src/sbom.mjs ./artifacts
+
       - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nuget-package
-          path: ./artifacts/*.nupkg
+          path: |
+            ./artifacts/*.nupkg
+            ./artifacts/sbom/*.cdx.json
           retention-days: 7

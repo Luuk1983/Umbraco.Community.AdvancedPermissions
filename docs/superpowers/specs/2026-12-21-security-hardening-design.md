@@ -108,7 +108,11 @@ CSRF warnings.
 
 Dismissed on 2026-12-21, by the owner's decision, each with its parent or reason in the comment: 34
 Dependabot alerts as tolerable risk (dompurify via monaco-editor and the backoffice; cross-spawn and
-js-yaml via hey-api; vitest, `@vitest/mocker` and tinypool, kept on vitest 3, so #96 and #98 are to be
-closed), and the certificate bypass and the log-forging warning as won't fix. Left open, because this
-change fixes them once it reaches `main`: vite, postcss, source-map-js and esbuild here, and the
-workflow-permission warnings in both repositories.
+js-yaml via hey-api; vitest, `@vitest/mocker` and tinypool, as test tooling), and the certificate bypass
+and the log-forging warning as won't fix. Left open, because this change fixes them once it reaches
+`main`: vite, postcss, source-map-js and esbuild here, and the workflow-permission warnings in both
+repositories.
+
+On 2026-12-22 the owner decided to take the vitest update on `main` after all, to keep up to date:
+#96, after this change, so CI runs the client's tests on vitest 5. #98 is the same change and is not
+needed. `v18/main` and `v17/main` stay on vitest 3.

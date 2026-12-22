@@ -4,27 +4,33 @@ on:
   push:
     tags: ['v*.*.*']
 
+# The workflow's own token can only read. The one job that writes (creating the GitHub release) asks
+# for that itself, so nothing that builds or runs a dependency ever holds a token that can write.
 permissions:
   id-token: write # Required for NuGet trusted publishing
-  contents: write # Required for creating GitHub releases
+  contents: read # Required to check out the repository
 
+# Every action is pinned to a commit SHA with its version in a comment, so a moved tag cannot change
+# what a release runs. .github/dependabot.yml keeps them current.
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Requires the owner's approval, and deploys v* tags only (RELEASE.md, "Security settings").
     environment: production
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # Full history needed for MinVer
+          persist-credentials: false # Nothing here pushes, so no install script finds a token in git's config
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 
@@ -51,18 +57,61 @@ jobs:
           dotnet pack src/Umbraco.Community.AdvancedPermissions.Abstractions/ --configuration Release --output ./artifacts
           dotnet pack src/Umbraco.Community.AdvancedPermissions/ --configuration Release --output ./artifacts
 
+      - name: Test SBOM tool
+        run: (cd tools/sbom && node --test)
+
+      # A CycloneDX SBOM per package, written to ./artifacts/sbom. See tools/sbom for what it corrects
+      # in the tool's raw output. Pinned like the actions; ci.yml runs the same two steps.
+      - name: Install CycloneDX
+        run: dotnet tool install --global CycloneDX --version 6.3.2
+
+      - name: Write an SBOM for each package
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: node tools/sbom/src/sbom.mjs ./artifacts
+
+      # What the release job below attaches to the GitHub release.
+      - name: Upload the packages and SBOMs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: |
+            ./artifacts/*.nupkg
+            ./artifacts/sbom/*.cdx.json
+          if-no-files-found: error
+
       - name: Login to NuGet (trusted publishing)
         id: nuget-login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Push to NuGet
         run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+  # Every tag gets a GitHub release, marked as a prerelease when the tag has a suffix
+  # (v18.0.0-beta.1), with the packages and their SBOMs attached. A separate job because it is the only thing that
+  # writes to the repository: the job above installs and runs every dependency, and none of that gets
+  # a token that can write. Nothing is checked out or built here. Only after a successful push, so a
+  # release never lists packages that did not ship.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required for creating the GitHub release
+
+    steps:
+      - name: Download the packages and SBOMs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          files: ./artifacts/*.nupkg
+          name: release
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            artifacts/*.nupkg
+            artifacts/sbom/*.cdx.json
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

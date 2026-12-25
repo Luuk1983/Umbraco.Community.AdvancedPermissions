@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCell, type CellEntry } from './conflict.js';
+import { cellsEqual, classifyCell, type CellEntry } from './conflict.js';
 
 /**
  * Builds one cell entry.
@@ -64,5 +64,55 @@ describe('classifyCell', () => {
     const plain: CellEntry = { state: 'Allow', scope: 'ThisNodeOnly', isPriorityOverride: false };
     const override: CellEntry = { state: 'Allow', scope: 'ThisNodeOnly', isPriorityOverride: true };
     expect(classifyCell({ base: [plain], mine: [plain], theirs: [override] })).toBe('refresh');
+  });
+});
+
+describe('cellsEqual', () => {
+  /**
+   * Builds one cell entry with every field that counts.
+   * @param state Allow or Deny.
+   * @param scope How far the entry reaches.
+   * @param isPriorityOverride Whether the entry is a priority override.
+   * @returns The entry.
+   */
+  const cell = (
+    state: CellEntry['state'],
+    scope: CellEntry['scope'] = 'ThisNodeAndDescendants',
+    isPriorityOverride = false,
+  ): CellEntry => ({ state, scope, isPriorityOverride });
+
+  it('treats two empty cells as the same, so applying "inherit" over nothing stored is not an edit', () => {
+    expect(cellsEqual([], [])).toBe(true);
+  });
+
+  it('treats identical entries as the same, so applying the stored value is not an edit', () => {
+    expect(cellsEqual([cell('Allow')], [cell('Allow')])).toBe(true);
+  });
+
+  it('ignores the order entries arrive in', () => {
+    const a = [cell('Allow', 'ThisNodeOnly'), cell('Deny', 'DescendantsOnly')];
+    const b = [cell('Deny', 'DescendantsOnly'), cell('Allow', 'ThisNodeOnly')];
+
+    expect(cellsEqual(a, b)).toBe(true);
+  });
+
+  it('tells Allow from Deny', () => {
+    expect(cellsEqual([cell('Allow')], [cell('Deny')])).toBe(false);
+  });
+
+  it('tells one scope from another', () => {
+    expect(cellsEqual([cell('Allow', 'ThisNodeOnly')], [cell('Allow', 'DescendantsOnly')])).toBe(false);
+  });
+
+  it('tells a priority override from an ordinary entry', () => {
+    expect(cellsEqual([cell('Deny', 'ThisNodeOnly', true)], [cell('Deny', 'ThisNodeOnly', false)])).toBe(false);
+  });
+
+  it('tells a stored value from nothing stored', () => {
+    expect(cellsEqual([cell('Allow')], [])).toBe(false);
+  });
+
+  it('does not collapse two entries into one', () => {
+    expect(cellsEqual([cell('Allow'), cell('Allow')], [cell('Allow')])).toBe(false);
   });
 });

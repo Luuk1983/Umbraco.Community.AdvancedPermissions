@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: '您的',
     conflictOverwrite: '仍要覆盖',
     conflictCancel: '取消',
+    scopeConflictTitle: '在您打开此窗口期间，其他人更改了此权限',
+    scopeConflictStored: '当前已保存：%0%',
+    scopeConflictHint: '应用前请先选择要使用哪一个。',
+    scopeConflictUseStored: '使用已保存的值',
+    scopeConflictKeepMine: '保留我的选择',
+    scopeConflictKeeping: '应用将替换当前保存的内容：%0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: '要放弃未保存的更改吗？',

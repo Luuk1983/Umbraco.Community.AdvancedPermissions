@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'שלך',
     conflictOverwrite: 'החלף בכל זאת',
     conflictCancel: 'בטל',
+    scopeConflictTitle: 'מישהו שינה הרשאה זו בזמן שהחלון הזה היה פתוח אצלך',
+    scopeConflictStored: 'שמור כעת: %0%',
+    scopeConflictHint: 'יש לבחור במה להשתמש לפני ההחלה.',
+    scopeConflictUseStored: 'השתמש בערך השמור',
+    scopeConflictKeepMine: 'שמור על הבחירה שלי',
+    scopeConflictKeeping: 'ההחלה תחליף את מה שנשמר כעת: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'לבטל שינויים שלא נשמרו?',

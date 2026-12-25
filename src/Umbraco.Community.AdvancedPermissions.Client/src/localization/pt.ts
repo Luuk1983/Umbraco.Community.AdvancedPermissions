@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'seu',
     conflictOverwrite: 'Substituir mesmo assim',
     conflictCancel: 'Cancelar',
+    scopeConflictTitle: 'Alguém alterou esta permissão enquanto tinha esta janela aberta',
+    scopeConflictStored: 'Guardado agora: %0%',
+    scopeConflictHint: 'Escolha qual usar antes de aplicar.',
+    scopeConflictUseStored: 'Usar o valor guardado',
+    scopeConflictKeepMine: 'Manter a minha escolha',
+    scopeConflictKeeping: 'Aplicar substitui o que está guardado agora: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Descartar alterações não guardadas?',

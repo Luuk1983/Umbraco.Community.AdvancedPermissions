@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'le vôtre',
     conflictOverwrite: 'Écraser quand même',
     conflictCancel: 'Annuler',
+    scopeConflictTitle: 'Quelqu’un a modifié cette permission pendant que cette fenêtre était ouverte',
+    scopeConflictStored: 'Enregistré actuellement : %0%',
+    scopeConflictHint: 'Choisissez ce que vous voulez utiliser avant d’appliquer.',
+    scopeConflictUseStored: 'Utiliser la valeur enregistrée',
+    scopeConflictKeepMine: 'Conserver mon choix',
+    scopeConflictKeeping: 'L’application remplace ce qui est enregistré actuellement : %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Abandonner les modifications non enregistrées ?',

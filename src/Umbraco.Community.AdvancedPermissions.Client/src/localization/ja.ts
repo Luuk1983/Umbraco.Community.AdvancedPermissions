@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: '自分の変更',
     conflictOverwrite: 'このまま上書きする',
     conflictCancel: 'キャンセル',
+    scopeConflictTitle: 'このウィンドウを開いている間に、他の人がこのアクセス権限を変更しました',
+    scopeConflictStored: '現在の保存内容: %0%',
+    scopeConflictHint: '適用する前に、どちらを使用するか選択してください。',
+    scopeConflictUseStored: '保存された値を使用する',
+    scopeConflictKeepMine: '自分の選択を保持する',
+    scopeConflictKeeping: '適用すると現在保存されている内容が置き換えられます: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: '未保存の変更を破棄しますか？',

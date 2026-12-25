@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'ваше',
     conflictOverwrite: 'Всё равно перезаписать',
     conflictCancel: 'Отмена',
+    scopeConflictTitle: 'Кто-то изменил это разрешение, пока у вас было открыто это окно',
+    scopeConflictStored: 'Сейчас сохранено: %0%',
+    scopeConflictHint: 'Прежде чем применить, выберите, что использовать.',
+    scopeConflictUseStored: 'Использовать сохранённое значение',
+    scopeConflictKeepMine: 'Оставить мой выбор',
+    scopeConflictKeeping: 'Применение заменит то, что сохранено сейчас: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Отменить несохранённые изменения?',

@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'sizinki',
     conflictOverwrite: 'Yine de üzerine yaz',
     conflictCancel: 'İptal',
+    scopeConflictTitle: 'Bu pencere sizde açıkken başka biri bu izni değiştirdi',
+    scopeConflictStored: 'Şu anda kayıtlı: %0%',
+    scopeConflictHint: 'Uygulamadan önce hangisini kullanacağınızı seçin.',
+    scopeConflictUseStored: 'Kayıtlı değeri kullan',
+    scopeConflictKeepMine: 'Seçimimi koru',
+    scopeConflictKeeping: 'Uygulamak, şu anda kayıtlı olanın yerine geçer: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Kaydedilmemiş değişiklikler silinsin mi?',

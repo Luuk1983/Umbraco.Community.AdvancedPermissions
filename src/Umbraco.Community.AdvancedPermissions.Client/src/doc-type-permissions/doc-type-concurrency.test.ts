@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conflictKey, parseConflictKey, cellsEqual, isStalePending, EMPTY_SET_STAMP } from './doc-type-concurrency.js';
+import { conflictKey, parseConflictKey, isStalePending, EMPTY_SET_STAMP } from './doc-type-concurrency.js';
 import type { CellEntry } from '../live/conflict.js';
 
 /**
@@ -43,23 +43,6 @@ describe('conflictKey', () => {
       contentTypeKey: 'abcdef00-0000-0000-0000-000000000000',
       verb: 'Umb.Document.CreateOfType',
     });
-  });
-});
-
-describe('cellsEqual', () => {
-  it('treats the same entries in a different order as equal', () => {
-    const a = [entry('Allow', 'ThisNodeOnly'), entry('Deny', 'DescendantsOnly')];
-    const b = [entry('Deny', 'DescendantsOnly'), entry('Allow', 'ThisNodeOnly')];
-
-    expect(cellsEqual(a, b)).toBe(true);
-  });
-
-  it('treats a different state as different', () => {
-    expect(cellsEqual([entry('Allow')], [entry('Deny')])).toBe(false);
-  });
-
-  it('treats nothing stored and an entry as different', () => {
-    expect(cellsEqual([], [entry('Allow')])).toBe(false);
   });
 });
 

@@ -263,6 +263,12 @@ export default {
     conflictYoursLabel: 'vaše',
     conflictOverwrite: 'Přesto přepsat',
     conflictCancel: 'Zrušit',
+    scopeConflictTitle: 'Někdo změnil toto oprávnění, zatímco jste měli toto okno otevřené',
+    scopeConflictStored: 'Nyní uloženo: %0%',
+    scopeConflictHint: 'Než změnu použijete, vyberte, co chcete zachovat.',
+    scopeConflictUseStored: 'Použít uloženou hodnotu',
+    scopeConflictKeepMine: 'Zachovat moji volbu',
+    scopeConflictKeeping: 'Použitím nahradíte to, co je nyní uloženo: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Zahodit neuložené změny?',

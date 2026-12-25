@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'tuo',
     conflictOverwrite: 'Sovrascrivi comunque',
     conflictCancel: 'Annulla',
+    scopeConflictTitle: 'Qualcuno ha modificato questo permesso mentre avevi questa finestra aperta',
+    scopeConflictStored: 'Salvato ora: %0%',
+    scopeConflictHint: 'Scegli quale usare prima di applicare.',
+    scopeConflictUseStored: 'Usa il valore salvato',
+    scopeConflictKeepMine: 'Mantieni la mia scelta',
+    scopeConflictKeeping: 'L’applicazione sostituisce quanto salvato ora: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Annullare le modifiche non salvate?',

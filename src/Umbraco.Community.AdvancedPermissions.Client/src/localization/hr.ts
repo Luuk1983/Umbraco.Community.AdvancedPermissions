@@ -202,6 +202,12 @@ export default {
     conflictYoursLabel: 'vaše',
     conflictOverwrite: 'Prepiši ipak',
     conflictCancel: 'Odustani',
+    scopeConflictTitle: 'Netko je promijenio ovu dozvolu dok vam je ovaj prozor bio otvoren',
+    scopeConflictStored: 'Trenutno spremljeno: %0%',
+    scopeConflictHint: 'Odaberite što želite koristiti prije nego što primijenite.',
+    scopeConflictUseStored: 'Koristi spremljenu vrijednost',
+    scopeConflictKeepMine: 'Zadrži moj odabir',
+    scopeConflictKeeping: 'Primjena zamjenjuje ono što je trenutno spremljeno: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Odbaciti nespremljene promjene?',

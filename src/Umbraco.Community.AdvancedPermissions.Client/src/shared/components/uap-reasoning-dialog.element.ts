@@ -346,6 +346,8 @@ export class UapReasoningDialogElement extends UmbLitElement {
 
     .reasoning-dialog {
       border: none;
+      background: var(--uui-color-surface);
+      color: var(--uui-color-text);
       border-radius: 8px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
       padding: 0;

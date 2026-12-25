@@ -202,6 +202,12 @@ export default {
     conflictYoursLabel: 'al dvs.',
     conflictOverwrite: 'Suprascrie totuși',
     conflictCancel: 'Anulează',
+    scopeConflictTitle: 'Altcineva a modificat această permisiune în timp ce aveați această fereastră deschisă',
+    scopeConflictStored: 'Salvat acum: %0%',
+    scopeConflictHint: 'Alegeți ce doriți să folosiți înainte de a aplica.',
+    scopeConflictUseStored: 'Folosește valoarea salvată',
+    scopeConflictKeepMine: 'Păstrează alegerea mea',
+    scopeConflictKeeping: 'Aplicarea înlocuiește ceea ce este salvat acum: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Renunți la modificările nesalvate?',

@@ -1,39 +1,6 @@
 import type { CellEntry } from '../live/conflict.js';
 import { classifyCell } from '../live/conflict.js';
 
-/**
- * Reduces a cell to a string that is equal for two cells that mean the same thing.
- *
- * Sorted, because nothing promises the order entries come back in, and two cells differing only in
- * that are the same cell. Deliberately the same notion of equality `classifyCell` uses; it is
- * repeated here only because that module keeps its own signature private.
- * @param entries The cell's entries.
- * @returns A comparable string.
- */
-function signatureOf(entries: ReadonlyArray<CellEntry>): string {
-  return entries
-    .map((e) => `${e.state}|${e.scope}|${e.isPriorityOverride ? '1' : '0'}`)
-    .sort()
-    .join('\u001e');
-}
-
-/**
- * Whether two cells hold the same permission.
- *
- * Used to refuse to record a no-op edit. The scope dialog's Apply is unconditional, so applying the
- * value a cell already has (or changing it and changing it back) would otherwise leave a pending
- * entry equal to the stored one, and that entry is poison: when a colleague then changes the cell,
- * reconciliation sees "the editor holds nothing of its own here", adopts the colleague's value and
- * stamp, and the leftover pending entry is what the next save sends — silently reverting their
- * change under a stamp that now matches.
- * @param a One cell.
- * @param b The other cell.
- * @returns `true` when they carry the same entries, in any order.
- */
-export function sameCell(a: ReadonlyArray<CellEntry>, b: ReadonlyArray<CellEntry>): boolean {
-  return signatureOf(a) === signatureOf(b);
-}
-
 /** What {@link staleRefreshVerbs} needs to know about one node. */
 export interface StaleRefreshInput {
   /** What was loaded — or last resolved — for each verb, before this event. */

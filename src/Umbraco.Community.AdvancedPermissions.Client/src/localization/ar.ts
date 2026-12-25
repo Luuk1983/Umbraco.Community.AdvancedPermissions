@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'الخاص بك',
     conflictOverwrite: 'الاستبدال مع ذلك',
     conflictCancel: 'إلغاء',
+    scopeConflictTitle: 'قام شخص آخر بتغيير هذا الإذن أثناء فتحك لهذه النافذة',
+    scopeConflictStored: 'المحفوظ الآن: %0%',
+    scopeConflictHint: 'اختر أيهما تريد استخدامه قبل التطبيق.',
+    scopeConflictUseStored: 'استخدام القيمة المحفوظة',
+    scopeConflictKeepMine: 'الاحتفاظ باختياري',
+    scopeConflictKeeping: 'التطبيق يستبدل ما هو محفوظ الآن: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'تجاهل التغييرات غير المحفوظة؟',

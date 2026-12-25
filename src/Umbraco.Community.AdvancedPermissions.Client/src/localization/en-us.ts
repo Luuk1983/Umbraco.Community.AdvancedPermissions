@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'yours',
     conflictOverwrite: 'Overwrite anyway',
     conflictCancel: 'Cancel',
+    scopeConflictTitle: 'Someone changed this permission while you had this window open',
+    scopeConflictStored: 'Stored now: %0%',
+    scopeConflictHint: 'Choose which one to use before you apply.',
+    scopeConflictUseStored: 'Use stored value',
+    scopeConflictKeepMine: 'Keep my choice',
+    scopeConflictKeeping: 'Applying replaces what is stored now: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Discard unsaved changes?',

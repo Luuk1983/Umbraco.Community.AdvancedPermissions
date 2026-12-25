@@ -30,6 +30,7 @@ import type { UapRefreshPhase } from '../live/refresh-phase.js';
 import '../live/uap-live-refresh.element.js';
 import type { CellEntry } from '../live/conflict.js';
 import { reconcileNode } from '../live/reconcile.js';
+import { judgeApply } from '../live/open-cell.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-scope-dialog.element.js';
 import '../live/uap-live-banner.element.js';
@@ -37,7 +38,7 @@ import '../live/uap-conflict-dialog.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionScopeDialogElement } from '../shared/components/uap-permission-scope-dialog.element.js';
+import type { UapPermissionScopeDialogElement, UapScopeApplyDetail } from '../shared/components/uap-permission-scope-dialog.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
 import { describeError } from '../utils/describe-error.js';
 
@@ -159,10 +160,13 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       this.#modalManager = ctx ?? undefined;
     });
 
-    // A clean editor takes the server's version in place; a dirty one is classified cell by cell
-    // and nothing of the user's is touched. The keys are ignored deliberately — a permission
-    // written on an ancestor moves what every descendant on screen resolves to, so there is no
-    // subset worth refetching.
+    // Every event, live or manual, is answered by one reconcile pass. A clean editor is just the
+    // degenerate case (nothing pending, so every cell takes the server's value); a dirty one is
+    // classified cell by cell and nothing of the user's is touched. Going through the same path
+    // for both closes a window a plain reload would leave: an edit applied while a reload is in
+    // flight would otherwise have its baseline replaced underneath it by whatever the reload
+    // brought. The keys are ignored deliberately — a permission written on an ancestor moves what
+    // every descendant on screen resolves to, so there is no subset worth refetching.
     // Sources: Listens for content-node permission writes, and for `access` because the cleanup that follows a
     // user group or content node deletion removes stored entries directly, with no permission
     // notification of its own. Without it a deleted group's or node's rows would stay on screen.
@@ -177,12 +181,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
         // safe to drop because a finished save reloads everything and clears the pending and
         // conflict state, and a refused one hands back the server's current values itself.
         if (this._saving) return;
-        // Both paths refresh in the background: nothing here is a selection change, so the grid
-        // stays on screen and only the values (and conflict flags) change underneath.
-        if (this._pendingChanges.size === 0) {
-          await this.#reloadPermissions(true);
-          return;
-        }
+        // Nothing here is a selection change, so the grid stays on screen and only the values (and
+        // conflict flags) change underneath.
         await this.#reconcileWithServer();
       },
       (phase) => { this._refreshPhase = phase; },
@@ -220,11 +220,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    *
    * Runs in the background so the grid stays on screen: the user asked to drop their edits, not
    * to watch the page reload.
+   *
+   * Does nothing while a save is in flight. The save's own reload would be aborted by this one and
+   * leave the grid blank, and the save is about to clear the pending state itself.
    */
   #discardChanges(): void {
+    if (this._saving) return;
     this._pendingChanges = new Map();
     this.#resetLiveState();
-    void this.#reloadPermissions(true);
+    // Failure is already on screen through `_error`; catching here only stops an unhandled rejection.
+    void this.#reconcileWithServer().catch(() => undefined);
   }
 
   /**
@@ -376,19 +381,14 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * Reloads only the permission entries for the current tree structure without
    * rebuilding the tree. Preserves expanded state and children.
    *
-   * Used for a user-group switch, a live or manual refresh of a clean editor, discarding, and the
-   * refresh after a save. A switch (`background` false) blanks the entries and shows the loader,
-   * because what is on screen belongs to the previous group. A refresh (`background` true) is the
-   * same group asked again: the current entries stay on screen and are replaced as the responses
-   * arrive, so the grid neither flashes nor loses the reader's place.
+   * Used for a user-group switch and for the refresh after a save. It blanks the entries and shows
+   * the loader, because what is on screen belongs to the previous group or to before the save.
+   * Everything that refreshes the same group in place goes through `#reconcileWithServer` instead.
    *
    * The virtual root's stamp is refreshed here together with its entries, and every other node's
    * stamp travels with its entries in {@link UapPermissionsEditorRootElement.#reloadNodeEntries}.
-   * @param background True to refresh in place without any loading state.
-   * @returns A promise that resolves when done. In background mode it rejects on failure, so the
-   * refresh control does not claim the data was updated.
    */
-  async #reloadPermissions(background = false): Promise<void> {
+  async #reloadPermissions(): Promise<void> {
     if (!this._selectedRole || this._treeNodes.length === 0) return;
 
     // Cancel any in-flight load from a previous role selection
@@ -396,10 +396,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     const controller = new AbortController();
     this.#loadAbortController = controller;
 
-    if (!background) {
-      this._loading = true;
-      this._error = null;
-    }
+    this._loading = true;
+    this._error = null;
 
     try {
       // Reload virtual root entries and its stamp together — same reasoning as #loadTree, this
@@ -407,9 +405,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       const virtualResult = await getPermissionsWithStamp(VIRTUAL_ROOT_NODE_KEY, this._selectedRole!.alias, controller.signal);
       if (controller.signal.aborted) return;
 
-      // A group switch clears entries on all existing nodes first; a refresh leaves them until
-      // the fresh values are assigned over them, so there is no empty frame in between.
-      if (!background) this.#clearEntriesRecursive(this._treeNodes);
+      // Cleared first, so no node goes on showing the previous group's values.
+      this.#clearEntriesRecursive(this._treeNodes);
 
       // Set virtual root entries
       const virtualRoot = this._treeNodes.find((n) => n.key === VIRTUAL_ROOT_LOCAL_KEY);
@@ -426,12 +423,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
-      if (background) throw err;
     } finally {
-      // Cleared by whichever load finishes un-superseded, background included. A live refresh
-      // aborts a group-switch reload that was still showing the loader, and that reload's own
-      // `finally` then skips clearing it, so leaving this to foreground loads would strand the
-      // grid behind the loader for good.
+      // Not when superseded: whatever superseded it clears the loader (see `#reconcileWithServer`).
       if (!controller.signal.aborted) this._loading = false;
     }
   }
@@ -587,10 +580,18 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
   /**
    * Opens the scope dialog for one cell, seeded from the cell's pending value if it has one and
    * its stored value otherwise.
+   *
+   * What is stored goes along, so that the dialog can tell when somebody else changes it. For a
+   * flagged cell it is left out: the entries held here are from before the other person's write.
    * @param node The node whose cell was clicked.
    * @param verb The verb whose cell was clicked.
    */
   #openPicker(node: TreeNodeState, verb: string): void {
+    // A save in flight is about to replace what is stored with the user's own edits. A dialog open at
+    // that moment would report them as somebody else's change, and an edit made in it would be thrown
+    // away when the save clears the pending ones.
+    if (this._saving) return;
+
     this._pickerNode = node;
     this._pickerVerb = verb;
     this._pickerIsVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
@@ -613,21 +614,53 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       this._pickerDescIsPriorityOverride = decomposed.descIsPriorityOverride;
     }
 
-    void this.updateComplete.then(() => this._scopeDialog.open());
+    const stored = this._conflicts.has(`${node.key}|${verb}`) ? undefined : this.#cellOf(node.entries, verb);
+    void this.updateComplete.then(() => this._scopeDialog.open(stored));
   }
 
   /**
-   * Handles `uap-scope-apply` from the shared scope dialog: writes the composed entries into
-   * the pending-changes map under the cell that opened the dialog.
-   * @param e The apply event carrying the composed entries.
+   * Handles `uap-scope-apply` from the shared scope dialog: records the composed entries as the
+   * pending change for the cell that opened it, unless they are what is already stored. See
+   * {@link judgeApply} for why such a no-op must not be recorded.
+   * @param e The apply event carrying the composed entries and what the dialog knew to be stored.
    */
-  #handleScopeApply(e: CustomEvent<{ entries: PendingVerbEntries }>): void {
+  #handleScopeApply(e: CustomEvent<UapScopeApplyDetail>): void {
     if (!this._pickerNode || !this._pickerVerb) return;
     const nodeKey = this._pickerNode.key;
     const verb = this._pickerVerb;
-    const nodeChanges: PendingNodeChanges = this._pendingChanges.get(nodeKey) ?? new Map();
-    nodeChanges.set(verb, e.detail.entries);
-    this._pendingChanges = new Map(this._pendingChanges).set(nodeKey, nodeChanges);
+    const cell = `${nodeKey}|${verb}`;
+    const { entries, stored } = e.detail;
+    const verdict = judgeApply({
+      applied: entries,
+      // Looked up afresh rather than read off the node the dialog opened on, which may be outdated.
+      baseline: this.#cellOf(this.#findNode(nodeKey)?.entries ?? [], verb),
+      stored,
+      flagged: this._conflicts.has(cell),
+    });
+
+    const nodeChanges: PendingNodeChanges = new Map(this._pendingChanges.get(nodeKey) ?? []);
+    if (verdict === 'record') nodeChanges.set(verb, entries);
+    else nodeChanges.delete(verb);
+
+    const next = new Map(this._pendingChanges);
+    if (nodeChanges.size === 0) next.delete(nodeKey);
+    else next.set(nodeKey, nodeChanges);
+    this._pendingChanges = next;
+
+    if (verdict === 'resolve') this.#resolveFlag(cell);
+  }
+
+  /**
+   * Takes the flag off one cell, after the user settled on the value that is stored, and re-reads the
+   * server. The re-read is needed for the reason given on `#loadStoredForConflicts`: the cell's
+   * baseline and its concurrency stamp were held back while it was flagged.
+   * @param cell The flag's key.
+   */
+  #resolveFlag(cell: string): void {
+    const next = new Set(this._conflicts);
+    next.delete(cell);
+    this._conflicts = next;
+    void this.#liveEvents.refresh();
   }
 
   // ── Live reconciliation ─────────────────────────────────────────────────
@@ -656,7 +689,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
-    if (!this._selectedRole) return;
+    // No tree means the first load, which builds it, is still in flight or failed. There is nothing
+    // to reconcile, and going on would abort that load and leave the grid empty for good.
+    if (!this._selectedRole || this._treeNodes.length === 0) return;
     const roleAlias = this._selectedRole.alias;
 
     this.#loadAbortController?.abort();
@@ -688,6 +723,12 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
           base.set(verbInfo.verb, this.#cellOf(node.entries, verbInfo.verb));
           theirs.set(verbInfo.verb, this.#cellOf(theirsForNode.entries, verbInfo.verb));
         }
+        // The open scope dialog has to hear about a change to its own cell: the baseline adopted below
+        // would otherwise make overwriting it look like an ordinary edit.
+        if (node.key === this._pickerNode?.key && this._pickerVerb) {
+          this._scopeDialog.updateStored(theirs.get(this._pickerVerb) ?? []);
+        }
+
         const pending = pendingForNode
           ? new Map<string, ReadonlyArray<CellEntry>>(
               [...pendingForNode].map(([verb, entries]) => [
@@ -732,6 +773,10 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       this._error = describeError(err);
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
+    } finally {
+      // This pass aborted whatever load was running when it started, and that load's own `finally`
+      // skips clearing the loader for exactly that reason, so it has to be cleared here.
+      if (!controller.signal.aborted) this._loading = false;
     }
   }
 
@@ -896,9 +941,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * notice.
    *
    * The re-read fetches entries and stamp in the same response, so they cannot disagree. It goes
-   * through the live-event controller, exactly as the manual refresh control does: that runs
-   * `#reloadPermissions(true)` when nothing is pending any more, and `#reconcileWithServer` when
-   * other edits survive. The split matters. A plain reload replaces every node's baseline, and
+   * through the live-event controller, exactly as the manual refresh control does, which runs
+   * `#reconcileWithServer`. That matters: a plain reload replaces every node's baseline, and
    * for a cell the user is still editing that would quietly absorb somebody else's write that had
    * landed but not yet been reconciled — the pending change would then overwrite it under a fresh
    * stamp. Reconciling compares first and only adopts what is not in dispute. It also queues
@@ -1252,7 +1296,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
         .initialSameAsNode=${this._pickerSameAsNode}
         .initialNodeIsPriorityOverride=${this._pickerNodeIsPriorityOverride}
         .initialDescIsPriorityOverride=${this._pickerDescIsPriorityOverride}
-        @uap-scope-apply=${(e: CustomEvent<{ entries: PendingVerbEntries }>) => this.#handleScopeApply(e)}>
+        @uap-scope-apply=${(e: CustomEvent<UapScopeApplyDetail>) => this.#handleScopeApply(e)}>
       </uap-permission-scope-dialog>
     `;
   }

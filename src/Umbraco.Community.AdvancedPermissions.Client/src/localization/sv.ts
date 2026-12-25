@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'ditt',
     conflictOverwrite: 'Skriv över trots det',
     conflictCancel: 'Avbryt',
+    scopeConflictTitle: 'Någon ändrade den här behörigheten medan du hade det här fönstret öppet',
+    scopeConflictStored: 'Sparat nu: %0%',
+    scopeConflictHint: 'Välj vilket du vill använda innan du verkställer.',
+    scopeConflictUseStored: 'Använd sparat värde',
+    scopeConflictKeepMine: 'Behåll mitt val',
+    scopeConflictKeeping: 'Att verkställa ersätter det som är sparat nu: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Kassera osparade ändringar?',

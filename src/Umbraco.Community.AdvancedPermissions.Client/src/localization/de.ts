@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'Ihre',
     conflictOverwrite: 'Trotzdem überschreiben',
     conflictCancel: 'Abbrechen',
+    scopeConflictTitle: 'Jemand hat diese Berechtigung geändert, während Sie dieses Fenster geöffnet hatten',
+    scopeConflictStored: 'Jetzt gespeichert: %0%',
+    scopeConflictHint: 'Wählen Sie vor dem Übernehmen, was verwendet werden soll.',
+    scopeConflictUseStored: 'Gespeicherten Wert verwenden',
+    scopeConflictKeepMine: 'Meine Auswahl behalten',
+    scopeConflictKeeping: 'Beim Übernehmen wird ersetzt, was jetzt gespeichert ist: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Ungespeicherte Änderungen verwerfen?',

@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'của bạn',
     conflictOverwrite: 'Vẫn ghi đè',
     conflictCancel: 'Hủy',
+    scopeConflictTitle: 'Ai đó đã thay đổi quyền này trong khi bạn đang mở cửa sổ này',
+    scopeConflictStored: 'Đang được lưu: %0%',
+    scopeConflictHint: 'Hãy chọn giá trị muốn dùng trước khi áp dụng.',
+    scopeConflictUseStored: 'Dùng giá trị đã lưu',
+    scopeConflictKeepMine: 'Giữ lựa chọn của tôi',
+    scopeConflictKeeping: 'Việc áp dụng sẽ thay thế dữ liệu đang được lưu hiện tại: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Hủy các thay đổi chưa lưu?',

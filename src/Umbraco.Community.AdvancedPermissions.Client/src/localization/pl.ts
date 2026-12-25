@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'Twoje',
     conflictOverwrite: 'Zastąp mimo to',
     conflictCancel: 'Anuluj',
+    scopeConflictTitle: 'Ktoś zmienił to uprawnienie, gdy to okno było otwarte',
+    scopeConflictStored: 'Zapisane teraz: %0%',
+    scopeConflictHint: 'Przed zastosowaniem wybierz, czego użyć.',
+    scopeConflictUseStored: 'Użyj zapisanej wartości',
+    scopeConflictKeepMine: 'Zachowaj mój wybór',
+    scopeConflictKeeping: 'Zastosowanie zastąpi to, co jest teraz zapisane: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Odrzucić niezapisane zmiany?',

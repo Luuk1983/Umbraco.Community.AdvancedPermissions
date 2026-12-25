@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'dit',
     conflictOverwrite: 'Overskriv alligevel',
     conflictCancel: 'Fortryd',
+    scopeConflictTitle: 'Nogen har ændret denne tilladelse, mens du havde dette vindue åbent',
+    scopeConflictStored: 'Gemt nu: %0%',
+    scopeConflictHint: 'Vælg, hvilken du vil bruge, før du anvender.',
+    scopeConflictUseStored: 'Brug den gemte værdi',
+    scopeConflictKeepMine: 'Behold mit valg',
+    scopeConflictKeeping: 'Hvis du anvender, erstattes det, der er gemt nu: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Kassér ikke-gemte ændringer?',

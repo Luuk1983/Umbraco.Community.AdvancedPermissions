@@ -262,6 +262,12 @@ export default {
     conflictYoursLabel: 'van jou',
     conflictOverwrite: 'Toch overschrijven',
     conflictCancel: 'Annuleren',
+    scopeConflictTitle: 'Iemand heeft deze machtiging gewijzigd terwijl je dit venster open had',
+    scopeConflictStored: 'Nu opgeslagen: %0%',
+    scopeConflictHint: 'Kies welke je wilt gebruiken voordat je toepast.',
+    scopeConflictUseStored: 'Opgeslagen waarde gebruiken',
+    scopeConflictKeepMine: 'Mijn keuze behouden',
+    scopeConflictKeeping: 'Toepassen vervangt wat er nu is opgeslagen: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Niet-opgeslagen wijzigingen negeren?',

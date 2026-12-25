@@ -37,6 +37,7 @@ import type { CellEntry } from '../live/conflict.js';
 import type { UapRefreshPhase } from '../live/refresh-phase.js';
 import '../live/uap-live-refresh.element.js';
 import { reconcileNode } from '../live/reconcile.js';
+import { judgeApply } from '../live/open-cell.js';
 import { applyFreshReads, type FreshRead } from '../live/apply-fresh.js';
 import { withCellEdit } from '../live/pending-changes.js';
 import { createMissedEvents } from '../live/missed-events.js';
@@ -49,7 +50,7 @@ import '../live/uap-conflict-dialog.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionScopeDialogElement } from '../shared/components/uap-permission-scope-dialog.element.js';
+import type { UapPermissionScopeDialogElement, UapScopeApplyDetail } from '../shared/components/uap-permission-scope-dialog.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
 import { describeError } from '../utils/describe-error.js';
 
@@ -593,7 +594,20 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
 
   // ── Scope dialog ─────────────────────────────────────────────────────────
 
+  /**
+   * Opens the scope dialog for one cell, seeded from the cell's pending value if it has one and
+   * its stored value otherwise.
+   *
+   * What is stored goes along, so that the dialog can tell when somebody else changes it. For a
+   * flagged cell it is left out: the entries held here are from before the other person's write.
+   * @param node The node whose cell was clicked.
+   */
   #openPicker(node: TreeNodeState): void {
+    // A save in flight is about to replace what is stored with the user's own edits. A dialog open at
+    // that moment would report them as somebody else's change, and an edit made in it would be thrown
+    // away when the save clears the pending ones.
+    if (this._saving) return;
+
     this._pickerNode = node;
     this._pickerIsVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
 
@@ -615,31 +629,47 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       this._pickerDescIsPriorityOverride = decomposed.descIsPriorityOverride;
     }
 
-    void this.updateComplete.then(() => this._scopeDialog.open());
+    const flagged = this._conflicts.has(`${node.key}|${this._selectedDocType?.key}|${VERB}`);
+    const stored = flagged ? undefined : this.#cellOf(node.entries);
+    void this.updateComplete.then(() => this._scopeDialog.open(stored));
   }
 
   /**
-   * Receives the composed entries from the shared scope dialog and records them as the pending
-   * change for the cell that opened the dialog, unless they equal what the cell already holds.
-   *
-   * The dialog's Apply is unconditional, so a user can apply the value a cell already has, or change
-   * it and change it back. Recording that as an edit leaves a pending entry equal to the baseline,
-   * which a colleague's later change then makes dangerous: the refresh adopts their value and stamp,
-   * and the stale entry goes out on the next save under a matching stamp, deleting their change with
-   * no flag and no dialog. `withCellEdit` drops it instead (see there for the flagged-cell
-   * exception), and `reconcileNode` reports any that get through anyway.
-   * @param e The dialog's apply event, carrying the composed entries.
+   * Handles `uap-scope-apply` from the shared scope dialog: records the composed entries as the
+   * pending change for the cell that opened it, unless they are what is already stored. Applying the
+   * stored value to a flagged cell settles its conflict, so then the flag goes as well.
+   * @param e The apply event carrying the composed entries and what the dialog knew to be stored.
    */
-  #handleScopeApply(e: CustomEvent<{ entries: PendingVerbEntries }>): void {
+  #handleScopeApply(e: CustomEvent<UapScopeApplyDetail>): void {
     if (!this._pickerNode || !this._selectedDocType) return;
     const nodeKey = this._pickerNode.key;
-    this._pendingChanges = withCellEdit(
-      this._pendingChanges,
-      nodeKey,
-      e.detail.entries,
-      this.#cellOf(this._pickerNode.entries),
-      this._conflicts.has(`${nodeKey}|${this._selectedDocType.key}|${VERB}`),
-    );
+    const cell = `${nodeKey}|${this._selectedDocType.key}|${VERB}`;
+    const { entries, stored } = e.detail;
+    // Looked up afresh rather than read off the node the dialog opened on, which may be outdated.
+    const baseline = this.#cellOf(this.#findNode(nodeKey)?.entries ?? []);
+    const flagged = this._conflicts.has(cell);
+
+    if (judgeApply({ applied: entries, baseline, stored, flagged }) === 'resolve') {
+      const next = new Map(this._pendingChanges);
+      next.delete(nodeKey);
+      this._pendingChanges = next;
+      this.#resolveFlag(cell);
+      return;
+    }
+    this._pendingChanges = withCellEdit(this._pendingChanges, nodeKey, entries, baseline, flagged);
+  }
+
+  /**
+   * Takes the flag off one cell, after the user settled on the value that is stored, and re-reads the
+   * server. The re-read is needed for the reason given on `#loadStoredForConflicts`: the cell's
+   * baseline and its concurrency stamp were held back while it was flagged.
+   * @param cell The flag's key.
+   */
+  #resolveFlag(cell: string): void {
+    const next = new Set(this._conflicts);
+    next.delete(cell);
+    this._conflicts = next;
+    void this.#liveEvents.refresh();
   }
 
   // ── Live reconciliation ─────────────────────────────────────────────────
@@ -720,6 +750,10 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
 
         const base = new Map<string, ReadonlyArray<CellEntry>>([[VERB, this.#cellOf(node.entries)]]);
         const theirs = new Map<string, ReadonlyArray<CellEntry>>([[VERB, this.#cellOf(theirsForNode.entries)]]);
+        // The open scope dialog has to hear about a change to its own cell: the baseline adopted below
+        // would otherwise make overwriting it look like an ordinary edit.
+        if (node.key === this._pickerNode?.key) this._scopeDialog.updateStored(theirs.get(VERB) ?? []);
+
         const pending = pendingForNode
           ? new Map<string, ReadonlyArray<CellEntry>>([
               [
@@ -1369,7 +1403,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
         .initialSameAsNode=${this._pickerSameAsNode}
         .initialNodeIsPriorityOverride=${this._pickerNodeIsPriorityOverride}
         .initialDescIsPriorityOverride=${this._pickerDescIsPriorityOverride}
-        @uap-scope-apply=${(e: CustomEvent<{ entries: PendingVerbEntries }>) => this.#handleScopeApply(e)}>
+        @uap-scope-apply=${(e: CustomEvent<UapScopeApplyDetail>) => this.#handleScopeApply(e)}>
       </uap-permission-scope-dialog>
 
       <!-- Save-time conflict confirmation — same reasoning as the permission dialog above -->

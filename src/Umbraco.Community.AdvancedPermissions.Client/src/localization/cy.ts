@@ -202,6 +202,12 @@ export default {
     conflictYoursLabel: 'chi',
     conflictOverwrite: 'Trosysgrifo eto',
     conflictCancel: 'Canslo',
+    scopeConflictTitle: 'Newidiodd rhywun yr hawl hon tra roedd y ffenestr hon ar agor gennych',
+    scopeConflictStored: 'Wedi’i achub nawr: %0%',
+    scopeConflictHint: 'Dewiswch pa un i’w ddefnyddio cyn cymhwyso.',
+    scopeConflictUseStored: 'Defnyddio’r gwerth wedi’i achub',
+    scopeConflictKeepMine: 'Cadw fy newis',
+    scopeConflictKeeping: 'Mae cymhwyso yn disodli’r hyn sydd wedi’i achub nawr: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Dileu newidiadau heb eu cadw?',

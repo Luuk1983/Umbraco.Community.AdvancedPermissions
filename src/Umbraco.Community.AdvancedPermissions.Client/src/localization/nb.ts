@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'ditt',
     conflictOverwrite: 'Overskriv likevel',
     conflictCancel: 'Avbryt',
+    scopeConflictTitle: 'Noen endret denne tillatelsen mens du hadde dette vinduet åpent',
+    scopeConflictStored: 'Lagret nå: %0%',
+    scopeConflictHint: 'Velg hvilken du vil bruke før du bruker endringen.',
+    scopeConflictUseStored: 'Bruk lagret verdi',
+    scopeConflictKeepMine: 'Behold mitt valg',
+    scopeConflictKeeping: 'Når du bruker endringen, erstattes det som er lagret nå: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Forkaste ulagrede endringer?',

@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: '내 것',
     conflictOverwrite: '그래도 덮어쓰기',
     conflictCancel: '취소',
+    scopeConflictTitle: '이 창이 열려 있는 동안 다른 사람이 이 권한을 변경했습니다',
+    scopeConflictStored: '현재 저장된 값: %0%',
+    scopeConflictHint: '적용하기 전에 사용할 값을 선택하세요.',
+    scopeConflictUseStored: '저장된 값 사용',
+    scopeConflictKeepMine: '내 선택 유지',
+    scopeConflictKeeping: '적용하면 현재 저장된 내용이 대체됩니다: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: '저장되지 않은 변경 사항을 취소할까요?',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CellEntry } from '../live/conflict.js';
-import { sameCell, staleRefreshVerbs } from './pending-cells.js';
+import { staleRefreshVerbs } from './pending-cells.js';
 
 /**
  * Builds a cell entry.
@@ -16,43 +16,6 @@ function entry(
 ): CellEntry {
   return { state, scope, isPriorityOverride };
 }
-
-describe('sameCell', () => {
-  it('treats two empty cells as the same, so applying "inherit" over nothing stored is not an edit', () => {
-    expect(sameCell([], [])).toBe(true);
-  });
-
-  it('treats identical entries as the same, so applying the stored value is not an edit', () => {
-    expect(sameCell([entry('Allow')], [entry('Allow')])).toBe(true);
-  });
-
-  it('ignores the order entries arrive in', () => {
-    const a = [entry('Allow', 'ThisNodeOnly'), entry('Deny', 'DescendantsOnly')];
-    const b = [entry('Deny', 'DescendantsOnly'), entry('Allow', 'ThisNodeOnly')];
-
-    expect(sameCell(a, b)).toBe(true);
-  });
-
-  it('tells Allow from Deny', () => {
-    expect(sameCell([entry('Allow')], [entry('Deny')])).toBe(false);
-  });
-
-  it('tells one scope from another', () => {
-    expect(sameCell([entry('Allow', 'ThisNodeOnly')], [entry('Allow', 'DescendantsOnly')])).toBe(false);
-  });
-
-  it('tells a priority override from an ordinary entry', () => {
-    expect(sameCell([entry('Deny', 'ThisNodeOnly', true)], [entry('Deny', 'ThisNodeOnly', false)])).toBe(false);
-  });
-
-  it('tells a stored value from nothing stored', () => {
-    expect(sameCell([entry('Allow')], [])).toBe(false);
-  });
-
-  it('does not collapse two entries into one', () => {
-    expect(sameCell([entry('Allow'), entry('Allow')], [entry('Allow')])).toBe(false);
-  });
-});
 
 describe('staleRefreshVerbs', () => {
   const VERB = 'Umb.Element.Read';
@@ -106,7 +69,7 @@ describe('staleRefreshVerbs', () => {
   });
 
   it('leaves an equal pending entry alone while the server has not moved', () => {
-    // Nothing to reconcile yet; sameCell stops such an entry being recorded in the first place.
+    // Nothing to reconcile yet; judgeApply stops such an entry being recorded in the first place.
     const result = staleRefreshVerbs({
       base: cells([entry('Allow')]),
       pending: cells([entry('Allow')]),

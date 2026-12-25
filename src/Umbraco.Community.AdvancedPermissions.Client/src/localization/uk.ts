@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: 'ваше',
     conflictOverwrite: 'Перезаписати попри це',
     conflictCancel: 'Відміна',
+    scopeConflictTitle: 'Хтось змінив це право доступу, поки у вас було відкрито це вікно',
+    scopeConflictStored: 'Зараз збережено: %0%',
+    scopeConflictHint: 'Перш ніж застосувати, виберіть, що використати.',
+    scopeConflictUseStored: 'Використати збережене значення',
+    scopeConflictKeepMine: 'Залишити мій вибір',
+    scopeConflictKeeping: 'Застосування замінить те, що збережено зараз: %0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: 'Скасувати незбережені зміни?',

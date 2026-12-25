@@ -13,19 +13,31 @@ import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-
 import { composeEntries, type PendingVerbEntries } from '../../utils/compose-entries.js';
 import type { CellInfo } from '../../utils/cell-info.js';
 import type { PermissionScope } from '../../models/permission.models.js';
+import { scopeStateFromEntries, type ScopeState, type TriState } from '../../utils/scope-dialog-state.js';
+import type { CellEntry } from '../../live/conflict.js';
+import { acceptStored, canApply, keepMine, observeStored, openCell, type OpenCell } from '../../live/open-cell.js';
 import './uap-perm-block.element.js';
 import '../../help/uap-info-icon.element.js';
 
-/**
- * Tri-state choice on a single scope row.
- */
-type TriState = 'inherit' | 'allow' | 'deny';
+/** What `uap-scope-apply` carries. */
+export interface UapScopeApplyDetail {
+  /** The entries the user chose; empty for "inherit". */
+  entries: PendingVerbEntries;
+  /** What the dialog last knew to be stored for the cell, or undefined when it did not know. */
+  stored: ReadonlyArray<CellEntry> | undefined;
+}
 
 /**
  * Shared scope-picker dialog used by both the Permissions Editor and the new doc-type
  * Permissions Editor. The dialog owns its in-progress state (`_nodeState`, `_descState`,
  * `_sameAsNode`). The parent opens it via `open()` after setting the initial-state props,
  * and listens for the `uap-scope-apply` custom event to receive the composed entries.
+ *
+ * While it is open the parent reports every fresh read of the cell through `updateStored()`. When
+ * somebody else changed the cell, the dialog shows what is stored now and refuses to apply until the
+ * user has chosen between that and their own selection. The grid behind the dialog has by then
+ * adopted the other person's value and its concurrency stamp, so this is the only point at which
+ * overwriting it can still be a decision rather than an accident.
  */
 @customElement('uap-permission-scope-dialog')
 export class UapPermissionScopeDialogElement extends UmbLitElement {
@@ -110,6 +122,9 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
   @state() private _nodeIsPriorityOverride = false;
   @state() private _descIsPriorityOverride = false;
 
+  /** What is stored for the open cell, and whether a change to it is waiting for a decision. */
+  @state() private _cell: OpenCell = openCell(undefined);
+
   @query('dialog') private _dialog!: HTMLDialogElement;
 
   /**
@@ -117,10 +132,40 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
    * the cell that was just clicked. The working state is resynced from the initial-state
    * properties on every open (see {@link #syncFromInitial}) so a previous, unapplied
    * selection never leaks into a freshly opened cell.
+   * @param stored What is stored for the cell, which is not necessarily what the dialog starts on:
+   * a cell with an unsaved edit starts on that. Undefined when the caller does not know, which is
+   * the case for a flagged cell, whose baseline is frozen.
    */
-  open(): void {
+  open(stored: ReadonlyArray<CellEntry> | undefined): void {
+    this._cell = openCell(stored);
     this.#syncFromInitial();
     void this.updateComplete.then(() => this._dialog.showModal());
+  }
+
+  /**
+   * Tells the dialog what is stored for its cell now. Call after every refresh; a value the dialog
+   * already knows changes nothing. Harmless while the dialog is closed, because {@link open} starts
+   * afresh.
+   * @param theirs The cell's freshly-read entries.
+   */
+  updateStored(theirs: ReadonlyArray<CellEntry>): void {
+    this._cell = observeStored(this._cell, theirs);
+  }
+
+  /** Puts the stored value in the dialog in place of the user's selection. It can still be changed. */
+  #useStored(): void {
+    const state = scopeStateFromEntries(this._cell.stored ?? [], this);
+    this._nodeState = state.nodeState;
+    this._descState = state.descState;
+    this._sameAsNode = state.sameAsNode;
+    this._nodeIsPriorityOverride = state.nodeOverride;
+    this._descIsPriorityOverride = state.descOverride;
+    this._cell = acceptStored(this._cell);
+  }
+
+  /** Leaves the user's selection as it is, now that they know what it replaces. */
+  #keepMine(): void {
+    this._cell = keepMine(this._cell);
   }
 
   /**
@@ -171,8 +216,11 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
   /**
    * Builds the entries the parent should persist and emits them on `uap-scope-apply`.
    * Single-row layouts emit one entry with `#singleScope`; the split layout uses `composeEntries`.
+   * Does nothing while a change to the stored value is waiting for a decision.
    */
   #apply(): void {
+    if (!canApply(this._cell)) return;
+
     // A side's flag is only meaningful when that side has a rule. Force false otherwise.
     const nodeFlag = this._nodeState === 'inherit' ? false : this._nodeIsPriorityOverride;
     const descEnabled = !this._sameAsNode && this._descState !== 'inherit';
@@ -191,8 +239,8 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
       entries = composeEntries(this._nodeState, this._descState, this._sameAsNode, nodeFlag, descFlag);
     }
 
-    this.dispatchEvent(new CustomEvent('uap-scope-apply', {
-      detail: { entries },
+    this.dispatchEvent(new CustomEvent<UapScopeApplyDetail>('uap-scope-apply', {
+      detail: { entries, stored: this._cell.stored },
       bubbles: true,
       composed: true,
     }));
@@ -225,18 +273,22 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
   }
 
   /**
-   * Builds the human-readable preview description for the current dialog state.
+   * Builds the human-readable description of a dialog state: the current selection in the result
+   * preview, or the stored value in the conflict warning.
+   * @param state The state to describe.
+   * @returns The localized sentence.
    */
-  #previewDescription(): string {
-    const nodeOverride = this._nodeState !== 'inherit' && this._nodeIsPriorityOverride;
+  #describe(state: ScopeState): string {
+    const { nodeState, descState, sameAsNode } = state;
+    const nodeOverride = nodeState !== 'inherit' && state.nodeOverride;
 
     if (this.#isSingle) {
-      if (this._nodeState === 'inherit') {
+      if (nodeState === 'inherit') {
         if (this.#isElementOnlyFolder) return this.#localize.term('uap_previewElementFolderInherit');
         if (this.isVirtualRoot && this.singlePreviewInherit) return this.singlePreviewInherit;
         return this.#localize.term(this.isVirtualRoot ? 'uap_previewVirtualInherit' : 'uap_previewBothInherit');
       }
-      const action = this._nodeState === 'allow'
+      const action = nodeState === 'allow'
         ? this.#localize.term('uap_allow')
         : this.#localize.term('uap_deny');
       let base: string;
@@ -248,12 +300,12 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
       return this.#appendOverrideNote(base, nodeOverride, nodeOverride);
     }
 
-    const effectiveDesc = this._sameAsNode ? this._nodeState : this._descState;
-    const descEnabled = !this._sameAsNode && this._descState !== 'inherit';
-    const descOverride = descEnabled && this._descIsPriorityOverride;
-    const effectiveDescOverride = this._sameAsNode ? nodeOverride : descOverride;
+    const effectiveDesc = sameAsNode ? nodeState : descState;
+    const descEnabled = !sameAsNode && descState !== 'inherit';
+    const descOverride = descEnabled && state.descOverride;
+    const effectiveDescOverride = sameAsNode ? nodeOverride : descOverride;
 
-    if (this._nodeState === 'inherit' && effectiveDesc === 'inherit') {
+    if (nodeState === 'inherit' && effectiveDesc === 'inherit') {
       return this.#localize.term('uap_previewBothInherit');
     }
 
@@ -262,17 +314,28 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
       : this.#localize.term('uap_deny');
 
     let base: string;
-    if (this._nodeState === effectiveDesc && nodeOverride === effectiveDescOverride) {
-      base = this.#localize.term('uap_previewUniform', stateLabel(this._nodeState));
-    } else if (this._nodeState !== 'inherit' && effectiveDesc === 'inherit') {
-      base = this.#localize.term('uap_previewNodeOnly', stateLabel(this._nodeState));
-    } else if (this._nodeState === 'inherit' && effectiveDesc !== 'inherit') {
+    if (nodeState === effectiveDesc && nodeOverride === effectiveDescOverride) {
+      base = this.#localize.term('uap_previewUniform', stateLabel(nodeState));
+    } else if (nodeState !== 'inherit' && effectiveDesc === 'inherit') {
+      base = this.#localize.term('uap_previewNodeOnly', stateLabel(nodeState));
+    } else if (nodeState === 'inherit' && effectiveDesc !== 'inherit') {
       base = this.#localize.term('uap_previewDescOnly', stateLabel(effectiveDesc));
     } else {
-      base = this.#localize.term('uap_previewSplit', stateLabel(this._nodeState), stateLabel(effectiveDesc));
+      base = this.#localize.term('uap_previewSplit', stateLabel(nodeState), stateLabel(effectiveDesc));
     }
 
     return this.#appendOverrideNote(base, nodeOverride, effectiveDescOverride);
+  }
+
+  /** The user's selection as it stands. */
+  get #selection(): ScopeState {
+    return {
+      nodeState: this._nodeState,
+      descState: this._descState,
+      sameAsNode: this._sameAsNode,
+      nodeOverride: this._nodeIsPriorityOverride,
+      descOverride: this._descIsPriorityOverride,
+    };
   }
 
   /**
@@ -441,7 +504,51 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
         <div class="preview-block-wrapper">
           <uap-perm-block .info=${this.#previewInfo()}></uap-perm-block>
         </div>
-        <p class="preview-desc">${this.#previewDescription()}</p>
+        <p class="preview-desc">${this.#describe(this.#selection)}</p>
+      </div>
+    `;
+  }
+
+  /**
+   * Renders the news that somebody else changed the cell: the choice to make while it is open, and
+   * afterwards, if the user kept their own selection, a reminder of what applying it replaces.
+   * @returns The warning, or nothing when there is no such news.
+   */
+  #renderConflict(): TemplateResult | typeof nothing {
+    const { status, stored } = this._cell;
+    if (status === 'current' || stored === undefined) return nothing;
+
+    const storedText = this.#describe(scopeStateFromEntries(stored, this));
+    if (status === 'keeping') {
+      // Nothing is replaced when both people picked the same value.
+      if (storedText === this.#describe(this.#selection)) return nothing;
+      return html`<p class="conflict-note">${this.#localize.term('uap_scopeConflictKeeping', storedText)}</p>`;
+    }
+
+    return html`
+      <div class="conflict" role="alert">
+        <uui-icon class="conflict-icon" name="icon-alert" aria-hidden="true"></uui-icon>
+        <div>
+          <p class="conflict-title">${this.#localize.term('uap_scopeConflictTitle')}</p>
+          <p class="conflict-stored">${this.#localize.term('uap_scopeConflictStored', storedText)}</p>
+          <p class="conflict-hint">${this.#localize.term('uap_scopeConflictHint')}</p>
+          <div class="conflict-actions">
+            <uui-button
+              look="primary"
+              compact
+              label=${this.#localize.term('uap_scopeConflictUseStored')}
+              @click=${() => this.#useStored()}>
+              ${this.#localize.term('uap_scopeConflictUseStored')}
+            </uui-button>
+            <uui-button
+              look="outline"
+              compact
+              label=${this.#localize.term('uap_scopeConflictKeepMine')}
+              @click=${() => this.#keepMine()}>
+              ${this.#localize.term('uap_scopeConflictKeepMine')}
+            </uui-button>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -451,6 +558,7 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
       <dialog class="scope-dialog">
         <uui-dialog-layout
           headline=${this.headlineOverride || this.#localize.term('uap_dialogHeadline', this.verb, this.nodeName)}>
+          ${this.#renderConflict()}
           ${!this.#isSingle
             ? html`<p class="dialog-instructions">${this.#localize.term('uap_dialogInstructions')}</p>`
             : nothing}
@@ -464,7 +572,7 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
             <uui-button label=${this.#localize.term('uap_cancel')} look="outline" @click=${() => this._dialog.close()}>
               ${this.#localize.term('uap_cancel')}
             </uui-button>
-            <uui-button label=${this.#localize.term('uap_apply')} look="primary" color="positive" @click=${() => this.#apply()}>
+            <uui-button label=${this.#localize.term('uap_apply')} look="primary" color="positive" ?disabled=${!canApply(this._cell)} @click=${() => this.#apply()}>
               ${this.#localize.term('uap_apply')}
             </uui-button>
           </div>
@@ -508,6 +616,8 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
 
     .scope-dialog {
       border: none;
+      background: var(--uui-color-surface);
+      color: var(--uui-color-text);
       border-radius: 8px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
       padding: 0;
@@ -516,6 +626,48 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
     }
     .scope-dialog::backdrop {
       background: rgba(0, 0, 0, 0.4);
+    }
+
+    /* ── Conflict warning ──
+       The same tinted look as the grid's live banner, so the two read as the same kind of news. */
+    .conflict {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--uui-size-space-4);
+      margin: 0 0 16px;
+      padding: var(--uui-size-space-4);
+      background: var(--uui-color-surface-alt);
+      background: color-mix(in srgb, var(--uui-color-warning) 16%, var(--uui-color-surface));
+      color: var(--uui-color-text);
+      border: 1px solid var(--uui-color-border);
+      border-left: 4px solid var(--uui-color-warning-standalone);
+      border-radius: var(--uui-border-radius);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .conflict p { margin: 0; }
+    .conflict-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
+      font-size: var(--uui-type-h5-size);
+      color: var(--uui-color-warning-standalone);
+    }
+    .conflict .conflict-title { font-weight: 700; }
+    .conflict .conflict-stored { margin-top: 4px; }
+    .conflict .conflict-hint { color: var(--uui-color-text-alt); }
+    .conflict-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--uui-size-space-2);
+      margin-top: var(--uui-size-space-3);
+    }
+    .conflict-note {
+      margin: 0 0 16px;
+      padding-left: var(--uui-size-space-3);
+      border-left: 4px solid var(--uui-color-warning-standalone);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--uui-color-text);
     }
 
     .dialog-instructions {

@@ -255,6 +255,12 @@ export default {
     conflictYoursLabel: '您的',
     conflictOverwrite: '仍要覆寫',
     conflictCancel: '取消',
+    scopeConflictTitle: '在您開啟此視窗期間，其他人已變更此權限',
+    scopeConflictStored: '目前已儲存：%0%',
+    scopeConflictHint: '套用前請先選擇要使用哪一個。',
+    scopeConflictUseStored: '使用已儲存的值',
+    scopeConflictKeepMine: '保留我的選擇',
+    scopeConflictKeeping: '套用將取代目前已儲存的內容：%0%',
 
     // ── Unsaved-changes prompt ──────────────────────────────────────────
     discardPromptTitle: '要捨棄尚未儲存的變更嗎？',

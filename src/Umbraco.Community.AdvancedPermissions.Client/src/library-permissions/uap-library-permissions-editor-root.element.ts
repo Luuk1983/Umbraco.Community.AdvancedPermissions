@@ -1,9 +1,10 @@
-import { html, css, nothing, customElement, state, query } from '@umbraco-cms/backoffice/external/lit';
+import { html, css, nothing, customElement, state, query, live } from '@umbraco-cms/backoffice/external/lit';
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
+import { UMB_ELEMENT_PICKER_MODAL } from '@umbraco-cms/backoffice/element';
+import { UMB_MODAL_MANAGER_CONTEXT, umbOpenModal } from '@umbraco-cms/backoffice/modal';
 import type {
   RoleInfo,
   PermissionEntry,
@@ -13,10 +14,11 @@ import type {
   BatchSaveConflict,
 } from '../models/permission.models.js';
 import { VIRTUAL_ROOT_NODE_KEY } from '../models/permission.models.js';
-import type { ElementTreeNodeState } from '../models/element-permission.models.js';
+import type { ElementRuleTreeNode, ElementTreeNode, ElementTreeNodeState } from '../models/element-permission.models.js';
 import {
   getElementTreeRoot,
   getElementTreeChildren,
+  getElementNodesWithRules,
   getElementPermissionsWithStamp,
   saveElementPermissionsBatch,
 } from '../api/element-permissions.api.js';
@@ -26,7 +28,9 @@ import { decomposeEntries } from '../utils/decompose-entries.js';
 import { type PendingVerbEntries } from '../utils/compose-entries.js';
 import type { CellInfo } from '../utils/cell-info.js';
 import { getCellInfo } from '../utils/cell-info.js';
-import { updateNode, findNode } from '../utils/tree-ops.js';
+import { updateNode, findNode, findPath } from '../utils/tree-ops.js';
+import { buildRuleRows, retainNodes } from '../utils/rule-rows.js';
+import type { ScopeLayout } from '../utils/scope-dialog-state.js';
 import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
 import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
 import { UapUnsavedChangesGuard, confirmDiscardUnsavedChanges } from '../live/unsaved-changes-guard.js';
@@ -38,16 +42,17 @@ import { judgeApply } from '../live/open-cell.js';
 import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import { staleRefreshVerbs } from './pending-cells.js';
 import { LIBRARY_VERB_METAS, libraryApplicability } from './library-permission.descriptor.js';
+import { renderPathRow } from '../shared/rendering/path-row.js';
 import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-blocks.element.js';
-import '../shared/components/uap-permission-scope-dialog.element.js';
+import '../shared/components/uap-permission-rules-sidebar.element.js';
 import '../live/uap-live-banner.element.js';
 import '../live/uap-conflict-dialog.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionScopeDialogElement, UapScopeApplyDetail } from '../shared/components/uap-permission-scope-dialog.element.js';
+import type { UapPermissionRulesSidebarElement, UapRulesApplyDetail } from '../shared/components/uap-permission-rules-sidebar.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
 import { describeError } from '../utils/describe-error.js';
 
@@ -56,6 +61,14 @@ type PendingNodeChanges = Map<string, PendingVerbEntries>;
 
 /** A node's freshly-read stored entries together with the stamp they were read under. */
 type FreshNode = { entries: PermissionEntry[]; stamp: string };
+
+/** The result of re-reading the server. */
+interface FreshTree {
+  /** What is stored for every node that was read, by local node key. */
+  nodes: Map<string, FreshNode>;
+  /** The nodes with rules and the ones above them, or null when the whole tree was asked for. */
+  ruleNodes: ElementRuleTreeNode[] | null;
+}
 
 /** The local key the virtual root carries in the tree; the API knows it as {@link VIRTUAL_ROOT_NODE_KEY}. */
 const VIRTUAL_ROOT_KEY = 'virtual-root';
@@ -84,6 +97,24 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
 
   /** The loaded tree. Index 0 is always the synthesised virtual root once a group is loaded. */
   @state() private _treeNodes: ElementTreeNodeState[] = [];
+
+  /** Whether only the items with rules are on screen, rather than the whole tree. */
+  @state() private _onlyWithRules = false;
+
+  /**
+   * Which of the two the user asked for. Every read of the server fetches this one, and `_onlyWithRules`
+   * follows when it has arrived, so that the grid never makes way for a loader in between.
+   */
+  @state() private _wantsOnlyWithRules = false;
+
+  /**
+   * The items with rules and the items above them, parents first. Filled while `_onlyWithRules` is on.
+   *
+   * It is a second view on the same items, so an item can be here, in `_treeNodes`, or in both.
+   * `#findNode` and `#updateNode` cover the two, which keeps an unsaved change savable whichever view it was
+   * made in.
+   */
+  @state() private _ruleNodes: ReadonlyArray<ElementRuleTreeNode> = [];
 
   /** True while a first load or a user-group switch is running, which hides the grid behind the loader. */
   @state() private _loading = false;
@@ -120,43 +151,15 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   /** Where the refresh control is: idle, refreshing, or briefly confirming an update. */
   @state() private _refreshPhase: UapRefreshPhase = 'idle';
 
-  // ── Permission dialog state ─────────────────────────────────────────────
-  /** The node whose cell opened the scope dialog. */
-  @state() private _pickerNode: ElementTreeNodeState | null = null;
-
-  /** The verb whose cell opened the scope dialog. */
-  @state() private _pickerVerb: string | null = null;
-
-  /** Whether the dialog is editing the virtual root, which has no descendant side. */
-  @state() private _pickerIsVirtualRoot = false;
-
-  /** Whether the dialog offers the "this node" side for the clicked cell's node kind. */
-  @state() private _pickerNodeApplicable = true;
-
-  /** Whether the dialog offers the "descendants" side for the clicked cell's node kind. */
-  @state() private _pickerDescApplicable = true;
-
-  /** The dialog's initial state for the node itself. */
-  @state() private _pickerNodeState: 'inherit' | 'allow' | 'deny' = 'inherit';
-
-  /** The dialog's initial state for the node's descendants. */
-  @state() private _pickerDescState: 'inherit' | 'allow' | 'deny' = 'inherit';
-
-  /** Whether the dialog starts with one state applied to both node and descendants. */
-  @state() private _pickerSameAsNode = true;
-
-  /** Whether the dialog's "this node" side starts as a priority override. */
-  @state() private _pickerNodeIsPriorityOverride = false;
-
-  /** Whether the dialog's "descendants" side starts as a priority override. */
-  @state() private _pickerDescIsPriorityOverride = false;
-
-  @query('uap-permission-scope-dialog') private _scopeDialog!: UapPermissionScopeDialogElement;
+  @query('uap-permission-rules-sidebar') private _sidebar!: UapPermissionRulesSidebarElement;
   @query('uap-conflict-dialog') private _conflictDialog!: UapConflictDialogElement;
 
   #notificationContext: typeof UMB_NOTIFICATION_CONTEXT.TYPE | undefined = undefined;
   #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
   #loadAbortController: AbortController | null = null;
+
+  /** The key of the item that is open in the sidebar, or about to be. Null when none is. */
+  #openNodeKey: string | null = null;
 
   /** Live-event subscription; also the entry point for the manual refresh control. */
   #liveEvents: UapSecurityEventsController;
@@ -228,6 +231,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const stored = loadSelection(SURFACE_ID);
     if (stored?.role) {
       this._selectedRole = stored.role;
+      this._wantsOnlyWithRules = stored.onlyWithRules === true;
       void this.#loadTree();
     }
   }
@@ -291,6 +295,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     this.#loadAbortController?.abort();
     this._selectedRole = null;
     this._treeNodes = [];
+    this._ruleNodes = [];
+    this._onlyWithRules = false;
+    this._wantsOnlyWithRules = false;
     this._pendingChanges = new Map();
     this.#resetLiveState();
     this._error = null;
@@ -300,6 +307,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   }
 
   // ── Role selection + tree loading ───────────────────────────────────────
+
+  /** Remembers the user group and the view for the next visit. */
+  #rememberSelection(): void {
+    if (!this._selectedRole) return;
+    saveSelection(SURFACE_ID, { subjectKind: 'role', role: this._selectedRole, onlyWithRules: this._wantsOnlyWithRules });
+  }
 
   /**
    * Lets the user pick a user group, then switches to it.
@@ -325,7 +338,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     this._selectedRole = result.role;
     this._pendingChanges = new Map();
     this.#resetLiveState();
-    saveSelection(SURFACE_ID, { subjectKind: 'role', role: result.role });
+    this.#rememberSelection();
     if (hadTree) void this.#reloadAll();
     else void this.#loadTree();
   }
@@ -343,15 +356,17 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     this._loading = true;
     this._error = null;
     this._treeNodes = [];
+    this._ruleNodes = [];
     try {
       // The virtual root is synthesised here rather than returned by the tree endpoint, so it
       // needs its stamp fetched explicitly — getElementPermissionsWithStamp is the only place
       // that stamp can come from. A placeholder would make every save touching it a false
       // conflict (it holds real entries, so an empty stamp never matches); omitting it would
       // leave it the one node with no concurrency protection at all.
-      const [virtualResult, nodes] = await Promise.all([
+      const [virtualResult, nodes, ruleNodes] = await Promise.all([
         getElementPermissionsWithStamp(VIRTUAL_ROOT_NODE_KEY, this._selectedRole.alias, controller.signal),
         getElementTreeRoot(this._selectedRole.alias, controller.signal),
+        this._wantsOnlyWithRules ? getElementNodesWithRules(this._selectedRole.alias, [], controller.signal) : [],
       ]);
       if (controller.signal.aborted) return;
 
@@ -367,6 +382,8 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
         loading: false,
       };
       this._treeNodes = [virtualRoot, ...nodes.map((n) => ({ ...n, expanded: false, loading: false }))];
+      this._ruleNodes = ruleNodes;
+      this._onlyWithRules = this._wantsOnlyWithRules;
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
@@ -397,68 +414,129 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   }
 
   /**
-   * Immutably updates the node with the given key. Reassigns `_treeNodes` so Lit picks up the
-   * change. Delegates the recursive walk to the shared `updateNode` helper.
+   * Immutably updates the node with the given key, in the tree and among the items with rules, so that
+   * the two never disagree about an item. Reassigns both so Lit picks up the change.
    * @param key The local key of the node to change.
    * @param changes The fields to merge into it.
    */
   #updateNode(key: string, changes: Partial<ElementTreeNodeState>): void {
     this._treeNodes = updateNode(this._treeNodes, key, changes);
+    if (this._ruleNodes.some((n) => n.key === key)) {
+      this._ruleNodes = this._ruleNodes.map((n) => (n.key === key ? { ...n, ...changes } : n));
+    }
+  }
+
+  /**
+   * The items that have to be read whatever is on screen: the ones holding unsaved work and the one that is
+   * open. Not the virtual root, which is always read.
+   * @returns The keys.
+   */
+  #neededKeys(): Set<string> {
+    const keys = new Set([...this._pendingChanges.keys(), ...[...this._conflicts].map((cell) => cell.split('|')[0]!)]);
+    if (this.#openNodeKey) keys.add(this.#openNodeKey);
+    keys.delete(VIRTUAL_ROOT_KEY);
+    return keys;
+  }
+
+  /**
+   * Switches between the whole tree and only the items with rules. Unsaved changes stay.
+   * @param onlyWithRules Whether to show only the items with rules.
+   */
+  async #switchView(onlyWithRules: boolean): Promise<void> {
+    if (this._saving) return;
+    this._wantsOnlyWithRules = onlyWithRules;
+    this.#rememberSelection();
+    try {
+      await this.#refreshFromServer();
+    } catch {
+      // What went wrong is on screen through `_error`, and so is the view it was.
+      this._wantsOnlyWithRules = this._onlyWithRules;
+      this.#rememberSelection();
+    }
   }
 
   // ── Re-reading the server ───────────────────────────────────────────────
 
   /**
-   * Fetches the current stored entries and stamp for every node this editor has loaded, batched
-   * the same way the tree endpoints are: one call for the virtual root, one for the whole root
-   * level, and one per loaded parent — never one call per node.
-   *
-   * Descends into every parent whose children are still loaded. Callers prune the caches of
-   * collapsed parents first (see `#pruneStaleTreeCache`), so what remains is the expanded parents
-   * and the collapsed ones holding an unsaved edit or a flagged cell, and all of those must be
-   * refreshed: an edit against a stale stamp would be refused over a change nobody made.
+   * Takes over a fresh list of the items with rules. Only which items there are: an item the editor knows
+   * keeps the entries and stamp it holds, because comparing those with the fresh ones is what tells whether
+   * somebody else changed something. The caller does that next.
+   * @param fresh The items as just read.
+   * @returns The new list.
+   */
+  #adoptRuleNodes(fresh: ElementRuleTreeNode[]): ElementRuleTreeNode[] {
+    const needed = this.#neededKeys();
+    // An item that is only in the tree so far, with the way to it, in the shape of this list.
+    const fromTree = [...needed].flatMap((key) =>
+      (findPath(this._treeNodes, key) ?? []).map((n, i, path) => ({ ...n, parentKey: path[i - 1]?.key ?? null })));
+    const listed = new Set(this._ruleNodes.map((n) => n.key));
+    const known = [...this._ruleNodes, ...fromTree.filter((n) => !listed.has(n.key))];
+
+    return retainNodes<ElementRuleTreeNode>(fresh, known, needed).map((node) => {
+      const held = this.#findNode(node.key);
+      return held ? { ...node, entries: held.entries, stamp: held.stamp } : node;
+    });
+  }
+
+  /**
+   * Fetches what is stored now for the nodes on screen, and for every node the editor can't do without
+   * wherever it is. Batched: one call for the virtual root, one for the root level and one per parent whose
+   * children are loaded, or a single one for the items with rules. Never one call per node.
    * @param roleAlias The user group to fetch for.
    * @param signal Aborts the fetch when the load it belongs to is superseded.
-   * @returns Freshly-read entries and stamp, keyed by local node key (`'virtual-root'` for the
-   * virtual root, the element or folder key for everything else).
+   * @returns What was read.
    */
-  async #fetchFreshTree(roleAlias: string, signal: AbortSignal): Promise<Map<string, FreshNode>> {
-    const fresh = new Map<string, FreshNode>();
+  async #fetchFreshTree(roleAlias: string, signal: AbortSignal): Promise<FreshTree> {
+    const nodes = new Map<string, FreshNode>();
+    const add = (read: ReadonlyArray<ElementTreeNode>): void => {
+      for (const n of read) nodes.set(n.key, { entries: n.entries, stamp: n.stamp });
+    };
+
+    if (this._wantsOnlyWithRules) {
+      const [virtualResult, ruleNodes] = await Promise.all([
+        getElementPermissionsWithStamp(VIRTUAL_ROOT_NODE_KEY, roleAlias, signal),
+        getElementNodesWithRules(roleAlias, [...this.#neededKeys()], signal),
+      ]);
+      nodes.set(VIRTUAL_ROOT_KEY, virtualResult);
+      add(ruleNodes);
+      return { nodes, ruleNodes };
+    }
 
     const [virtualResult, rootNodes] = await Promise.all([
       getElementPermissionsWithStamp(VIRTUAL_ROOT_NODE_KEY, roleAlias, signal),
       getElementTreeRoot(roleAlias, signal),
     ]);
-    fresh.set(VIRTUAL_ROOT_KEY, virtualResult);
-    for (const n of rootNodes) {
-      fresh.set(n.key, { entries: n.entries, stamp: n.stamp });
-    }
+    nodes.set(VIRTUAL_ROOT_KEY, virtualResult);
+    add(rootNodes);
+    await this.#fetchFreshChildren(this._treeNodes, roleAlias, signal, add);
 
-    await this.#fetchFreshChildren(this._treeNodes, roleAlias, signal, fresh);
-    return fresh;
+    // Work on an item the tree has not loaded, because it was done in the other view.
+    const missing = [...this.#neededKeys()].filter((key) => !nodes.has(key));
+    if (missing.length > 0) {
+      const read = await getElementNodesWithRules(roleAlias, missing, signal);
+      add(read.filter((n) => missing.includes(n.key)));
+    }
+    return { nodes, ruleNodes: null };
   }
 
   /**
-   * Recursive companion to `#fetchFreshTree`: descends into every parent whose children are
-   * loaded, one `getElementTreeChildren` call per parent.
+   * Recursive companion to `#fetchFreshTree`: one `getElementTreeChildren` call per parent whose children are
+   * loaded. Collapsed ones too: after pruning, those are only there because they hold unsaved work.
    * @param nodes The nodes to walk.
    * @param roleAlias The user group to fetch for.
    * @param signal Aborts the fetch when the load it belongs to is superseded.
-   * @param out Accumulates the freshly-read entries and stamp, keyed by node key.
+   * @param add Takes in the nodes of one level.
    */
   async #fetchFreshChildren(
     nodes: ElementTreeNodeState[],
     roleAlias: string,
     signal: AbortSignal,
-    out: Map<string, FreshNode>,
+    add: (read: ReadonlyArray<ElementTreeNode>) => void,
   ): Promise<void> {
     for (const node of nodes) {
       if (!node.children) continue;
-      const childNodes = await getElementTreeChildren(node.key, roleAlias, signal);
-      for (const c of childNodes) {
-        out.set(c.key, { entries: c.entries, stamp: c.stamp });
-      }
-      await this.#fetchFreshChildren(node.children, roleAlias, signal, out);
+      add(await getElementTreeChildren(node.key, roleAlias, signal));
+      await this.#fetchFreshChildren(node.children, roleAlias, signal, add);
     }
   }
 
@@ -518,11 +596,14 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     try {
       const fresh = await this.#fetchFreshTree(roleAlias, controller.signal);
       if (controller.signal.aborted) return;
-      this._treeNodes = this.#withFreshAdopted(this._treeNodes, fresh);
+      this._treeNodes = this.#withFreshAdopted(this._treeNodes, fresh.nodes);
+      this._ruleNodes = fresh.ruleNodes ?? [];
+      this._onlyWithRules = fresh.ruleNodes !== null;
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
       this._treeNodes = [];
+      this._ruleNodes = [];
     } finally {
       // Cleared by whichever load finishes un-superseded. A live refresh aborts a reload that was
       // still showing the loader, and that reload's own `finally` then skips clearing it, so
@@ -596,9 +677,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       // Pending entries this pass proves are not edits at all; removed once the loop is done.
       const stalePending = new Map<string, string[]>();
 
-      for (const node of this.#flattenNodes(this._treeNodes)) {
-        const theirsForNode = fresh.get(node.key);
-        // Not fetched this pass, so there is nothing to reconcile it against.
+      if (fresh.ruleNodes) this._ruleNodes = this.#adoptRuleNodes(fresh.ruleNodes);
+      this._onlyWithRules = fresh.ruleNodes !== null;
+
+      for (const node of this.#loadedNodes()) {
+        const theirsForNode = fresh.nodes.get(node.key);
+        // Not fetched this pass: a node the view on screen does not show. Switching views refreshes it.
         if (!theirsForNode) continue;
 
         const apiKey = node.key === VIRTUAL_ROOT_KEY ? VIRTUAL_ROOT_NODE_KEY : node.key;
@@ -610,11 +694,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
           base.set(meta.verb, this.#cellOf(node.entries, meta.verb));
           theirs.set(meta.verb, this.#cellOf(theirsForNode.entries, meta.verb));
         }
-        // The open scope dialog has to hear about a change to its own cell: the baseline adopted below
-        // would otherwise make overwriting it look like an ordinary edit.
-        if (node.key === this._pickerNode?.key && this._pickerVerb) {
-          this._scopeDialog.updateStored(theirs.get(this._pickerVerb) ?? []);
-        }
+        // The open sidebar has to hear about changes to its own item: the baseline adopted below would
+        // otherwise make overwriting one look like an ordinary edit.
+        if (node.key === this.#openNodeKey) this._sidebar.updateStored(theirs);
 
         const pending = pendingForNode
           ? new Map<string, ReadonlyArray<CellEntry>>(
@@ -788,6 +870,16 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   }
 
   /**
+   * Every node either view has loaded, each once.
+   * @returns The nodes.
+   */
+  #loadedNodes(): ElementTreeNode[] {
+    const inTree = this.#flattenNodes(this._treeNodes);
+    const keys = new Set(inTree.map((n) => n.key));
+    return [...inTree, ...this._ruleNodes.filter((n) => !keys.has(n.key))];
+  }
+
+  /**
    * Resolves every currently-flagged cell to its stored value, keeping every other pending
    * change untouched, then re-reads the server so the grid actually shows that stored value.
    *
@@ -829,107 +921,173 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     void this.#liveEvents.refresh();
   }
 
-  // ── Permission dialog ───────────────────────────────────────────────────
+  // ── Permissions of one item ─────────────────────────────────────────────
 
   /**
-   * Opens the scope dialog for one cell, seeded from the cell's pending value if it has one and
-   * its stored value otherwise, and restricted to the sides that apply to the node's kind.
+   * Opens the sidebar with all permissions of an item, each starting from its unsaved value if it has one
+   * and its stored value otherwise, and with the sides that apply to a folder or an element.
    *
-   * What is stored goes along, so that the dialog can tell when somebody else changes it. For a
-   * flagged cell it is left out: the entries held here are from before the other person's write.
-   * @param node The node whose cell was clicked.
-   * @param verb The verb whose cell was clicked.
+   * What is stored goes along, so that the sidebar can tell when somebody else changes it. For a flagged
+   * cell it is left out: the entries held here are from before the other person's write.
+   * @param node The item.
+   * @param verb The permission to start at, or null for the first one.
    */
-  #openPicker(node: ElementTreeNodeState, verb: string): void {
-    // A save in flight is about to replace what is stored with the user's own edits. A dialog open at
-    // that moment would report them as somebody else's change, and an edit made in it would be thrown
-    // away when the save clears the pending ones.
-    if (this._saving) return;
+  #openRules(node: ElementTreeNode, verb: string | null): void {
+    // A save in flight is about to replace what is stored with the user's own edits. A sidebar open at that
+    // moment would report them as somebody else's change, and an edit made in it would be thrown away when
+    // the save clears the pending ones.
+    if (this._saving || !this._selectedRole) return;
 
+    this.#openNodeKey = node.key;
     const isVirtualRoot = node.key === VIRTUAL_ROOT_KEY;
-    const entries = this.#getCellEntries(node, verb);
+    const pending = this._pendingChanges.get(node.key);
+    // An element has nothing inside it, so there is nothing to explain about that.
+    const text = isVirtualRoot ? 'uap_library_defaultsText' : node.isFolder ? 'uap_library_rulesText' : null;
 
-    this._pickerNode = node;
-    this._pickerVerb = verb;
-    this._pickerIsVirtualRoot = isVirtualRoot;
-
-    if (isVirtualRoot) {
-      this._pickerNodeApplicable = true;
-      this._pickerDescApplicable = true;
-      const first = entries[0];
-      this._pickerNodeState = first ? (first.state === 'Allow' ? 'allow' : 'deny') : 'inherit';
-      this._pickerDescState = 'inherit';
-      this._pickerSameAsNode = true;
-      this._pickerNodeIsPriorityOverride = first?.isPriorityOverride === true;
-      this._pickerDescIsPriorityOverride = false;
-    } else {
-      const app = libraryApplicability(verb, node.isFolder);
-      this._pickerNodeApplicable = app.nodeApplicable;
-      this._pickerDescApplicable = app.descApplicable;
-      const d = decomposeEntries(entries);
-
-      if (app.nodeApplicable && app.descApplicable) {
-        this._pickerNodeState = d.nodeState;
-        this._pickerDescState = d.descState;
-        this._pickerSameAsNode = d.sameAsNode;
-        this._pickerNodeIsPriorityOverride = d.nodeIsPriorityOverride;
-        this._pickerDescIsPriorityOverride = d.descIsPriorityOverride;
-      } else if (app.nodeApplicable) {
-        // Leaf element: single this-node choice (dialog single mode uses _pickerNodeState).
-        this._pickerNodeState = d.nodeState;
-        this._pickerNodeIsPriorityOverride = d.nodeIsPriorityOverride;
-      } else {
-        // Element-only verb on a folder: single descendants choice — surface the descendant state.
-        this._pickerNodeState = d.descState;
-        this._pickerNodeIsPriorityOverride = d.descIsPriorityOverride;
-      }
-    }
-
-    const stored = this._conflicts.has(`${node.key}|${verb}`) ? undefined : this.#cellOf(node.entries, verb);
-    void this.updateComplete.then(() => this._scopeDialog.open(stored));
+    this._sidebar.open({
+      headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
+      nodeName: isVirtualRoot ? this.#localize.term('uap_library_root') : node.name,
+      nodePath: this.#namesAbove(node.key),
+      icon: this.#iconOf(node),
+      text: text ? this.#localize.term(text) : '',
+      nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_library_rulesEverywhere' : 'uap_library_rulesThisNode'),
+      belowLabel: this.#localize.term('uap_library_rulesBelow'),
+      removeLabel: this.#localize.term('uap_library_rulesRemove'),
+      verbs: LIBRARY_VERB_METAS,
+      seeds: LIBRARY_VERB_METAS.map((v) => ({
+        verb: v.verb,
+        layout: this.#layoutOf(node, v.verb),
+        current: this.#getCellEntries(node, v.verb),
+        stored: this._conflicts.has(`${node.key}|${v.verb}`) ? undefined : this.#cellOf(node.entries, v.verb),
+        pending: pending?.has(v.verb) ?? false,
+      })),
+      focusVerb: verb,
+      notApplicableTitle: (name) => this.#localize.term('uap_library_notApplicableTitle', name),
+    });
   }
 
   /**
-   * Handles `uap-scope-apply` from the shared scope dialog: records the composed entries as the
-   * pending change for the cell that opened it, unless they are what is already stored. See
-   * {@link judgeApply} for why such a no-op must not be recorded.
-   * @param e The apply event carrying the composed entries and what the dialog knew to be stored.
+   * Which sides a permission has on a node: a folder, an element or the virtual root.
+   * @param node The node.
+   * @param verb The permission.
+   * @returns The sides.
    */
-  #handleScopeApply(e: CustomEvent<UapScopeApplyDetail>): void {
-    if (!this._pickerNode || !this._pickerVerb) return;
-    const nodeKey = this._pickerNode.key;
-    const verb = this._pickerVerb;
-    const cell = `${nodeKey}|${verb}`;
-    const { entries, stored } = e.detail;
-    const verdict = judgeApply({
-      applied: entries,
-      // Looked up afresh rather than read off the node the dialog opened on, which may be outdated.
-      baseline: this.#cellOf(this.#findNode(nodeKey)?.entries ?? [], verb),
-      stored,
-      flagged: this._conflicts.has(cell),
-    });
+  #layoutOf(node: ElementTreeNode, verb: string): ScopeLayout {
+    if (node.key === VIRTUAL_ROOT_KEY) return { isVirtualRoot: true, nodeApplicable: true, descApplicable: true };
+    return { isVirtualRoot: false, ...libraryApplicability(verb, node.isFolder) };
+  }
 
+  /**
+   * The icon of a node, or the one its kind has when it has none of its own.
+   * @param node The node.
+   * @returns The icon's name.
+   */
+  #iconOf(node: ElementTreeNode): string {
+    return node.icon ?? (node.isFolder ? 'icon-folder' : 'icon-document');
+  }
+
+  /**
+   * The names of the items above an item, from whichever view knows them.
+   * @param key The local key of the item.
+   * @returns The names, from the top down.
+   */
+  #namesAbove(key: string): string[] {
+    const path = findPath(this._treeNodes, key);
+    if (path) return path.slice(0, -1).map((n) => n.name);
+
+    const names: string[] = [];
+    const byKey = new Map(this._ruleNodes.map((n) => [n.key, n]));
+    for (let node = byKey.get(byKey.get(key)?.parentKey ?? ''); node; node = byKey.get(node.parentKey ?? '')) {
+      names.unshift(node.name);
+    }
+    return names;
+  }
+
+  /**
+   * Opens an item by key, for an item row that only shows the way to another one.
+   * @param key The local key of the item.
+   */
+  #openRulesByKey(key: string): void {
+    const node = this.#findNode(key);
+    if (node) this.#openRules(node, null);
+  }
+
+  /**
+   * Lets the user pick the item for a new rule with Umbraco's own item picker, then opens it.
+   *
+   * The item can be anywhere in the tree, loaded or not. Marking it as open first makes the refresh read it,
+   * along with the items above it.
+   */
+  async #addRule(): Promise<void> {
+    if (this._saving) return;
+    const picked = await umbOpenModal(this, UMB_ELEMENT_PICKER_MODAL, { data: { hideTreeRoot: true, pickableFilter: () => true } })
+      .catch(() => undefined);
+    const key = picked?.selection?.[0];
+    if (!key) return;
+
+    this.#openNodeKey = key;
+    try {
+      await this.#refreshFromServer();
+    } catch {
+      // On screen through `_error`.
+      this.#openNodeKey = null;
+      return;
+    }
+
+    const node = this.#findNode(key);
+    if (node) {
+      this.#openRules(node, null);
+      return;
+    }
+    this.#openNodeKey = null;
+    this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
+  }
+
+  /**
+   * Handles `uap-rules-apply` from the sidebar: records every changed permission of the open item as a
+   * pending change, unless it is what is already stored. See {@link judgeApply} for why such a no-op must
+   * not be recorded.
+   * @param e The apply event carrying, per permission, the composed entries and what the sidebar knew to be
+   * stored.
+   */
+  #handleRulesApply(e: CustomEvent<UapRulesApplyDetail>): void {
+    const nodeKey = this.#openNodeKey;
+    if (!nodeKey) return;
+    // Looked up afresh rather than remembered from when the sidebar opened, which may be outdated.
+    const storedEntries = this.#findNode(nodeKey)?.entries ?? [];
     const nodeChanges: PendingNodeChanges = new Map(this._pendingChanges.get(nodeKey) ?? []);
-    if (verdict === 'record') nodeChanges.set(verb, entries);
-    else nodeChanges.delete(verb);
+    const settled: string[] = [];
+
+    for (const { verb, entries, stored } of e.detail.changes) {
+      const cell = `${nodeKey}|${verb}`;
+      const verdict = judgeApply({
+        applied: entries,
+        baseline: this.#cellOf(storedEntries, verb),
+        stored,
+        flagged: this._conflicts.has(cell),
+      });
+      if (verdict === 'record') nodeChanges.set(verb, entries);
+      else nodeChanges.delete(verb);
+      if (verdict === 'resolve') settled.push(cell);
+    }
 
     const next = new Map(this._pendingChanges);
     if (nodeChanges.size === 0) next.delete(nodeKey);
     else next.set(nodeKey, nodeChanges);
     this._pendingChanges = next;
 
-    if (verdict === 'resolve') this.#resolveFlag(cell);
+    if (settled.length > 0) this.#resolveFlags(settled);
   }
 
   /**
-   * Takes the flag off one cell, after the user settled on the value that is stored, and re-reads the
-   * server. The re-read is needed for the reason given on `#loadStoredForConflicts`: the cell's
-   * baseline and its concurrency stamp were held back while it was flagged.
-   * @param cell The flag's key.
+   * Takes the flag off cells, after the user settled on the value that is stored, and re-reads the server.
+   * The re-read is needed for the reason given on `#loadStoredForConflicts`: the cells' baselines and their
+   * item's concurrency stamp were held back while they were flagged.
+   * @param cells The flags' keys.
    */
-  #resolveFlag(cell: string): void {
+  #resolveFlags(cells: ReadonlyArray<string>): void {
     const next = new Set(this._conflicts);
-    next.delete(cell);
+    for (const cell of cells) next.delete(cell);
     this._conflicts = next;
     void this.#liveEvents.refresh();
   }
@@ -1114,12 +1272,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   /**
-   * Recursive lookup wrapper using the shared `findNode` helper.
+   * Finds a node in whichever view has loaded it.
    * @param key The local key of the node to find.
-   * @returns The node, or `null` when it is not in the loaded tree.
+   * @returns The node, or `null` when neither view knows it.
    */
-  #findNode(key: string): ElementTreeNodeState | null {
-    return findNode(this._treeNodes, key);
+  #findNode(key: string): ElementTreeNode | null {
+    return findNode(this._treeNodes, key) ?? this._ruleNodes.find((n) => n.key === key) ?? null;
   }
 
   /**
@@ -1129,10 +1287,21 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * @param verb The verb the cell is for.
    * @returns The pending entries, or the stored entries for that verb.
    */
-  #getCellEntries(node: ElementTreeNodeState, verb: string): PendingVerbEntries | PermissionEntry[] {
+  #getCellEntries(node: ElementTreeNode, verb: string): PendingVerbEntries | PermissionEntry[] {
     const pending = this._pendingChanges.get(node.key);
     if (pending?.has(verb)) return pending.get(verb)!;
     return node.entries.filter((e) => e.verb === verb);
+  }
+
+  /**
+   * Whether an item has a rule: something is stored for a permission the grid shows, or the user is working
+   * on it. The latter also counts when it takes the last permission away, so that a change can't disappear
+   * from view before it is saved.
+   * @param node The item.
+   * @returns `true` when it has one.
+   */
+  #hasRule(node: ElementTreeNode): boolean {
+    return this.#holdsWork(node.key) || node.entries.some((e) => LIBRARY_VERB_METAS.some((v) => v.verb === e.verb));
   }
 
   /**
@@ -1145,7 +1314,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * @param verb The verb the cell is for.
    * @returns The block to draw, or `na` when the cell does not apply to this node kind.
    */
-  #cellInfo(node: ElementTreeNodeState, verb: string): { info: CellInfo | null; na: boolean } {
+  #cellInfo(node: ElementTreeNode, verb: string): { info: CellInfo | null; na: boolean } {
     const entries = this.#getCellEntries(node, verb);
     if (node.key === VIRTUAL_ROOT_KEY) {
       return { info: getCellInfo(entries), na: false };
@@ -1216,29 +1385,41 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   }
 
   /**
-   * Renders one node's row: its expander, icon and name, then one permission cell per verb.
+   * Renders one node's row: its expander, icon and name, then one permission cell per verb. Without a rule
+   * the cells are there but hardly visible; see `permissionTableStyles`.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
+   * @param expander Whether the row makes room for an expander.
    * @returns The table row.
    */
-  #renderRow(node: ElementTreeNodeState, depth: number): TemplateResult {
+  #renderRow(node: ElementTreeNode & Partial<ElementTreeNodeState>, depth: number, expander = true): TemplateResult {
     const hasPending = this._pendingChanges.has(node.key);
+    const hasRule = this.#hasRule(node);
+    const toggle = (e: Event): void => {
+      // The row itself opens the item.
+      e.stopPropagation();
+      void this.#toggleExpand(node as ElementTreeNodeState);
+    };
     return html`
-      <tr class=${hasPending ? 'row-pending' : ''}>
+      <tr class="row-open ${hasPending ? 'row-pending' : ''}" @click=${() => this.#openRules(node, null)}>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${node.hasChildren || node.children
-              ? html`<uui-button compact look="default"
-                  label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                  @click=${() => void this.#toggleExpand(node)}>
-                  ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                </uui-button>`
-              : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
-            <umb-icon name=${node.icon ?? (node.isFolder ? 'icon-folder' : 'icon-document')}></umb-icon>
-            <span class="node-name">${node.name}</span>
+            ${!expander
+              ? nothing
+              : node.hasChildren || node.children
+                ? html`<uui-button compact look="default"
+                    label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
+                    @click=${toggle}>
+                    ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
+                  </uui-button>`
+                : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', node.name)} title=${node.name}>
+              <umb-icon name=${this.#iconOf(node)}></umb-icon>
+              <span class="node-name">${node.name}</span>
+            </button>
           </div>
         </td>
-        ${LIBRARY_VERB_METAS.map((v) => this.#renderCell(node, v.verb))}
+        ${LIBRARY_VERB_METAS.map((v) => this.#renderCell(node, v.verb, hasRule))}
       </tr>
     `;
   }
@@ -1248,23 +1429,29 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * outlined when the server has changed it under an unsaved edit.
    * @param node The node the cell belongs to.
    * @param verb The verb the cell is for.
+   * @param hasRule Whether the node has a rule.
    * @returns The table cell.
    */
-  #renderCell(node: ElementTreeNodeState, verb: string): TemplateResult {
+  #renderCell(node: ElementTreeNode, verb: string, hasRule: boolean): TemplateResult {
     const { info, na } = this.#cellInfo(node, verb);
     const isPending = this._pendingChanges.get(node.key)?.has(verb) ?? false;
 
     if (na) {
-      return html`<td class="perm-td na-td" title=${this.#localize.term('uap_library_notApplicableTitle', verb.split('.').pop() ?? '')}>
+      return html`<td class="perm-td na-td ${hasRule ? '' : 'ghost'}" title=${this.#localize.term('uap_library_notApplicableTitle', verb.split('.').pop() ?? '')}>
         <uap-perm-block na ?pending=${isPending}></uap-perm-block>
       </td>`;
     }
 
+    const open = (e: Event): void => {
+      e.stopPropagation();
+      this.#openRules(node, verb);
+    };
+
     return html`
       <td
-        class="perm-td ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
-        title=${verb}
-        @click=${() => this.#openPicker(node, verb)}>
+        class="perm-td ${hasRule ? '' : 'ghost'} ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
+        title=${hasRule ? verb : this.#localize.term('uap_rulesNoneSet')}
+        @click=${open}>
         <uap-perm-block
           .info=${info}
           ?pending=${isPending}
@@ -1274,32 +1461,20 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   }
 
   /**
-   * Renders the shared scope dialog instance. Initial state is pushed from `_pickerNodeState`
-   * etc.; the dialog opens via `#openPicker` (which calls `_scopeDialog.open()` after the next
-   * render). `uap-scope-apply` is handled by `#handleScopeApply`.
-   * @returns The dialog element.
+   * Renders only the items with rules, with the way to them.
+   * @returns The rows.
    */
-  #renderDialog(): TemplateResult {
-    const verbName = this._pickerVerb?.split('.').pop() ?? '';
-    const nodeName = this._pickerIsVirtualRoot
-      ? this.#localize.term('uap_library_root')
-      : (this._pickerNode?.name ?? '');
-
-    return html`
-      <uap-permission-scope-dialog
-        .verb=${verbName}
-        .nodeName=${nodeName}
-        .isVirtualRoot=${this._pickerIsVirtualRoot}
-        .nodeApplicable=${this._pickerNodeApplicable}
-        .descApplicable=${this._pickerDescApplicable}
-        .initialNodeState=${this._pickerNodeState}
-        .initialDescState=${this._pickerDescState}
-        .initialSameAsNode=${this._pickerSameAsNode}
-        .initialNodeIsPriorityOverride=${this._pickerNodeIsPriorityOverride}
-        .initialDescIsPriorityOverride=${this._pickerDescIsPriorityOverride}
-        @uap-scope-apply=${(e: CustomEvent<UapScopeApplyDetail>) => this.#handleScopeApply(e)}>
-      </uap-permission-scope-dialog>
-    `;
+  #renderRuleRows(): TemplateResult[] {
+    return buildRuleRows(this._ruleNodes, (n) => this.#hasRule(n)).map((row) =>
+      (row.kind === 'node'
+        ? this.#renderRow(row.node, row.depth, false)
+        : renderPathRow(
+            row.nodes.map((n) => ({ ...n, icon: this.#iconOf(n) })),
+            row.depth,
+            LIBRARY_VERB_METAS.length + 1,
+            (name) => this.#localize.term('uap_rulesEdit', name),
+            (key) => this.#openRulesByKey(key),
+          )));
   }
 
   /**
@@ -1328,6 +1503,8 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const [defaultRow, ...items] = this._treeNodes;
     const defaultsTitle = this.#localize.term('uap_library_root');
     const treeTitle = items.length > 0 ? this.#localize.term('uap_library_permissionsPerItem') : '';
+    const rows = this._onlyWithRules ? this.#renderRuleRows() : this.#renderRows(items, 0);
+    const addRule = this.#localize.term('uap_rulesAdd');
 
     return html`
       <uap-permission-blocks
@@ -1341,12 +1518,27 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
           </tbody>
         </table>
         ${treeTitle
+          ? html`<uui-toggle
+              slot="tree-actions"
+              label-position="left"
+              label=${this.#localize.term('uap_library_rulesOnly')}
+              .checked=${live(this._wantsOnlyWithRules)}
+              ?disabled=${this._saving}
+              @change=${(e: Event) => void this.#switchView((e.target as HTMLInputElement).checked)}></uui-toggle>`
+          : nothing}
+        ${treeTitle && rows.length > 0
           ? html`<table slot="tree" aria-label=${treeTitle}>
               ${this.#renderHead(this.#localize.term('uap_library_nodeHeader'))}
               <tbody>
-                ${this.#renderRows(items, 0)}
+                ${rows}
               </tbody>
             </table>`
+          : nothing}
+        ${treeTitle && rows.length === 0
+          ? html`<p slot="tree">${this.#localize.term('uap_library_rulesNone', this._selectedRole?.name ?? '')}</p>`
+          : nothing}
+        ${treeTitle && this._onlyWithRules
+          ? html`<uui-button slot="tree-footer" class="add-rule" look="placeholder" label=${addRule} @click=${() => void this.#addRule()}></uui-button>`
           : nothing}
       </uap-permission-blocks>
     `;
@@ -1394,10 +1586,13 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
         </uap-selection-panel>
       </umb-body-layout>
 
-      <!-- Permission dialog — rendered outside umb-body-layout so it always layers on top -->
-      ${this.#renderDialog()}
+      <!-- Permissions of one item — rendered outside umb-body-layout so it always layers on top -->
+      <uap-permission-rules-sidebar
+        @uap-rules-apply=${(e: CustomEvent<UapRulesApplyDetail>) => this.#handleRulesApply(e)}
+        @uap-rules-closed=${() => { this.#openNodeKey = null; }}>
+      </uap-permission-rules-sidebar>
 
-      <!-- Save-time conflict confirmation — same reasoning as the permission dialog above -->
+      <!-- Save-time conflict confirmation — same reasoning as the sidebar above -->
       <uap-conflict-dialog
         @uap-conflict-cancel=${() => this.#closeConflictDialog()}
         @uap-conflict-load-stored=${() => { this.#closeConflictDialog(); this.#loadStoredForConflicts(); }}
@@ -1418,6 +1613,11 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
         display: flex;
         justify-content: center;
         padding: 32px;
+      }
+
+      .add-rule {
+        display: block;
+        margin-top: 8px;
       }
 
       .error-msg {

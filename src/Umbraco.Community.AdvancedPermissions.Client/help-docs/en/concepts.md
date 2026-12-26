@@ -39,7 +39,7 @@ The **All Users Group** is a baseline that reaches every backoffice user, whatev
 <a id="priority-override"></a>
 ## Priority Override
 
-When a user belongs to several groups, those groups can disagree, and the normal order does not always land where you want. **Priority Override** is the deliberate escape hatch: flag the entry that should win, and it does — regardless of the user's other groups. Use it sparingly.
+When a user belongs to several groups, those groups can disagree, and the normal order does not always land where you want. **Priority Override** is the deliberate escape hatch: flag the entry that should win, and it goes before the entries of the user's other groups. It only does so among entries at the same level: an entry set on the node itself still goes before an inherited one, flagged or not. Use it sparingly.
 
 <a id="resolution"></a>
 ## How conflicts are resolved
@@ -51,7 +51,7 @@ When deciding whether a user has a permission on a node, the package gathers eve
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
-If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). A Priority Override entry steps outside this order and wins.
+If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited.
 
 <a id="start-nodes"></a>
 ## Start nodes

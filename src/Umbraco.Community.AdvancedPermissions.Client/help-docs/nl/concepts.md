@@ -39,7 +39,7 @@ De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bere
 <a id="priority-override"></a>
 ## Prioriteitsoverschrijving
 
-Als een gebruiker tot meerdere groepen behoort, kunnen die het oneens zijn, en de normale volgorde landt niet altijd waar je wilt. **Prioriteitsoverschrijving** is de bewuste noodoplossing: markeer de invoer die moet winnen, en die wint — ongeacht de andere groepen van de gebruiker. Gebruik het spaarzaam.
+Als een gebruiker tot meerdere groepen behoort, kunnen die het oneens zijn, en de normale volgorde landt niet altijd waar je wilt. **Prioriteitsoverschrijving** is de bewuste noodoplossing: markeer de invoer die moet winnen, en die gaat vóór de invoeren van de andere groepen van de gebruiker. Dat geldt alleen tussen invoeren op hetzelfde niveau: een invoer op het knooppunt zelf gaat nog steeds vóór een overgeërfde invoer, gemarkeerd of niet. Gebruik het spaarzaam.
 
 <a id="resolution"></a>
 ## Hoe conflicten worden opgelost
@@ -51,7 +51,7 @@ Bij het bepalen of een gebruiker een machtiging op een knooppunt heeft, verzamel
 3. **Geërfd Weigeren** overschrijft een geërfd Toestaan.
 4. **Geërfd Toestaan**.
 
-Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor invoegopties). Een prioriteitsoverschrijving stapt buiten deze volgorde en wint.
+Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor invoegopties). Een invoer met Prioriteitsoverschrijving gaat vóór de andere op hetzelfde niveau: vóór elke andere expliciete invoer als die op het knooppunt zelf staat, en vóór elke andere overgeërfde invoer als die overgeërfd is.
 
 <a id="start-nodes"></a>
 ## Startnodes

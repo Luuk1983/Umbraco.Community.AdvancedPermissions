@@ -10,9 +10,15 @@ Decide exactly what each user group may do on each content node — and how far 
 
 1. **Pick a user group** from the toolbar.
 2. **Browse the content tree.** The Default permissions have their own block above the tree and set a baseline for all content; the tree shows which nodes have entries defined.
-3. **Click a cell** (a node × permission) to open the scope dialog.
-4. **Choose the state** for this node and, if it should differ, a separate state for descendants. Optionally flag Priority Override.
-5. **Save** your changes.
+3. **Click a page** to open all its permissions in a sidebar. Click a cell instead to go straight to that permission.
+4. **Choose Allow, Deny or Not set** for each permission. "Pages below" follows "This page" until you choose something else there. The flag next to a choice makes it a Priority Override.
+5. **Apply**, and **Save** when you are done with all pages.
+
+## Good to know
+
+- **A row without cells** is a page without permissions of its own. It follows the pages above it. Point at the row to see the cells faintly, or click it to add permissions.
+- **Only pages with rules** narrows the tree down to the pages where something is set. The grey pages only show where they are; click one to give it permissions too. **Add rule** lets you pick any other page.
+- **Remove all permissions of this page**, at the bottom of the sidebar, takes everything away that is set on that page. The page then follows the pages above it again.
 
 See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All Users Group, and Priority Override.
 

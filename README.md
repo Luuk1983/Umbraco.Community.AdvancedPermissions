@@ -75,7 +75,7 @@ Pick a user group, browse the content tree, and manage all of its permission ent
 
 ![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
-Clicking a cell opens the scope dialog. There you choose the state for this node and, if it should differ, a separate state for descendants. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission.
+Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. Pages without permissions of their own show no cells, and the "Only pages with rules" switch narrows the tree down to the pages where something is set.
 
 ![Editing a permission entry: set Allow or Deny for this node and, if different, for descendants](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
 
@@ -172,7 +172,7 @@ The "Editors" group has Allow for Publish on the Home node with scope "This Node
 
 There is one deliberate exception to the order above. When a user belongs to several user groups, those groups can give conflicting answers for the same node and permission, and the default order does not always land where you want. Priority Override lets you step in and decide which entry wins.
 
-You set it as a checkbox in the scope dialog of both editors, alongside the Allow/Deny choice. When an entry is flagged, it takes precedence over the normal order for that node and permission, so the setting you choose here almost always becomes the result, regardless of the user's other groups. Use it sparingly: it is an escape hatch, not an everyday tool.
+You set it next to the Allow/Deny choice in every editor. When an entry is flagged, it goes before the entries of the user's other groups for that node and permission. It only does so among entries at the same level: an entry set on the node itself still goes before an inherited one, flagged or not. Use it sparingly: it is an escape hatch, not an everyday tool.
 
 ![Priority Override: flag an entry so it wins over the normal resolution order](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/priority_override.jpg)
 

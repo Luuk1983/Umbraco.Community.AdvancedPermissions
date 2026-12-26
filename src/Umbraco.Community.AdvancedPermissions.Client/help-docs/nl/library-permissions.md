@@ -12,12 +12,14 @@ Hij werkt precies als de Inhoudsmachtigingen-editor: dezelfde Toestaan/Weigeren-
 
 1. **Kies een gebruikersgroep** in de werkbalk.
 2. **Blader door de Library-boom.** De Standaardmachtigingen staan in een eigen blok boven de boom en vormen de basis voor alles; de boom toont je mappen en items.
-3. **Klik op een cel** (een item × machtiging) om het bereikdialoogvenster te openen.
-4. **Kies Toestaan, Weigeren of Niet ingesteld** voor dit item — en een aparte status voor de items erin als die moeten afwijken. Markeer eventueel Prioriteitsoverschrijving.
-5. **Sla** je wijzigingen op.
+3. **Klik op een map of een item** om alle machtigingen ervan in een zijpaneel te openen. Klik op een cel om direct bij die machtiging uit te komen.
+4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging. Bij een map volgt "Items erin" de keuze bij "Dit item", totdat je daar iets anders kiest. Het vlaggetje naast een keuze maakt er een Prioriteitsoverschrijving van.
+5. Klik op **Toepassen**, en **sla op** als je klaar bent met alle items.
 
 ## Goed om te weten
 
+- **Een rij zonder cellen** is een item zonder eigen machtigingen. Dat volgt de mappen erboven. Wijs de rij aan om de cellen vaag te zien, of klik erop om machtigingen toe te voegen.
+- **Alleen items met regels** beperkt de boom tot de items waar iets is ingesteld. De grijze mappen laten alleen zien waar die staan; klik erop om ook daar machtigingen in te stellen. Met **Regel toevoegen** kies je een andere map of een ander item.
 - Een gearceerde **N/A**-cel betekent dat de machtiging niet van toepassing is op dat soort item. "Aanmaken" heeft geen betekenis op een los item (het kan geen andere items bevatten), en item-specifieke acties (Publiceren, Depubliceren, Dupliceren, Terugdraaien) gelden niet voor een map zelf — alleen voor de items erin.
 - **Transfer to Library** (een blok uit een document naar de Library verplaatsen) vereist zowel **Aanmaken** als **Publiceren** op de map waar het heen gaat, of in de Standaardmachtigingen voor de root van de Library. Een map die maar één van de twee toestaat, kun je niet kiezen. Een blok met velden die door alle talen worden gedeeld, vereist ook de gebruikersgroepinstelling **Allow editing shared content** (zie **Concepten**).
 

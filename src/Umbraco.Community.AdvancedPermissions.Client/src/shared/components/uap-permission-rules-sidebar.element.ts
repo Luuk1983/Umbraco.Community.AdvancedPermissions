@@ -334,8 +334,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     return html`
       <umb-body-layout headline=${input.headline}>
         <div class="node">
-          <umb-icon name=${input.icon}></umb-icon>
-          <strong>${input.nodeName}</strong>
+          <span class="name"><umb-icon name=${input.icon}></umb-icon><strong>${input.nodeName}</strong></span>
           ${input.nodePath.length > 0 ? html`<span class="path">${input.nodePath.join(' › ')}</span>` : nothing}
         </div>
         ${input.text ? html`<p class="text">${input.text}</p>` : nothing}
@@ -414,9 +413,11 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .node {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: var(--uui-size-space-3);
+      align-items: baseline;
+      gap: var(--uui-size-space-1) var(--uui-size-space-3);
     }
+    .name { display: flex; gap: var(--uui-size-space-3); }
+    .name umb-icon { flex-shrink: 0; margin-top: 3px; }
     .node strong { overflow-wrap: anywhere; font-size: var(--uui-type-h5-size, 16px); }
     .path, .text, .legend { color: var(--uui-color-text-alt); }
     .path { overflow-wrap: anywhere; }

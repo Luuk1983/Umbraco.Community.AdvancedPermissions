@@ -142,6 +142,34 @@ public sealed class RuleTreeTests
         Assert.All(_keyCalls, call => Assert.InRange(call.Length, 1, RuleTree.BatchSize));
     }
 
+    /// <summary>The nodes above are loaded in batches as well: a flat site can have one parent per rule.</summary>
+    [Fact]
+    public void Build_ManyAncestors_LoadsInBatches()
+    {
+        var keys = Enumerable.Range(1, 1500).Select(i => Add(i, $"-1,{i + 10000},{i}").Key).ToArray();
+
+        Build(keys);
+
+        Assert.Equal(2, _idCalls.Count);
+        Assert.All(_idCalls, call => Assert.InRange(call.Length, 1, RuleTree.BatchSize));
+    }
+
+    /// <summary>An abandoned request does not go on loading.</summary>
+    [Fact]
+    public void Build_Cancelled_StopsBeforeLoading()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => RuleTree.Build(
+            [Guid.NewGuid()],
+            _ => throw new InvalidOperationException("Nothing should be loaded."),
+            _ => throw new InvalidOperationException("Nothing should be loaded."),
+            _ => true,
+            siblings => siblings,
+            source.Token));
+    }
+
     /// <summary>Builds the tree for the given keys from the added entities, ordering siblings by sort order.</summary>
     /// <param name="keys">The keys of the nodes with rules.</param>
     /// <returns>The nodes.</returns>

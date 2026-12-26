@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRuleRows, retainNodes } from './rule-rows.js';
+import { buildRuleRows, keepHeld, retainNodes } from './rule-rows.js';
 
 /**
  * Builds nodes from paths, depth-first as given. A name ending in `*` has a rule.
@@ -78,5 +78,28 @@ describe('retainNodes', () => {
 
   it('ignores a node nobody knows', () => {
     expect(retainNodes([], known, new Set(['gone']))).toEqual([]);
+  });
+});
+
+describe('keepHeld', () => {
+  const read = (key: string, value: string) => ({ key, name: key, entries: [value], stamp: `stamp of ${value}` });
+
+  it('keeps what the editor holds for a node with unsaved work, stamp included', () => {
+    // Taking the fresh stamp would let the next save pass the server's check and overwrite a change by
+    // somebody else that the user was never asked about.
+    const fresh = [read('Blog', 'theirs'), read('About', 'theirs')];
+    const held = new Map([['Blog', read('Blog', 'loaded')], ['About', read('About', 'loaded')]]);
+
+    const nodes = keepHeld(fresh, (key) => (key === 'Blog' ? held.get(key) ?? null : null));
+
+    expect(nodes.map((n) => [n.key, n.entries, n.stamp])).toEqual([
+      ['Blog', ['loaded'], 'stamp of loaded'],
+      ['About', ['theirs'], 'stamp of theirs'],
+    ]);
+  });
+
+  it('takes everything else about the node from the fresh read', () => {
+    const [node] = keepHeld([{ ...read('Blog', 'theirs'), name: 'Renamed' }], () => read('Blog', 'loaded'));
+    expect(node!.name).toBe('Renamed');
   });
 });

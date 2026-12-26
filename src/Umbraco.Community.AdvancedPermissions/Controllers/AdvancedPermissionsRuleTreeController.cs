@@ -57,7 +57,8 @@ public sealed class AdvancedPermissionsRuleTreeController(
             keys => entityService.GetAll(UmbracoObjectTypes.Document, keys),
             ids => entityService.GetAll(UmbracoObjectTypes.Document, ids),
             authorizer.CanSeeNode,
-            siblings => siblings.OrderBy(node => node.SortOrder));
+            siblings => siblings.OrderBy(node => node.SortOrder),
+            cancellationToken);
 
         return Ok(nodes.Select(node => Map(node, [.. entriesByNode[node.Entity.Key]])).ToList());
     }

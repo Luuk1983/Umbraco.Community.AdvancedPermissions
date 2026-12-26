@@ -83,3 +83,34 @@ export function retainNodes<T extends RuleRowNode>(
   }
   return missing.size === 0 ? fresh : [...fresh, ...known.filter((n) => missing.has(n.key))];
 }
+
+/** What an editor holds of what is stored for a node: the entries, and the stamp they were read under. */
+export interface HeldNode<E> {
+  /** The entries. */
+  entries: E;
+  /** Their concurrency stamp. */
+  stamp: string;
+}
+
+/**
+ * Puts freshly read nodes in place without losing what the editor holds for some of them.
+ *
+ * The entries and the stamp a change was made against have to stay together until the fresh ones have been
+ * compared with them. A node that enters a view with a fresh stamp while an unsaved change on it was made
+ * against an older one would pass the server's check on the next save, and overwrite somebody else's change
+ * that nobody was asked about.
+ * @template E The type of the entries.
+ * @template T The node type.
+ * @param fresh The nodes as just read.
+ * @param held What the editor holds for a node it has to compare first, or null to take the fresh values.
+ * @returns The nodes.
+ */
+export function keepHeld<E, T extends HeldNode<E> & { key: string }>(
+  fresh: ReadonlyArray<T>,
+  held: (key: string) => HeldNode<E> | null,
+): T[] {
+  return fresh.map((node) => {
+    const mine = held(node.key);
+    return mine ? { ...node, entries: mine.entries, stamp: mine.stamp } : node;
+  });
+}

@@ -29,7 +29,7 @@ import { type PendingVerbEntries } from '../utils/compose-entries.js';
 import type { CellInfo } from '../utils/cell-info.js';
 import { getCellInfo } from '../utils/cell-info.js';
 import { updateNode, findNode, findPath } from '../utils/tree-ops.js';
-import { buildRuleRows, retainNodes } from '../utils/rule-rows.js';
+import { buildRuleRows, keepHeld, retainNodes } from '../utils/rule-rows.js';
 import type { ScopeLayout } from '../utils/scope-dialog-state.js';
 import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
 import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
@@ -107,6 +107,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    */
   @state() private _wantsOnlyWithRules = false;
 
+  /** True while the other view is on its way. Saving waits for it. */
+  @state() private _switching = false;
+
   /**
    * The items with rules and the items above them, parents first. Filled while `_onlyWithRules` is on.
    *
@@ -161,6 +164,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
   /** The key of the item that is open in the sidebar, or about to be. Null when none is. */
   #openNodeKey: string | null = null;
 
+  /** The alias of the user group whose entries the loaded nodes hold, or null when they hold none. */
+  #valuesOf: string | null = null;
+
   /** Live-event subscription; also the entry point for the manual refresh control. */
   #liveEvents: UapSecurityEventsController;
 
@@ -170,9 +176,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * handlers through the same `#confirmDiscard`, because they are not router navigations.
    */
   #unsavedGuard = new UapUnsavedChangesGuard({
-    hasChanges: () => this._pendingChanges.size > 0,
+    hasChanges: () => this.#hasUnsavedWork,
     confirm: () => this.#confirmDiscard(),
-    onDiscard: () => this.#discardChanges(),
+    onDiscard: () => {
+      this._sidebar?.discard();
+      this.#discardChanges();
+    },
   });
 
   constructor() {
@@ -273,6 +282,11 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     void this.#refreshFromServer().catch(() => undefined);
   }
 
+  /** Whether leaving would lose something: an unsaved change, or a choice in the sidebar that was not applied. */
+  get #hasUnsavedWork(): boolean {
+    return this._pendingChanges.size > 0 || this._sidebar?.hasUnappliedChoices === true;
+  }
+
   /**
    * The one place the unsaved-changes question is asked, so every path (leaving the page,
    * switching user group, clearing the selection) words it identically.
@@ -280,7 +294,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * discard what is. `false` when they chose to keep editing.
    */
   async #confirmDiscard(): Promise<boolean> {
-    if (this._pendingChanges.size === 0) return true;
+    if (!this.#hasUnsavedWork) return true;
     return confirmDiscardUnsavedChanges(this, this.#localize);
   }
 
@@ -384,6 +398,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       this._treeNodes = [virtualRoot, ...nodes.map((n) => ({ ...n, expanded: false, loading: false }))];
       this._ruleNodes = ruleNodes;
       this._onlyWithRules = this._wantsOnlyWithRules;
+      this.#valuesOf = this._selectedRole.alias;
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
@@ -397,16 +412,33 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * @param node The node whose toggle was clicked.
    */
   async #toggleExpand(node: ElementTreeNodeState): Promise<void> {
-    if (node.expanded) { this.#updateNode(node.key, { expanded: false }); return; }
-    if (node.children) { this.#updateNode(node.key, { expanded: true }); return; }
+    if (node.expanded) {
+      this.#updateNode(node.key, { expanded: false });
+      return;
+    }
+    if (node.children) {
+      this.#updateNode(node.key, { expanded: true });
+      return;
+    }
+    const roleAlias = this._selectedRole!.alias;
     this.#updateNode(node.key, { loading: true });
     try {
-      const children = await getElementTreeChildren(node.key, this._selectedRole!.alias);
+      const children = await getElementTreeChildren(node.key, roleAlias);
+      if (this._selectedRole?.alias !== roleAlias) {
+        // The answer is about a user group that is no longer selected.
+        this.#updateNode(node.key, { loading: false });
+        return;
+      }
+
+      // An item the user worked on in the other view turns up here with what is stored now. See `keepHeld`.
+      const isHeld = children.some((c) => this.#holdsWork(c.key));
       this.#updateNode(node.key, {
         expanded: true,
         loading: false,
-        children: children.map((c) => ({ ...c, expanded: false, loading: false })),
+        children: keepHeld(children, (key) => (this.#holdsWork(key) ? this.#findNode(key) : null))
+          .map((c) => ({ ...c, expanded: false, loading: false })),
       });
+      if (isHeld) void this.#liveEvents.refresh();
     } catch (err) {
       this.#updateNode(node.key, { loading: false });
       this._error = describeError(err);
@@ -443,16 +475,18 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * @param onlyWithRules Whether to show only the items with rules.
    */
   async #switchView(onlyWithRules: boolean): Promise<void> {
-    if (this._saving) return;
-    this._wantsOnlyWithRules = onlyWithRules;
-    this.#rememberSelection();
-    try {
-      await this.#refreshFromServer();
-    } catch {
-      // What went wrong is on screen through `_error`, and so is the view it was.
-      this._wantsOnlyWithRules = this._onlyWithRules;
-      this.#rememberSelection();
+    if (this._saving || this._switching) {
+      // Puts the toggle back where it was.
+      this.requestUpdate();
+      return;
     }
+    this._switching = true;
+    this._wantsOnlyWithRules = onlyWithRules;
+    await this.#liveEvents.refresh();
+    // Still the old view if the read failed. What went wrong is on screen through `_error`.
+    this._wantsOnlyWithRules = this._onlyWithRules;
+    this._switching = false;
+    this.#rememberSelection();
   }
 
   // ── Re-reading the server ───────────────────────────────────────────────
@@ -472,10 +506,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const listed = new Set(this._ruleNodes.map((n) => n.key));
     const known = [...this._ruleNodes, ...fromTree.filter((n) => !listed.has(n.key))];
 
-    return retainNodes<ElementRuleTreeNode>(fresh, known, needed).map((node) => {
-      const held = this.#findNode(node.key);
-      return held ? { ...node, entries: held.entries, stamp: held.stamp } : node;
-    });
+    return keepHeld(retainNodes(fresh, known, needed), (key) => this.#findNode(key));
   }
 
   /**
@@ -599,6 +630,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       this._treeNodes = this.#withFreshAdopted(this._treeNodes, fresh.nodes);
       this._ruleNodes = fresh.ruleNodes ?? [];
       this._onlyWithRules = fresh.ruleNodes !== null;
+      this.#valuesOf = roleAlias;
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
@@ -677,6 +709,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       // Pending entries this pass proves are not edits at all; removed once the loop is done.
       const stalePending = new Map<string, string[]>();
 
+      // A failure before this one, if any, has been made up for.
+      this._error = null;
+      this.#valuesOf = roleAlias;
       if (fresh.ruleNodes) this._ruleNodes = this.#adoptRuleNodes(fresh.ruleNodes);
       this._onlyWithRules = fresh.ruleNodes !== null;
 
@@ -749,6 +784,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      if (this.#valuesOf !== roleAlias) {
+        // This pass took over from the load that was replacing the previous group's values, so those are
+        // still in the tree. Better no grid than one group's permissions under another's name.
+        this._treeNodes = [];
+        this._ruleNodes = [];
+      }
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {
@@ -1026,21 +1067,20 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     if (!key) return;
 
     this.#openNodeKey = key;
-    try {
-      await this.#refreshFromServer();
-    } catch {
-      // On screen through `_error`.
-      this.#openNodeKey = null;
-      return;
-    }
+    await this.#liveEvents.refresh();
+    // The grid stayed usable meanwhile, and another item was opened. That one goes first.
+    if (this.#openNodeKey !== key) return;
 
     const node = this.#findNode(key);
-    if (node) {
+    if (node && !this._saving) {
       this.#openRules(node, null);
       return;
     }
     this.#openNodeKey = null;
-    this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
+    // Not after a failed read, which says nothing about the item and is on screen already.
+    if (!node && this._refreshPhase !== 'failed') {
+      this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
+    }
   }
 
   /**
@@ -1560,7 +1600,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
           @uap-selection-clear=${() => void this.#onClearSelection()}>
           ${this._pendingChanges.size > 0
             ? html`<div slot="actions">
-                <uui-button label=${this.#localize.term('uap_saveChanges')} look="primary" color="positive" ?loading=${this._saving} @click=${() => void this.#saveChanges()}>
+                <uui-button label=${this.#localize.term('uap_saveChanges')} look="primary" color="positive" ?loading=${this._saving} ?disabled=${this._switching} @click=${() => void this.#saveChanges()}>
                   ${this.#localize.term('uap_saveChanges')}
                 </uui-button>
                 <uui-button label=${this.#localize.term('uap_discard')} look="outline" ?disabled=${this._saving} @click=${() => this.#discardChanges()}>

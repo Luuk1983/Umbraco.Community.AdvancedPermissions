@@ -66,11 +66,13 @@ public sealed class AdvancedPermissionsRuleTreeControllerTests
         var home = Add(1, "-1,1", "Home");
         var blog = Add(2, "-1,1,2", "Blog");
         var entry = Entry(blog.Key, "Umb.Document.Update");
-        StoreEntries(entry);
+        var other = Entry(blog.Key, "Umb.Document.Read");
+        // The store promises no order, and the two reads need not get the same one.
+        StoreEntries(entry, other);
         _entityService.GetRootEntities(UmbracoObjectTypes.Document).Returns([home, blog]);
         _service
             .GetEntriesByNodesAndRoleAsync(Arg.Any<IEnumerable<Guid>>(), Role, Arg.Any<CancellationToken>())
-            .Returns([entry]);
+            .Returns([other, entry]);
 
         var nodes = await GetNodes();
         var treeResult = await new AdvancedPermissionsTreeController(_service, _entityService, _authorizer)

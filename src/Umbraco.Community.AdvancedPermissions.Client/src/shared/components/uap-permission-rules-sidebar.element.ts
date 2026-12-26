@@ -132,13 +132,42 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     this._draft = observeDraft(this._draft, stored);
   }
 
-  /** Puts the focus on the current choice of the permission the sidebar was opened for. */
-  #focusStart(): void {
-    const verb = this._input?.focusVerb;
+  /** Whether something was chosen that has not been applied. */
+  get hasUnappliedChoices(): boolean {
+    return isDraftTouched(this._draft);
+  }
+
+  /** Closes the sidebar without asking, for a host that is leaving the page and has asked already. */
+  discard(): void {
+    this._dialog.close();
+  }
+
+  /**
+   * Puts the focus on the current choice of a permission.
+   * @param verb The permission, or null for the first one.
+   * @returns The permission's row, if there is one.
+   */
+  #focusVerb(verb: string | null): Element | null {
     const row = (verb ? this.renderRoot.querySelector(`tr[data-verb="${CSS.escape(verb)}"]`) : null)
       ?? this.renderRoot.querySelector('tr[data-verb]');
-    row?.scrollIntoView({ block: 'center' });
     row?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+    return row;
+  }
+
+  /** Starts at the permission the sidebar was opened for. */
+  #focusStart(): void {
+    this.#focusVerb(this._input?.focusVerb ?? null)?.scrollIntoView({ block: 'center' });
+  }
+
+  /**
+   * Takes over a new draft after a button that disappears with it, and gives the focus a place to go: a
+   * keyboard user would otherwise be thrown back to the start.
+   * @param draft The draft.
+   * @param verb The permission to go to, or null for the first one.
+   */
+  #settle(draft: RuleDraft, verb: string | null): void {
+    this._draft = draft;
+    void this.updateComplete.then(() => this.#focusVerb(verb));
   }
 
   /** Closes the sidebar, after asking if that would throw choices away. */
@@ -285,12 +314,12 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               look="primary"
               compact
               label=${term('uap_scopeConflictUseStored')}
-              @click=${() => { this._draft = useStoredValue(this._draft, verb); }}></uui-button>
+              @click=${() => this.#settle(useStoredValue(this._draft, verb), verb)}></uui-button>
             <uui-button
               look="outline"
               compact
               label=${term('uap_scopeConflictKeepMine')}
-              @click=${() => { this._draft = keepOwnChoice(this._draft, verb); }}></uui-button>
+              @click=${() => this.#settle(keepOwnChoice(this._draft, verb), verb)}></uui-button>
           </div>
         </div>
       </div>
@@ -365,7 +394,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               color="danger"
               look="default"
               label=${input.removeLabel}
-              @click=${() => { this._draft = clearDraft(this._draft); }}></uui-button>`}
+              @click=${() => this.#settle(clearDraft(this._draft), null)}></uui-button>`}
         <div slot="actions">
           <uui-button label=${this.#localize.term('uap_cancel')} @click=${() => void this.#requestClose()}></uui-button>
           <uui-button

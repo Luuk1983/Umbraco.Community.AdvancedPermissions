@@ -37,13 +37,15 @@ internal static class RuleTree
     /// <param name="loadByIds">Loads nodes by id. Never called with an empty list.</param>
     /// <param name="canSee">Whether the current user may see the node with the given materialised path.</param>
     /// <param name="orderSiblings">Puts the children of one node in display order.</param>
+    /// <param name="cancellationToken">Checked before every batch, so an abandoned request stops loading.</param>
     /// <returns>The nodes depth-first: a node comes before the nodes below it, and those before its next sibling.</returns>
     public static IReadOnlyList<RuleTreeEntity> Build(
         IEnumerable<Guid> nodeKeys,
         Func<Guid[], IEnumerable<IEntitySlim>> loadByKeys,
         Func<int[], IEnumerable<IEntitySlim>> loadByIds,
         Func<string, bool> canSee,
-        Func<IEnumerable<IEntitySlim>, IEnumerable<IEntitySlim>> orderSiblings)
+        Func<IEnumerable<IEntitySlim>, IEnumerable<IEntitySlim>> orderSiblings,
+        CancellationToken cancellationToken = default)
     {
         // Chunk yields nothing for an empty list, which matters: the entity service reads "no keys" as
         // "every node there is".
@@ -51,7 +53,7 @@ internal static class RuleTree
             .Where(key => key != AdvancedPermissionsConstants.VirtualRootNodeKey)
             .Distinct()
             .Chunk(BatchSize)
-            .SelectMany(loadByKeys)
+            .SelectMany(keys => Load(loadByKeys, keys))
             .Where(node => !node.Trashed && canSee(node.Path))
             .DistinctBy(node => node.Id)
             .ToDictionary(node => node.Id);
@@ -63,7 +65,7 @@ internal static class RuleTree
             .Distinct()
             .Where(id => !byId.ContainsKey(id))
             .Chunk(BatchSize)
-            .SelectMany(loadByIds)
+            .SelectMany(ids => Load(loadByIds, ids))
             .Where(node => canSee(node.Path))
             .ToList();
         foreach (var ancestor in ancestors)
@@ -77,6 +79,12 @@ internal static class RuleTree
         var result = new List<RuleTreeEntity>(byId.Count);
         AddLevel(0, null);
         return result;
+
+        IEnumerable<IEntitySlim> Load<TKey>(Func<TKey[], IEnumerable<IEntitySlim>> load, TKey[] batch)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return load(batch);
+        }
 
         void AddLevel(int parentId, Guid? parentKey)
         {

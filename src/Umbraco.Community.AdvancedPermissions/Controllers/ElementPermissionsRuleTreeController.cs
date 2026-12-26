@@ -67,7 +67,8 @@ public sealed class ElementPermissionsRuleTreeController(
             authorizer.CanSeeLibraryNode,
             siblings => siblings
                 .OrderByDescending(IsFolder)
-                .ThenBy(node => node.Name, StringComparer.OrdinalIgnoreCase));
+                .ThenBy(node => node.Name, StringComparer.OrdinalIgnoreCase),
+            cancellationToken);
 
         return Ok(nodes.Select(node => Map(node, [.. entriesByNode[node.Entity.Key]])).ToList());
     }

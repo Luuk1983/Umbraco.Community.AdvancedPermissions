@@ -109,7 +109,16 @@ export const permissionTableStyles = css`
 
   /* Nodes without a rule on the way to one that has one. */
   .row-path td { background-color: var(--uap-row-surface); color: var(--uui-color-text-alt); }
-  .row-path .node-inner { position: sticky; left: 0; width: fit-content; max-width: 100cqi; box-sizing: border-box; }
+  /* As wide as what is visible of the block, less its padding and border. */
+  .row-path .node-inner {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: calc(100cqi - 30px);
+  }
+  /* With several names in a row, the long ones give way first. */
+  .row-path .node-button:not(:only-of-type) .node-name { max-width: 26ch; }
 
   .perm-td {
     padding: 3px;

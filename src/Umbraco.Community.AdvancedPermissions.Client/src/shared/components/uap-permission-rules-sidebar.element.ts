@@ -211,21 +211,22 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
    */
   #renderSide(verb: string, name: string, cell: DraftCell, side: Side): TemplateResult {
     const { layout, choice } = cell;
+    const heading = side === 'node' ? this._input!.nodeLabel : this._input!.belowLabel;
     const applies = layout.isVirtualRoot || (side === 'node' ? layout.nodeApplicable : layout.descApplicable);
     if (!applies) {
-      return html`<td><span class="na" title=${this._input?.notApplicableTitle?.(name) ?? ''}>${this.#localize.term('uap_naChip')}</span></td>`;
+      return html`<td><span class="na" data-heading=${heading} title=${this._input?.notApplicableTitle?.(name) ?? ''}>${this.#localize.term('uap_naChip')}</span></td>`;
     }
 
     // Where there is one choice it is kept as the node's, whichever column it is shown in.
     const own = side === 'node' || isSingleChoice(layout);
     const chosen = own ? choice.nodeState : choice.descState;
     const override = own ? choice.nodeOverride : choice.descOverride;
-    const label = `${name}, ${side === 'node' ? this._input!.nodeLabel : this._input!.belowLabel}`;
+    const label = `${name}, ${heading}`;
     const overrideLabel = this.#localize.term('uap_priorityOverride');
 
     return html`
       <td>
-        <div class="side">
+        <div class="side" data-heading=${heading}>
           <div class="choices" role="group" aria-label=${label}>
             ${CHOICES.map(({ state, label: key }) => html`
               <button
@@ -397,7 +398,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     dialog {
       box-sizing: border-box;
-      width: min(760px, 100vw);
+      width: min(880px, 100vw);
       max-width: none;
       height: 100dvh;
       max-height: none;
@@ -413,7 +414,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .node {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       gap: var(--uui-size-space-1) var(--uui-size-space-3);
     }
     .name { display: flex; gap: var(--uui-size-space-3); }
@@ -429,10 +430,11 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       margin: var(--uui-size-space-3) 0 var(--uui-size-space-5);
     }
 
-    uui-box { --uui-box-default-padding: 0; overflow-x: auto; }
+    uui-box { --uui-box-default-padding: 0; container-type: inline-size; }
     table { width: 100%; border-collapse: collapse; }
+    th:first-child { padding-left: var(--uui-size-space-5); }
     th, td {
-      padding: 6px var(--uui-size-space-4);
+      padding: 6px var(--uui-size-space-3);
       text-align: left;
       vertical-align: middle;
       border-bottom: 1px solid var(--uui-color-border);
@@ -453,7 +455,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     }
     button { font: inherit; cursor: pointer; }
     .choice {
-      padding: 3px 10px;
+      padding: 3px 8px;
       border: none;
       border-left: 1px solid var(--uui-color-border-standalone);
       background: var(--uui-color-surface);
@@ -488,6 +490,22 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .override[aria-pressed='true'] { background: oklch(85% 0.15 90); color: #3b2c00; }
 
     .na { color: var(--uui-color-text-alt); font-size: var(--uui-type-small-size, 12px); }
+
+    /* Too narrow for two columns in the wordiest languages: the choices go below the permission, each with its own heading. */
+    @container (max-width: 800px) {
+      thead { display: none; }
+      tbody, tr, tbody th, td { display: block; }
+      tbody th, td { border-bottom: none; padding: 4px var(--uui-size-space-5); }
+      tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
+      tr.has-news { border-bottom: none; }
+      tbody th { font-weight: bold; }
+      .side::before, .na::before {
+        content: attr(data-heading);
+        flex: 0 0 9em;
+        color: var(--uui-color-text-alt);
+      }
+      .na { display: flex; }
+    }
 
     /* The same tinted look as the scope dialog's warning and the grid's banner. */
     .conflict {

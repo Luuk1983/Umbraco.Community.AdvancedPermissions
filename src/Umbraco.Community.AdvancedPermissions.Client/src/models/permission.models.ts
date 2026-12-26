@@ -39,6 +39,15 @@ export interface TreeNode {
   stamp: string;
 }
 
+/**
+ * A node in the tree narrowed down to the nodes a role has permission entries on. They come as a flat
+ * list, parents before children; the nodes that only lead to another one have no entries.
+ */
+export interface RuleTreeNode extends TreeNode {
+  /** The key of the node above it in the same list, or null at the top. */
+  parentKey: string | null;
+}
+
 /** A tree node augmented with client-side expand/load state. */
 export interface TreeNodeState extends TreeNode {
   children?: TreeNodeState[];

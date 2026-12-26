@@ -1,4 +1,5 @@
 import type { PermissionScope, PermissionState } from '../models/permission.models.js';
+import { composeEntries, type PendingVerbEntries } from './compose-entries.js';
 import { decomposeEntries } from './decompose-entries.js';
 
 /** Tri-state choice on one side of the scope dialog. */
@@ -59,4 +60,45 @@ export function scopeStateFromEntries(
     nodeOverride: d.nodeIsPriorityOverride,
     descOverride: d.descIsPriorityOverride,
   };
+}
+
+/**
+ * The scope a single choice is stored with: the default row covers everything, an item without
+ * anything below it only itself, and a choice that does not apply to the node only what is below it.
+ * @param layout Which sides the cell has.
+ * @returns The scope.
+ */
+function singleScope({ isVirtualRoot, descApplicable }: ScopeLayout): PermissionScope {
+  if (isVirtualRoot) return 'ThisNodeAndDescendants';
+  return descApplicable ? 'DescendantsOnly' : 'ThisNodeOnly';
+}
+
+/**
+ * Whether a cell has one choice rather than one for the node and one for what is below it.
+ * @param layout Which sides the cell has.
+ * @returns `true` for a single choice.
+ */
+export function isSingleChoice({ isVirtualRoot, nodeApplicable, descApplicable }: ScopeLayout): boolean {
+  return isVirtualRoot || !nodeApplicable || !descApplicable;
+}
+
+/**
+ * Works out what to store for what a person chose; the inverse of {@link scopeStateFromEntries}.
+ *
+ * A priority override only means something on a side with a rule, so it is dropped on any other.
+ * @param state The dialog state.
+ * @param layout Which sides the cell has.
+ * @returns The entries; empty for "inherit".
+ */
+export function entriesFromScopeState(state: ScopeState, layout: ScopeLayout): PendingVerbEntries {
+  const { nodeState, descState, sameAsNode } = state;
+  const nodeOverride = nodeState !== 'inherit' && state.nodeOverride;
+
+  if (isSingleChoice(layout)) {
+    if (nodeState === 'inherit') return [];
+    return [{ state: nodeState === 'allow' ? 'Allow' : 'Deny', scope: singleScope(layout), isPriorityOverride: nodeOverride }];
+  }
+
+  const descOverride = !sameAsNode && descState !== 'inherit' && state.descOverride;
+  return composeEntries(nodeState, descState, sameAsNode, nodeOverride, descOverride);
 }

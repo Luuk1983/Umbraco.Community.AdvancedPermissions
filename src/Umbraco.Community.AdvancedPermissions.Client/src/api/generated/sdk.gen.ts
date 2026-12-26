@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteElementPermissionData, DeleteElementPermissionErrors, DeleteElementPermissionResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetDocTypeAuditData, GetDocTypeAuditErrors, GetDocTypeAuditResponses, GetDocTypePathEntriesData, GetDocTypePathEntriesErrors, GetDocTypePathEntriesResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetElementChildrenData, GetElementChildrenErrors, GetElementChildrenResponses, GetElementEffectiveForRoleData, GetElementEffectiveForRoleErrors, GetElementEffectiveForRoleResponses, GetElementEffectiveForUserData, GetElementEffectiveForUserErrors, GetElementEffectiveForUserResponses, GetElementPermissionsByNodeData, GetElementPermissionsByNodeErrors, GetElementPermissionsByNodeResponses, GetElementPermissionsData, GetElementPermissionsErrors, GetElementPermissionsForPathData, GetElementPermissionsForPathErrors, GetElementPermissionsForPathResponses, GetElementPermissionsResponses, GetElementRootData, GetElementRootErrors, GetElementRootResponses, GetElementStartNodesForRoleData, GetElementStartNodesForRoleErrors, GetElementStartNodesForRoleResponses, GetElementStartNodesForUserData, GetElementStartNodesForUserErrors, GetElementStartNodesForUserResponses, GetElementTypeAuditData, GetElementTypeAuditErrors, GetElementTypeAuditResponses, GetElementVerbsData, GetElementVerbsErrors, GetElementVerbsResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetLibraryElementTypesData, GetLibraryElementTypesErrors, GetLibraryElementTypesResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PutDocTypePermissionsBatchData, PutDocTypePermissionsBatchErrors, PutDocTypePermissionsBatchResponses, PutDocTypePermissionsData, PutDocTypePermissionsErrors, PutDocTypePermissionsResponses, PutElementPermissionsBatchData, PutElementPermissionsBatchErrors, PutElementPermissionsBatchResponses, PutElementPermissionsData, PutElementPermissionsErrors, PutElementPermissionsResponses, PutPermissionsBatchData, PutPermissionsBatchErrors, PutPermissionsBatchResponses, PutPermissionsData, PutPermissionsErrors, PutPermissionsResponses } from './types.gen';
+import type { DeleteElementPermissionData, DeleteElementPermissionErrors, DeleteElementPermissionResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetDocTypeAuditData, GetDocTypeAuditErrors, GetDocTypeAuditResponses, GetDocTypePathEntriesData, GetDocTypePathEntriesErrors, GetDocTypePathEntriesResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetElementChildrenData, GetElementChildrenErrors, GetElementChildrenResponses, GetElementEffectiveForRoleData, GetElementEffectiveForRoleErrors, GetElementEffectiveForRoleResponses, GetElementEffectiveForUserData, GetElementEffectiveForUserErrors, GetElementEffectiveForUserResponses, GetElementPermissionsByNodeData, GetElementPermissionsByNodeErrors, GetElementPermissionsByNodeResponses, GetElementPermissionsData, GetElementPermissionsErrors, GetElementPermissionsForPathData, GetElementPermissionsForPathErrors, GetElementPermissionsForPathResponses, GetElementPermissionsResponses, GetElementRootData, GetElementRootErrors, GetElementRootResponses, GetElementStartNodesForRoleData, GetElementStartNodesForRoleErrors, GetElementStartNodesForRoleResponses, GetElementStartNodesForUserData, GetElementStartNodesForUserErrors, GetElementStartNodesForUserResponses, GetElementTypeAuditData, GetElementTypeAuditErrors, GetElementTypeAuditResponses, GetElementVerbsData, GetElementVerbsErrors, GetElementVerbsResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetLibraryElementTypesData, GetLibraryElementTypesErrors, GetLibraryElementTypesResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PostGetElementNodesWithRulesData, PostGetElementNodesWithRulesErrors, PostGetElementNodesWithRulesResponses, PostGetNodesWithRulesData, PostGetNodesWithRulesErrors, PostGetNodesWithRulesResponses, PutDocTypePermissionsBatchData, PutDocTypePermissionsBatchErrors, PutDocTypePermissionsBatchResponses, PutDocTypePermissionsData, PutDocTypePermissionsErrors, PutDocTypePermissionsResponses, PutElementPermissionsBatchData, PutElementPermissionsBatchErrors, PutElementPermissionsBatchResponses, PutElementPermissionsData, PutElementPermissionsErrors, PutElementPermissionsResponses, PutPermissionsBatchData, PutPermissionsBatchErrors, PutPermissionsBatchResponses, PutPermissionsData, PutPermissionsErrors, PutPermissionsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -233,6 +233,19 @@ export const getElementRoot = <ThrowOnError extends boolean = false>(options?: O
 });
 
 /**
+ * Gets the library nodes a role has permission entries on, with the folders above them.
+ */
+export const postGetElementNodesWithRules = <ThrowOnError extends boolean = false>(options: Options<PostGetElementNodesWithRulesData, ThrowOnError>): RequestResult<PostGetElementNodesWithRulesResponses, PostGetElementNodesWithRulesErrors, ThrowOnError> => (options.client ?? client).post<PostGetElementNodesWithRulesResponses, PostGetElementNodesWithRulesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/element/tree/with-rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Gets all canonical element permission verbs.
  */
 export const getElementVerbs = <ThrowOnError extends boolean = false>(options?: Options<GetElementVerbsData, ThrowOnError>): RequestResult<GetElementVerbsResponses, GetElementVerbsErrors, ThrowOnError> => (options?.client ?? client).get<GetElementVerbsResponses, GetElementVerbsErrors, ThrowOnError>({
@@ -346,6 +359,19 @@ export const getRoot = <ThrowOnError extends boolean = false>(options?: Options<
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/umbraco/management/api/v1/advanced-permissions/tree/root',
     ...options
+});
+
+/**
+ * Gets the content nodes a role has permission entries on, with the nodes above them.
+ */
+export const postGetNodesWithRules = <ThrowOnError extends boolean = false>(options: Options<PostGetNodesWithRulesData, ThrowOnError>): RequestResult<PostGetNodesWithRulesResponses, PostGetNodesWithRulesErrors, ThrowOnError> => (options.client ?? client).post<PostGetNodesWithRulesResponses, PostGetNodesWithRulesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/tree/with-rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

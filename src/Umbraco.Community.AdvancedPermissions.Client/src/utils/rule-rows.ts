@@ -56,3 +56,30 @@ export function buildRuleRows<T extends RuleRowNode>(
   for (const node of children.get(null) ?? []) add(node, 0, []);
   return rows;
 }
+
+/**
+ * Adds the nodes an editor can't do without to a freshly read list: a node holding an unsaved change has to
+ * stay findable, or a save would skip the change without saying so. A fresh list can lack one when the
+ * change was made while the read was under way, or when the node was deleted meanwhile.
+ * @template T The node type.
+ * @param fresh The nodes as just read.
+ * @param known The nodes the editor knew already, parents before children.
+ * @param keep The keys of the nodes that have to stay.
+ * @returns The fresh nodes, followed by the missing ones with the nodes above them. The same list when
+ * nothing is missing.
+ */
+export function retainNodes<T extends RuleRowNode>(
+  fresh: ReadonlyArray<T>,
+  known: ReadonlyArray<T>,
+  keep: ReadonlySet<string>,
+): ReadonlyArray<T> {
+  const present = new Set(fresh.map((n) => n.key));
+  const byKey = new Map(known.map((n) => [n.key, n]));
+  const missing = new Set<string>();
+  for (const key of keep) {
+    for (let node = byKey.get(key); node && !present.has(node.key); node = byKey.get(node.parentKey ?? '')) {
+      missing.add(node.key);
+    }
+  }
+  return missing.size === 0 ? fresh : [...fresh, ...known.filter((n) => missing.has(n.key))];
+}

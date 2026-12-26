@@ -13,18 +13,21 @@ import { isLeavingLocation } from './navigation.js';
  * edits on screen that are about to be lost.
  * @param host The element opening the modal.
  * @param localize The host's localization controller, used to resolve the prompt text.
+ * @param bodyTerm The localization key of the explanation, for a surface that loses something else than
+ * the unsaved changes on the page.
  * @returns `true` if the user chose to discard, `false` if they chose to keep editing or dismissed
  * the dialog.
  */
 export async function confirmDiscardUnsavedChanges(
   host: UmbControllerHost,
   localize: UmbLocalizationController,
+  bodyTerm = 'uap_discardPromptBody',
 ): Promise<boolean> {
   try {
     await umbOpenModal(host, UMB_CONFIRM_MODAL, {
       data: {
         headline: localize.term('uap_discardPromptTitle'),
-        content: localize.term('uap_discardPromptBody'),
+        content: localize.term(bodyTerm),
         cancelLabel: localize.term('uap_discardPromptStay'),
         confirmLabel: localize.term('uap_discardPromptConfirm'),
         color: 'danger',

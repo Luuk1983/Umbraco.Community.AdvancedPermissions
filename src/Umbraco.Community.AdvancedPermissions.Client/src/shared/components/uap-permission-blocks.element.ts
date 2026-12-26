@@ -10,7 +10,9 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
  * them equally wide and scrolls them sideways together, which with the same header in both tables is
  * what keeps their columns lined up.
  * @slot defaults - The table holding the default row.
- * @slot tree - The table holding the tree.
+ * @slot tree - The table holding the tree, or a text when it is empty.
+ * @slot tree-actions - Optional controls at the end of the tree's title.
+ * @slot tree-footer - Optional controls below the tree, as wide as what is visible.
  */
 @customElement('uap-permission-blocks')
 export class UapPermissionBlocksElement extends UmbLitElement {
@@ -33,8 +35,12 @@ export class UapPermissionBlocksElement extends UmbLitElement {
         </section>
         ${this.treeTitle
           ? html`<section class="block">
-              <h4>${this.treeTitle}</h4>
+              <div class="tree-head">
+                <h4>${this.treeTitle}</h4>
+                <slot name="tree-actions"></slot>
+              </div>
               <slot name="tree"></slot>
+              <div class="tree-foot"><slot name="tree-footer"></slot></div>
             </section>`
           : nothing}
       </div>
@@ -72,6 +78,19 @@ export class UapPermissionBlocksElement extends UmbLitElement {
     }
 
     h4 { margin: 0; }
+
+    .tree-head, .tree-foot {
+      position: sticky;
+      left: 14px;
+      width: calc(100cqi - 30px);
+    }
+
+    .tree-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--uui-size-space-4, 12px);
+    }
 
     p {
       margin: 4px 0 8px;

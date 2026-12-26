@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRuleRows } from './rule-rows.js';
+import { buildRuleRows, retainNodes } from './rule-rows.js';
 
 /**
  * Builds nodes from paths, depth-first as given. A name ending in `*` has a rule.
@@ -55,5 +55,28 @@ describe('buildRuleRows', () => {
   it('treats a page whose parent is not in the list as a top page', () => {
     const orphan = [{ key: 'Post', parentKey: 'gone', rule: true }];
     expect(buildRuleRows(orphan, (n) => n.rule)).toEqual([{ kind: 'node', depth: 0, node: orphan[0] }]);
+  });
+});
+
+describe('retainNodes', () => {
+  const known = nodes('Home/Blog/Post', 'Home/About');
+  const keys = (list: ReadonlyArray<{ key: string }>): string[] => list.map((n) => n.key);
+
+  it('is the fresh list when it has every node that has to stay', () => {
+    const fresh = nodes('Home/Blog/Post');
+    expect(retainNodes(fresh, known, new Set(['Post']))).toBe(fresh);
+  });
+
+  it('keeps a node that has to stay but was not returned, with the way to it', () => {
+    const fresh = nodes('Home');
+    expect(keys(retainNodes(fresh, known, new Set(['Post'])))).toEqual(['Home', 'Blog', 'Post']);
+  });
+
+  it('does not keep anything else', () => {
+    expect(keys(retainNodes([], known, new Set(['About'])))).toEqual(['Home', 'About']);
+  });
+
+  it('ignores a node nobody knows', () => {
+    expect(retainNodes([], known, new Set(['gone']))).toEqual([]);
   });
 });

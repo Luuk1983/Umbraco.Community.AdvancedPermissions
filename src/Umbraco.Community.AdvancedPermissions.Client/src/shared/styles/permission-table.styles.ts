@@ -80,6 +80,37 @@ export const permissionTableStyles = css`
     text-overflow: ellipsis;
   }
 
+  /* The name of a node that opens it. Looks like plain text, but works with the keyboard. */
+  .node-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 4px;
+    margin-left: -4px;
+    border: none;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .node-button umb-icon { flex-shrink: 0; }
+  .node-button:hover .node-name { text-decoration: underline; }
+  .node-button:focus-visible { outline: 2px solid var(--uui-color-focus); outline-offset: -2px; }
+
+  tr.row-open { cursor: pointer; }
+
+  /* A node without a rule has no cells. They show faintly on the row that is pointed at, so that one
+     permission can still be set with a single click. */
+  .ghost uap-perm-block { opacity: 0; }
+  tr:hover .ghost uap-perm-block, tr:focus-within .ghost uap-perm-block { opacity: 0.5; }
+
+  /* Nodes without a rule on the way to one that has one. */
+  .row-path td { background-color: var(--uap-row-surface); color: var(--uui-color-text-alt); }
+  .row-path .node-inner { position: sticky; left: 0; width: fit-content; max-width: 100cqi; box-sizing: border-box; }
+
   .perm-td {
     padding: 3px;
     text-align: center;

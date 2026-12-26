@@ -72,6 +72,8 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(ElementPermissionsTreeController))]
     [InlineData(typeof(ElementPermissionsEffectiveController))]
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
+    [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
+    [InlineData(typeof(ElementPermissionsRuleTreeController))]
     public void ManagementControllers_AreSectionGated(Type controllerType) =>
         Assert.True(
             TypeIsSectionGated(controllerType),
@@ -93,6 +95,8 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(ElementPermissionsTreeController))]
     [InlineData(typeof(ElementPermissionsEffectiveController))]
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
+    [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
+    [InlineData(typeof(ElementPermissionsRuleTreeController))]
     public void ConcreteControllers_DeriveFromBase(Type controllerType) =>
         Assert.True(
             typeof(AdvancedPermissionsControllerBase).IsAssignableFrom(controllerType),

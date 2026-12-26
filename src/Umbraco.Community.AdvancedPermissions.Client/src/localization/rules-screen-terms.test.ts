@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import en from './en.js';
+
+/**
+ * The sidebar with all permissions of a node, and the tree with only the nodes that have rules, must be
+ * translated in every language file. A missing term shows up as its raw key, and an English sentence is
+ * easy to overlook in review.
+ */
+
+/** Every language file, loaded eagerly. The tests next to them are left out, or they would run here too. */
+const locales = import.meta.glob<{ default: { uap: Record<string, unknown> } }>(['./*.ts', '!./*.test.ts'], { eager: true });
+
+/** The language files as path and module pairs. */
+const languages = Object.entries(locales);
+
+/** Whole sentences, so a translation can never equal the English text. */
+const SENTENCES: ReadonlyArray<string> = [
+  'rulesText',
+  'library_rulesText',
+  'rulesNone',
+  'library_rulesNone',
+  'rulesUnavailable',
+  'rulesDiscardBody',
+];
+
+/** Every term the screen added. */
+const TERMS: ReadonlyArray<string> = [
+  ...SENTENCES,
+  'rulesHeadline',
+  'rulesPermission',
+  'rulesThisNode',
+  'library_rulesThisNode',
+  'rulesBelow',
+  'library_rulesBelow',
+  'rulesEverywhere',
+  'library_rulesEverywhere',
+  'rulesNotSet',
+  'rulesRemove',
+  'library_rulesRemove',
+  'rulesEdit',
+  'rulesOnly',
+  'library_rulesOnly',
+  'rulesAdd',
+  'rulesNoneSet',
+];
+
+/** The terms that name something, and so need the placeholder for it. */
+const WITH_PLACEHOLDER: ReadonlyArray<string> = ['rulesHeadline', 'rulesEdit', 'rulesNone', 'library_rulesNone'];
+
+/** The explanations name the columns of the table below them. */
+const NAMES_COLUMNS: ReadonlyArray<readonly [string, string, string]> = [
+  ['rulesText', 'rulesThisNode', 'rulesBelow'],
+  ['library_rulesText', 'library_rulesThisNode', 'library_rulesBelow'],
+];
+
+describe('rules screen terms in every language', () => {
+  it('covers all 28 languages', () => {
+    expect(languages.length).toBe(28);
+  });
+
+  for (const [path, module] of languages) {
+    const terms = module.default.uap as Record<string, string>;
+    const isEnglish = /\/en(-us)?\.ts$/.test(path);
+
+    it(`${path} has them all`, () => {
+      for (const key of TERMS) {
+        expect(terms[key], `${path} is missing ${key}`).toBeTypeOf('string');
+        expect(terms[key]!.trim(), `${path} has an empty ${key}`).not.toBe('');
+      }
+    });
+
+    it(`${path} keeps the placeholders`, () => {
+      for (const key of TERMS) {
+        expect(terms[key]!.includes('%0%'), `${path} ${key}`).toBe(WITH_PLACEHOLDER.includes(key));
+      }
+    });
+
+    it(`${path} calls the columns the same in the explanation`, () => {
+      for (const [text, ...columns] of NAMES_COLUMNS) {
+        for (const column of columns) expect(terms[text]).toContain(terms[column]);
+      }
+    });
+
+    if (!isEnglish) {
+      it(`${path} translates the sentences`, () => {
+        const english = en.uap as Record<string, unknown>;
+        for (const key of SENTENCES) expect(terms[key], `${path} ${key}`).not.toBe(english[key]);
+      });
+    }
+  }
+});

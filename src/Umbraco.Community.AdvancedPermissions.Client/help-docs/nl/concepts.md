@@ -5,7 +5,7 @@ Advanced Permissions bouwt voort op het machtigingsmodel van Umbraco en voegt fi
 <a id="allow-deny"></a>
 ## Toestaan, Weigeren en overerven
 
-Elke machtigingsinvoer is **Toestaan** of **Weigeren**. Er is geen aparte "overerven"-waarde: een machtiging die je **niet instelt** heeft simpelweg geen invoer, en het knooppunt erft wat van toepassing is van de dichtstbijzijnde bovenliggende (of de rij Standaardmachtigingen).
+Elke machtigingsinvoer is **Toestaan** of **Weigeren**. Er is geen aparte "overerven"-waarde: een machtiging die je **niet instelt** heeft simpelweg geen invoer, en het knooppunt erft wat van toepassing is van de dichtstbijzijnde bovenliggende (of de Standaardmachtigingen).
 
 - **Toestaan** verleent de machtiging.
 - **Weigeren** trekt de machtiging actief in — ook een machtiging die van een bovenliggende werd geërfd.
@@ -25,11 +25,11 @@ Elke invoer heeft een **bereik** dat bepaalt hoe ver de regel reikt:
 Hiermee druk je patronen uit als "vergrendel de takwortel, maar laat alles eronder open" in één invoer.
 
 <a id="default-row"></a>
-## De rij Standaardmachtigingen
+## De Standaardmachtigingen
 
-De **rij Standaardmachtigingen** bovenaan de editors is een virtuele wortel die een basislijn instelt voor alle content. Invoeren hier gelden overal, tenzij een specifiekere invoer ze overschrijft.
+De **Standaardmachtigingen** staan in een eigen blok boven de boom in de editors voor contentmachtigingen, documenttype-machtigingen en Library-machtigingen. Ze vormen de basis: een invoer hier geldt overal, tenzij een specifiekere invoer die overschrijft.
 
-De rij geldt ook voor de plekken zonder knooppunt om een invoer op te zetten: bovenaan de contentboom en de Library, en in hun prullenbakken. Iets op het hoogste niveau aanmaken, verplaatsen, kopiëren, publiceren of sorteren vraagt die machtiging op deze rij. Een prullenbak legen of er iets definitief uit verwijderen vraagt **Verwijderen**; een item terugzetten vraagt **Verplaatsen**, en **Node bekijken** om op te zoeken waar het vandaan kwam. Startnodes worden nog steeds eerst gecontroleerd.
+Ze gelden ook voor de plekken zonder knooppunt om een invoer op te zetten: bovenaan de contentboom en de Library, en in hun prullenbakken. Iets op het hoogste niveau aanmaken, verplaatsen, kopiëren, publiceren of sorteren vraagt die machtiging in de Standaardmachtigingen. Een prullenbak legen of er iets definitief uit verwijderen vraagt **Verwijderen**; een item terugzetten vraagt **Verplaatsen**, en **Node bekijken** om op te zoeken waar het vandaan kwam. Startnodes worden nog steeds eerst gecontroleerd.
 
 <a id="all-users"></a>
 ## De groep Alle gebruikers

@@ -5,7 +5,7 @@ Advanced Permissions builds on Umbraco's own permission model and adds finer-gra
 <a id="allow-deny"></a>
 ## Allow, Deny and inherit
 
-Every permission entry is either **Allow** or **Deny**. There is no separate "inherit" value: a permission you leave **unset** simply has no entry, and the node inherits whatever applies from its nearest ancestor (or the Default permissions row).
+Every permission entry is either **Allow** or **Deny**. There is no separate "inherit" value: a permission you leave **unset** simply has no entry, and the node inherits whatever applies from its nearest ancestor (or the Default permissions).
 
 - **Allow** grants the permission.
 - **Deny** actively revokes it — including a permission inherited from an ancestor.
@@ -25,11 +25,11 @@ Every entry carries a **scope** that controls how far it reaches:
 This lets you express patterns like "lock the branch root, but leave everything beneath it open" in a single entry.
 
 <a id="default-row"></a>
-## The Default permissions row
+## The Default permissions
 
-The **Default permissions row** at the top of the editors is a virtual root that sets a baseline for all content. Entries here apply everywhere unless a more specific entry overrides them.
+The **Default permissions** have their own block above the tree in the Content, Document Type and Library Permissions editors. They set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
 
-The row also covers the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission on this row. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
+They also cover the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
 
 <a id="all-users"></a>
 ## The All Users Group

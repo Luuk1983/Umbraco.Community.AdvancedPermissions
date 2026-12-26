@@ -31,7 +31,9 @@ import '../live/uap-live-refresh.element.js';
 import type { CellEntry } from '../live/conflict.js';
 import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
+import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
 import '../shared/components/uap-perm-block.element.js';
+import '../shared/components/uap-permission-blocks.element.js';
 import '../shared/components/uap-permission-scope-dialog.element.js';
 import '../live/uap-live-banner.element.js';
 import '../live/uap-conflict-dialog.element.js';
@@ -360,7 +362,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
       const virtualRoot: TreeNodeState = {
         key: VIRTUAL_ROOT_LOCAL_KEY,
-        name: this.#localize.term('uap_contentRoot'),
+        name: this.#localize.term('uap_defaultRow'),
         icon: 'icon-globe',
         hasChildren: false,
         entries: virtualResult.entries,
@@ -1301,6 +1303,56 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     `;
   }
 
+  /**
+   * Renders the header row. Both tables use it, so their columns cannot drift apart.
+   * @param nameHeader The header above the names.
+   * @returns The table head.
+   */
+  #renderHead(nameHeader: string): TemplateResult {
+    return html`
+      <thead>
+        <tr>
+          <th class="node-header">${nameHeader}</th>
+          ${this._verbs.map((v) => html`<th class="verb-header" title=${v.verb}>${v.displayName}</th>`)}
+        </tr>
+      </thead>
+    `;
+  }
+
+  /**
+   * Renders the default permissions and the tree as two blocks. The default row is the virtual root,
+   * index 0 of `_treeNodes`; it is only shown apart, and behaves like every other row. Without any
+   * pages there is no second block, because a title above an empty table would look broken.
+   * @returns The blocks.
+   */
+  #renderBlocks(): TemplateResult {
+    const [defaultRow, ...pages] = this._treeNodes;
+    const defaultsTitle = this.#localize.term('uap_contentRoot');
+    const treeTitle = pages.length > 0 ? this.#localize.term('uap_permissionsPerPage') : '';
+
+    return html`
+      <uap-permission-blocks
+        .defaultsTitle=${defaultsTitle}
+        .defaultsText=${this.#localize.term('uap_defaultsText')}
+        .treeTitle=${treeTitle}>
+        <table slot="defaults" aria-label=${defaultsTitle}>
+          ${this.#renderHead('')}
+          <tbody>
+            ${this.#renderRow(defaultRow, 0)}
+          </tbody>
+        </table>
+        ${treeTitle
+          ? html`<table slot="tree" aria-label=${treeTitle}>
+              ${this.#renderHead(this.#localize.term('uap_contentNodeHeader'))}
+              <tbody>
+                ${this.#renderRows(pages, 0)}
+              </tbody>
+            </table>`
+          : nothing}
+      </uap-permission-blocks>
+    `;
+  }
+
   override render(): TemplateResult {
     return html`
       <umb-body-layout headline=${this.#localize.term('uap_editorHeadline')}>
@@ -1338,24 +1390,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
                 @uap-live-keep-mine=${() => { this._bannerDismissed = true; }}>
               </uap-live-banner>`
             : nothing}
-          ${!this._loading && this._treeNodes.length > 0
-            ? html`
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th class="node-header">${this.#localize.term('uap_contentNodeHeader')}</th>
-                        ${this._verbs.map((v) => html`<th class="verb-header" title=${v.verb}>${v.displayName}</th>`)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${this.#renderRow(this._treeNodes[0], 0)}
-                      ${this.#renderRows(this._treeNodes.slice(1), 1)}
-                    </tbody>
-                  </table>
-                </div>
-              `
-            : nothing}
+          ${!this._loading && this._treeNodes.length > 0 ? this.#renderBlocks() : nothing}
         </uap-selection-panel>
       </umb-body-layout>
 
@@ -1371,118 +1406,26 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     `;
   }
 
-  static override styles = css`
-    :host {
-      display: block;
-      height: 100%;
-    }
+  static override styles = [
+    permissionTableStyles,
+    css`
+      :host {
+        display: block;
+        height: 100%;
+      }
 
-    .loading {
-      display: flex;
-      justify-content: center;
-      padding: 32px;
-    }
+      .loading {
+        display: flex;
+        justify-content: center;
+        padding: 32px;
+      }
 
-    .error-msg {
-      padding: 12px 18px;
-      color: var(--uui-color-danger, #b91c1c);
-    }
-
-    /* ── Table ────────────────────────────────────────────────── */
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    thead {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-    }
-
-    th {
-      padding: 6px 4px;
-      text-align: center;
-      border-bottom: 1px solid var(--uui-color-border, #ddd);
-      font-weight: 600;
-      line-height: 1.3;
-      background: var(--uui-color-surface, #fff);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--uui-color-text-alt, #666);
-    }
-
-    th.node-header {
-      width: 40%;
-      text-align: left;
-      padding-left: 8px;
-      position: sticky;
-      left: 0;
-      z-index: 3;
-      white-space: nowrap;
-      color: var(--uui-color-text, #333);
-    }
-
-    td {
-      border-bottom: 1px solid var(--uui-color-border, #f0f0f0);
-    }
-
-    tr:hover td {
-      background-color: var(--uui-color-surface-emphasis, #fafafa);
-    }
-
-    tr.row-pending td {
-      background-color: color-mix(in srgb, oklch(85% 0.15 90) 12%, transparent);
-    }
-
-    /* ── Node cell ────────────────────────────────────────────── */
-    td.node-cell {
-      padding: 0;
-      position: sticky;
-      left: 0;
-      background: inherit;
-      vertical-align: middle;
-    }
-
-    .node-inner {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 8px 0 calc(var(--depth, 0) * 18px + 8px);
-      height: 32px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-
-    /* Invisible clone of the expand toggle: leaf rows reserve the exact same width as expandable
-       rows, so the node icon and label stay aligned whether or not a row has an expander. */
-    .expand-spacer {
-      visibility: hidden;
-    }
-
-    .node-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* ── Permission blocks ────────────────────────────────────── */
-    .perm-td {
-      padding: 3px;
-      text-align: center;
-      vertical-align: middle;
-    }
-
-    .perm-td.conflicted uap-perm-block {
-      outline: 2px solid var(--uui-color-danger);
-      outline-offset: 2px;
-    }
-  `;
+      .error-msg {
+        padding: 12px 18px;
+        color: var(--uui-color-danger, #b91c1c);
+      }
+    `,
+  ];
 }
 
 export default UapPermissionsEditorRootElement;

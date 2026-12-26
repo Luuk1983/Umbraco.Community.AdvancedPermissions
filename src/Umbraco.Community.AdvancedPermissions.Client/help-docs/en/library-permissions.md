@@ -11,7 +11,7 @@ It works exactly like the content Permissions Editor: the same Allow/Deny states
 ## How to use it
 
 1. **Pick a user group** from the toolbar.
-2. **Browse the Library tree.** The Default permissions row at the top sets a baseline for everything; the rows below are your folders and items.
+2. **Browse the Library tree.** The Default permissions have their own block above the tree and set a baseline for everything; the tree shows your folders and items.
 3. **Click a cell** (an item × permission) to open the scope dialog.
 4. **Choose Allow, Deny, or Not set** for this item — and a separate state for the items inside it if they should differ. Optionally flag Priority Override.
 5. **Save** your changes.
@@ -19,6 +19,6 @@ It works exactly like the content Permissions Editor: the same Allow/Deny states
 ## Good to know
 
 - A hatched **N/A** cell means the permission doesn't apply to that kind of item. "Create" has no meaning on a single item (it can't contain other items), and item-only actions (Publish, Unpublish, Duplicate, Rollback) don't apply to a folder itself — only to the items inside it.
-- **Transfer to Library** (moving a block from a document into the Library) needs both **Create** and **Publish** on the folder it goes to, or on the Default permissions row for the Library root. A folder that allows only one of the two can't be chosen. A block with fields shared across languages also needs the user group setting **Allow editing shared content** (see **Concepts**).
+- **Transfer to Library** (moving a block from a document into the Library) needs both **Create** and **Publish** on the folder it goes to, or in the Default permissions for the Library root. A folder that allows only one of the two can't be chosen. A block with fields shared across languages also needs the user group setting **Allow editing shared content** (see **Concepts**).
 
-See the **Concepts** tab for Allow/Deny, scope, the Default permissions row, the All Users Group, and Priority Override.
+See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All Users Group, and Priority Override.

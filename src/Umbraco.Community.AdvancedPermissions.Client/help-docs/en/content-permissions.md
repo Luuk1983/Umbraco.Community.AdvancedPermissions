@@ -9,12 +9,12 @@ Decide exactly what each user group may do on each content node — and how far 
 ## How to use it
 
 1. **Pick a user group** from the toolbar.
-2. **Browse the content tree.** The Default permissions row at the top sets a baseline for all content; the tree shows which nodes have entries defined.
+2. **Browse the content tree.** The Default permissions have their own block above the tree and set a baseline for all content; the tree shows which nodes have entries defined.
 3. **Click a cell** (a node × permission) to open the scope dialog.
 4. **Choose the state** for this node and, if it should differ, a separate state for descendants. Optionally flag Priority Override.
 5. **Save** your changes.
 
-See the **Concepts** tab for Allow/Deny, scope, the Default permissions row, the All Users Group, and Priority Override.
+See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All Users Group, and Priority Override.
 
 ## Examples
 

@@ -9,12 +9,12 @@ Bepaal precies wat elke gebruikersgroep op elk contentknooppunt mag — en hoe v
 ## Hoe je het gebruikt
 
 1. **Kies een gebruikersgroep** in de werkbalk.
-2. **Blader door de contentboom.** De rij Standaardmachtigingen bovenaan stelt een basislijn in voor alle content; de boom toont welke knooppunten invoeren hebben.
+2. **Blader door de contentboom.** De Standaardmachtigingen staan in een eigen blok boven de boom en vormen de basis voor alle content; de boom toont welke knooppunten invoeren hebben.
 3. **Klik op een cel** (een knooppunt × machtiging) om het bereikdialoogvenster te openen.
 4. **Kies de status** voor dit knooppunt en, indien afwijkend, een aparte status voor onderliggende. Markeer eventueel Prioriteitsoverschrijving.
 5. **Sla** je wijzigingen op.
 
-Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de rij Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.
+Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.
 
 ## Voorbeelden
 

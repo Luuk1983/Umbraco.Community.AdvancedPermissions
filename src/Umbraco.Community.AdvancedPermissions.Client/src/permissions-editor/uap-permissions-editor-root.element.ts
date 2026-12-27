@@ -850,9 +850,10 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
-      if (this.#valuesOf !== roleAlias) {
-        // This pass took over from the load that was replacing the previous group's values, so those are
-        // still in the tree. Better no grid than one group's permissions under another's name.
+      if (this._loading || this.#valuesOf !== roleAlias) {
+        // This pass took over from a load that was replacing what is in the tree: another group's values, or
+        // those from before a save, which by now have the stamp from after it. The next save on such a page
+        // would be accepted and undo things. Better no grid.
         this._treeNodes = [];
         this._ruleNodes = [];
       }

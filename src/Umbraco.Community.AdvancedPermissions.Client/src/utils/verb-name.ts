@@ -40,3 +40,14 @@ export function verbName(
   const term = TERMS[verb];
   return term ? localize.termOrDefault(term, fallback) : fallback;
 }
+
+/**
+ * The key of the text that explains what a permission lets somebody do.
+ * @param verb The permission.
+ * @returns The localization key, or null for a permission that is not one of Umbraco's.
+ */
+export function verbHelpKey(verb: string): string | null {
+  if (!(verb in TERMS)) return null;
+  const [, kind, action] = verb.split('.');
+  return `uap_${kind === 'Element' ? 'library_' : ''}verbHelp_${action}`;
+}

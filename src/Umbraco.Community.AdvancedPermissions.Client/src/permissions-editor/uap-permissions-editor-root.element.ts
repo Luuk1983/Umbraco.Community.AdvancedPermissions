@@ -608,6 +608,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     const pending = this._pendingChanges.get(node.key);
 
     this._sidebar.open({
+      surface: isVirtualRoot ? 'defaults' : 'page',
       headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
       nodeName: isVirtualRoot ? this.#localize.term('uap_contentRoot') : node.name,
       nodePath: this.#namesAbove(node.key),
@@ -615,7 +616,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       text: this.#localize.term(isVirtualRoot ? 'uap_defaultsText' : 'uap_rulesText'),
       nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_rulesEverywhere' : 'uap_rulesThisNode'),
       belowLabel: this.#localize.term('uap_rulesBelow'),
-      removeLabel: this.#localize.term('uap_rulesRemove'),
+      sameLabel: this.#localize.term('uap_rulesSame'),
+      notSetText: isVirtualRoot ? '' : this.#localize.term('uap_rulesNotSetText'),
+      removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_rulesRemove'),
       verbs: this._verbs,
       seeds: this._verbs.map((v) => ({
         verb: v.verb,

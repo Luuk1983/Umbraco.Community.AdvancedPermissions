@@ -987,6 +987,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const text = isVirtualRoot ? 'uap_library_defaultsText' : node.isFolder ? 'uap_library_rulesText' : null;
 
     this._sidebar.open({
+      surface: isVirtualRoot ? 'defaults' : node.isFolder ? 'folder' : 'item',
       headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
       nodeName: isVirtualRoot ? this.#localize.term('uap_library_root') : node.name,
       nodePath: this.#namesAbove(node.key),
@@ -994,7 +995,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       text: text ? this.#localize.term(text) : '',
       nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_library_rulesEverywhere' : 'uap_library_rulesThisNode'),
       belowLabel: this.#localize.term('uap_library_rulesBelow'),
-      removeLabel: this.#localize.term('uap_library_rulesRemove'),
+      sameLabel: this.#localize.term('uap_library_rulesSame'),
+      notSetText: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesNotSetText'),
+      removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesRemove'),
       verbs: LIBRARY_VERB_METAS,
       seeds: LIBRARY_VERB_METAS.map((v) => ({
         verb: v.verb,

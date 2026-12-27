@@ -83,8 +83,9 @@ function update(draft: RuleDraft, verb: string, change: (cell: DraftCell) => Dra
 }
 
 /**
- * Takes over a choice, tidied up: no override without a rule, and below follows the node exactly as long
- * as the two are equal.
+ * Takes over a choice, tidied up: no override without a rule. Whether what is below follows the node is a
+ * choice of its own. Two sides that merely happen to be equal stay apart, or a later choice for the node
+ * would silently change the other one too.
  * @param cell The cell.
  * @param choice The fields that change.
  * @returns The touched cell.
@@ -95,8 +96,6 @@ function choose(cell: DraftCell, choice: Partial<ScopeState>): DraftCell {
   if (isSingleChoice(cell.layout)) {
     next.descState = 'inherit';
     next.sameAsNode = true;
-  } else {
-    next.sameAsNode = next.nodeState === next.descState && next.nodeOverride === next.descOverride;
   }
   if (next.descState === 'inherit') next.descOverride = false;
   return { ...cell, choice: next, touched: true };
@@ -121,7 +120,7 @@ export function chooseNode(draft: RuleDraft, verb: string, state: TriState): Rul
 }
 
 /**
- * Chooses for what is below the node. A new choice starts without a priority override.
+ * Chooses something of its own for what is below the node. A new choice starts without a priority override.
  * @param draft The draft.
  * @param verb The permission.
  * @param state The choice.
@@ -129,7 +128,24 @@ export function chooseNode(draft: RuleDraft, verb: string, state: TriState): Rul
  */
 export function chooseDesc(draft: RuleDraft, verb: string, state: TriState): RuleDraft {
   return update(draft, verb, (cell) =>
-    choose(cell, { descState: state, descOverride: state === cell.choice.descState && cell.choice.descOverride }));
+    choose(cell, {
+      sameAsNode: false,
+      descState: state,
+      descOverride: !cell.choice.sameAsNode && state === cell.choice.descState && cell.choice.descOverride,
+    }));
+}
+
+/**
+ * Lets what is below the node follow it again.
+ * @param draft The draft.
+ * @param verb The permission.
+ * @returns The new draft, or the same one when it already did.
+ */
+export function followNode(draft: RuleDraft, verb: string): RuleDraft {
+  return update(draft, verb, (cell) => {
+    const { sameAsNode, nodeState, nodeOverride } = cell.choice;
+    return sameAsNode ? cell : choose(cell, { sameAsNode: true, descState: nodeState, descOverride: nodeOverride });
+  });
 }
 
 /**
@@ -156,7 +172,7 @@ export function toggleNodeOverride(draft: RuleDraft, verb: string): RuleDraft {
  */
 export function toggleDescOverride(draft: RuleDraft, verb: string): RuleDraft {
   return update(draft, verb, (cell) =>
-    (cell.choice.descState === 'inherit' ? cell : choose(cell, { descOverride: !cell.choice.descOverride })));
+    (cell.choice.descState === 'inherit' ? cell : choose(cell, { sameAsNode: false, descOverride: !cell.choice.descOverride })));
 }
 
 /**
@@ -164,7 +180,7 @@ export function toggleDescOverride(draft: RuleDraft, verb: string): RuleDraft {
  * @param cell The cell.
  * @returns `true` when it has no rule.
  */
-function isUnset(cell: DraftCell): boolean {
+export function isUnset(cell: DraftCell): boolean {
   return entriesFromScopeState(cell.choice, cell.layout).length === 0;
 }
 
@@ -177,7 +193,7 @@ export function clearDraft(draft: RuleDraft): RuleDraft {
   return new Map(
     [...draft].map(([verb, cell]) => [
       verb,
-      isUnset(cell) ? cell : choose(cell, { nodeState: 'inherit', descState: 'inherit' }),
+      isUnset(cell) ? cell : choose(cell, { nodeState: 'inherit', descState: 'inherit', sameAsNode: true }),
     ]),
   );
 }

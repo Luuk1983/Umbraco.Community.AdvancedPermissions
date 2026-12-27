@@ -2,6 +2,7 @@ import { html, css, nothing, customElement, state, query } from '@umbraco-cms/ba
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
+import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 import type { CellEntry } from '../../live/conflict.js';
 import { confirmDiscardUnsavedChanges } from '../../live/unsaved-changes-guard.js';
 import { describeScopeState } from '../../utils/describe-scope-state.js';
@@ -12,8 +13,10 @@ import {
   clearDraft,
   createDraft,
   draftChanges,
+  followNode,
   isDraftEmpty,
   isDraftTouched,
+  isUnset,
   keepOwnChoice,
   observeDraft,
   toggleDescOverride,
@@ -24,12 +27,16 @@ import {
   type RuleChange,
   type RuleDraft,
 } from '../../utils/rule-draft.js';
+import { wordedFor, type RuleSurface } from '../../utils/rule-wording.js';
 import { isSingleChoice, scopeStateFromEntries, type TriState } from '../../utils/scope-dialog-state.js';
-import { verbName } from '../../utils/verb-name.js';
-import '../../help/uap-info-icon.element.js';
+import { verbHelpKey, verbName } from '../../utils/verb-name.js';
+import { UAP_HELP_MODAL } from '../../help/uap-help-modal.token.js';
+import '../../help/uap-help-tip.element.js';
 
 /** Everything the sidebar needs to show one node. */
 export interface RulesSidebarInput {
+  /** What the permissions belong to, which decides the wording of what a choice does. */
+  surface: RuleSurface;
   /** The title of the sidebar. */
   headline: string;
   /** The node's name. */
@@ -44,7 +51,11 @@ export interface RulesSidebarInput {
   nodeLabel: string;
   /** The heading above the choices for what is below the node. */
   belowLabel: string;
-  /** The label of the button that takes every choice away. */
+  /** The label of the choice that lets what is below follow the node. */
+  sameLabel: string;
+  /** Explains what it means when nothing is chosen. Empty when the text above says so already. */
+  notSetText: string;
+  /** The label of the button that takes every choice away. Empty for none, as for the default permissions. */
   removeLabel: string;
   /**
    * The permissions to list, in order. One without a seed is listed as not applicable. The name is only used
@@ -102,11 +113,22 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
   @query('dialog') private _dialog!: HTMLDialogElement;
 
+  /** Opens the help about the concepts. */
+  #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
+
   /** True while the user is being asked whether to throw choices away, so that is only asked once. */
   #asking = false;
 
   /** Whether the mouse went down beside the sidebar, so that dragging out of it does not close it. */
   #pressedBeside = false;
+
+  /** Finds what opens the help. */
+  constructor() {
+    super();
+    this.consumeContext(UMB_MODAL_MANAGER_CONTEXT, (ctx) => {
+      this.#modalManager = ctx ?? undefined;
+    });
+  }
 
   /**
    * Opens the sidebar.
@@ -221,6 +243,16 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     this.dispatchEvent(new CustomEvent('uap-rules-closed'));
   }
 
+  /** Looks up a text, in the words that fit what the permissions belong to. */
+  get #term(): (key: string, ...args: unknown[]) => string {
+    return wordedFor(this._input!.surface, (key, ...args) => this.#localize.term(key, ...args));
+  }
+
+  /** Opens the help at the concepts behind the choices. */
+  #openHelp(): void {
+    this.#modalManager?.open(this, UAP_HELP_MODAL, { data: { scrollToConcept: 'allow-deny' } });
+  }
+
   /**
    * Which columns there are: one when no permission has two sides, as for the defaults and for an item
    * nothing can lie below.
@@ -248,6 +280,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     // Where there is one choice it is kept as the node's, whichever column it is shown in.
     const own = side === 'node' || isSingleChoice(layout);
+    const follows = !own && choice.sameAsNode;
     const chosen = own ? choice.nodeState : choice.descState;
     const override = own ? choice.nodeOverride : choice.descOverride;
     const label = `${name}, ${heading}`;
@@ -257,11 +290,20 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       <td>
         <div class="side" data-heading=${heading}>
           <div class="choices" role="group" aria-label=${label}>
+            ${own
+              ? nothing
+              : html`<button
+                  type="button"
+                  class="choice inherit"
+                  aria-pressed=${follows ? 'true' : 'false'}
+                  @click=${() => { this._draft = followNode(this._draft, verb); }}>
+                  ${this._input!.sameLabel}
+                </button>`}
             ${CHOICES.map(({ state, label: key }) => html`
               <button
                 type="button"
                 class="choice ${state}"
-                aria-pressed=${chosen === state ? 'true' : 'false'}
+                aria-pressed=${!follows && chosen === state ? 'true' : 'false'}
                 @click=${() => { this._draft = (own ? chooseNode : chooseDesc)(this._draft, verb, state); }}>
                 ${this.#localize.term(key)}
               </button>
@@ -273,7 +315,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
             aria-pressed=${override ? 'true' : 'false'}
             aria-label="${label}: ${overrideLabel}"
             title=${overrideLabel}
-            ?hidden=${chosen === 'inherit'}
+            ?hidden=${follows || chosen === 'inherit'}
             @click=${() => { this._draft = (own ? toggleNodeOverride : toggleDescOverride)(this._draft, verb); }}>
             <umb-icon name="icon-flag" aria-hidden="true"></umb-icon>
           </button>
@@ -293,7 +335,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     const { status, stored } = cell.open;
     if (status === 'current' || stored === undefined) return nothing;
 
-    const term = (key: string, ...args: unknown[]): string => this.#localize.term(key, ...args);
+    const term = this.#term;
     const storedText = describeScopeState(scopeStateFromEntries(stored, cell.layout), cell.layout, term);
 
     if (status === 'keeping') {
@@ -327,7 +369,29 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   }
 
   /**
-   * Renders one permission, and below it the warning if there is one.
+   * Renders the name of a permission with its explanation.
+   * @param verb The permission.
+   * @param name The permission's name.
+   * @returns The table header.
+   */
+  #renderName(verb: string, name: string): TemplateResult {
+    const help = verbHelpKey(verb);
+    return html`
+      <th scope="row">
+        <span class="verb">
+          ${name}
+          ${help
+            ? html`<uap-help-tip label=${this.#localize.term('uap_rulesHelp', name)} text=${this.#localize.term(help)}></uap-help-tip>`
+            : nothing}
+        </span>
+      </th>
+    `;
+  }
+
+  /**
+   * Renders one permission, below it what the choice does, and the warning if there is one. A permission
+   * nothing is chosen for has no such sentence, unless it is the one the sidebar was opened for or the
+   * choice was just taken away.
    * @param verb The permission.
    * @param name The permission's name.
    * @param sides The columns.
@@ -338,18 +402,27 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     if (!cell) {
       return html`
         <tr>
-          <th scope="row">${name}</th>
+          ${this.#renderName(verb, name)}
           <td colspan=${sides.length}><span class="na">${this.#localize.term('uap_naChip')}</span></td>
         </tr>
       `;
     }
 
     const conflict = this.#renderConflict(verb, cell);
+    const isStart = verb === this._input!.focusVerb;
+    const showsResult = isStart || cell.touched || !isUnset(cell);
+    const start = isStart ? 'start' : '';
     return html`
-      <tr data-verb=${verb} class="${verb === this._input!.focusVerb ? 'start' : ''} ${conflict === nothing ? '' : 'has-news'}">
-        <th scope="row">${name}</th>
+      <tr data-verb=${verb} class="${start} ${conflict === nothing && !showsResult ? '' : 'has-more'}">
+        ${this.#renderName(verb, name)}
         ${sides.map((side) => this.#renderSide(verb, name, cell, side))}
       </tr>
+      ${showsResult
+        ? html`<tr class="result ${start} ${conflict === nothing ? '' : 'has-more'}">
+            <td></td>
+            <td colspan=${sides.length}>${describeScopeState(cell.choice, cell.layout, this.#term)}</td>
+          </tr>`
+        : nothing}
       ${conflict === nothing ? nothing : html`<tr class="news"><td colspan=${sides.length + 1}>${conflict}</td></tr>`}
     `;
   }
@@ -366,13 +439,25 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
         <div class="node">
           <span class="name"><umb-icon name=${input.icon}></umb-icon><strong>${input.nodeName}</strong></span>
           ${input.nodePath.length > 0 ? html`<span class="path">${input.nodePath.join(' › ')}</span>` : nothing}
+          <uui-button class="learn" look="outline" compact label=${this.#localize.term('uap_help_learnMore')} @click=${() => this.#openHelp()}>
+            <umb-icon name="icon-help-alt"></umb-icon>
+            ${this.#localize.term('uap_help_learnMore')}
+          </uui-button>
         </div>
         ${input.text ? html`<p class="text">${input.text}</p>` : nothing}
-        <p class="legend">
-          <umb-icon name="icon-flag" aria-hidden="true"></umb-icon>
-          ${this.#localize.term('uap_priorityOverride')}
-          <uap-info-icon text=${this.#localize.term('uap_help_concept_priorityOverride_tip')}></uap-info-icon>
-        </p>
+        <dl>
+          <div>
+            <dt>${this.#localize.term('uap_allow')} / ${this.#localize.term('uap_deny')}</dt>
+            <dd>${this.#localize.term('uap_rulesAllowDenyText')}</dd>
+          </div>
+          ${input.notSetText
+            ? html`<div><dt>${this.#localize.term('uap_rulesNotSet')}</dt><dd>${input.notSetText}</dd></div>`
+            : nothing}
+          <div>
+            <dt><umb-icon name="icon-flag" aria-hidden="true"></umb-icon>${this.#localize.term('uap_priorityOverride')}</dt>
+            <dd>${this.#localize.term('uap_rulesOverrideText')}</dd>
+          </div>
+        </dl>
         <uui-box>
           <table>
             <thead>
@@ -386,7 +471,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
             </tbody>
           </table>
         </uui-box>
-        ${isDraftEmpty(this._draft)
+        ${!input.removeLabel
           ? nothing
           : html`<uui-button
               slot="footer-info"
@@ -394,6 +479,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               color="danger"
               look="default"
               label=${input.removeLabel}
+              ?disabled=${isDraftEmpty(this._draft)}
               @click=${() => this.#settle(clearDraft(this._draft), null)}></uui-button>`}
         <div slot="actions">
           <uui-button label=${this.#localize.term('uap_cancel')} @click=${() => void this.#requestClose()}></uui-button>
@@ -427,7 +513,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     dialog {
       box-sizing: border-box;
-      width: min(880px, 100vw);
+      width: min(960px, 100vw);
       max-width: none;
       height: 100dvh;
       max-height: none;
@@ -449,15 +535,26 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .name { display: flex; gap: var(--uui-size-space-3); }
     .name umb-icon { flex-shrink: 0; margin-top: 3px; }
     .node strong { overflow-wrap: anywhere; font-size: var(--uui-type-h5-size, 16px); }
-    .path, .text, .legend { color: var(--uui-color-text-alt); }
+    .path, .text, dd, .result { color: var(--uui-color-text-alt); }
     .path { overflow-wrap: anywhere; }
     .text { margin: var(--uui-size-space-4) 0 0; line-height: 1.5; }
-    .legend {
-      display: flex;
-      align-items: center;
-      gap: var(--uui-size-space-2);
-      margin: var(--uui-size-space-3) 0 var(--uui-size-space-5);
+    /* Lines the text up with the content above: the button has room around it. */
+    .remove { margin-left: var(--uui-size-space-2); }
+
+    .learn { margin-left: auto; }
+    .learn umb-icon { margin-right: var(--uui-size-space-1); }
+
+    /* What the choices mean. The terms share one column, as wide as the longest. */
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: var(--uui-size-space-2) var(--uui-size-space-5);
+      margin: var(--uui-size-space-4) 0 var(--uui-size-space-5);
+      line-height: 1.5;
     }
+    dl > div { display: contents; }
+    dt { display: flex; align-items: center; align-self: start; gap: var(--uui-size-space-2); font-weight: bold; white-space: nowrap; }
+    dd { margin: 0; }
 
     uui-box { --uui-box-default-padding: 0; container-type: inline-size; }
     table { width: 100%; border-collapse: collapse; }
@@ -473,7 +570,11 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     tbody th { font-weight: normal; }
     tr.start > * { background-color: var(--uui-color-surface-emphasis); }
     tr.start > th { box-shadow: inset 3px 0 0 var(--uui-color-focus); font-weight: bold; }
-    tr.has-news > * { border-bottom: none; }
+    tr.has-more > * { border-bottom: none; }
+    tr.has-more > * { padding-bottom: 0; }
+    tr.result.start > td:first-child { box-shadow: inset 3px 0 0 var(--uui-color-focus); }
+    tr.result > td { padding-top: 2px; padding-bottom: 8px; font-size: var(--uui-type-small-size, 12px); line-height: 1.4; }
+    .verb { display: inline-flex; align-items: center; gap: var(--uui-size-space-2); }
 
     .side { display: flex; align-items: center; gap: var(--uui-size-space-1); }
     .choices {
@@ -526,7 +627,9 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       tbody, tr, tbody th, td { display: block; }
       tbody th, td { border-bottom: none; padding: 4px var(--uui-size-space-5); }
       tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
-      tr.has-news { border-bottom: none; }
+      tr.has-more { border-bottom: none; padding-bottom: 0; }
+      tr.result > td:first-child { display: none; }
+      tr.result.start { box-shadow: inset 3px 0 0 var(--uui-color-focus); }
       tbody th { font-weight: bold; }
       .side::before, .na::before {
         content: attr(data-heading);

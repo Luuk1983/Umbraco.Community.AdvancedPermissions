@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CellEntry } from '../live/conflict.js';
 import type { ScopeLayout } from './scope-dialog-state.js';
 import {
-  canApplyDraft, chooseDesc, chooseNode, clearDraft, createDraft, draftChanges, isDraftEmpty, isDraftTouched,
-  keepOwnChoice, observeDraft, toggleDescOverride, toggleNodeOverride, useStoredValue, type DraftSeed, type RuleDraft,
+  canApplyDraft, chooseDesc, chooseNode, clearDraft, createDraft, draftChanges, followNode, isDraftEmpty,
+  isDraftTouched, keepOwnChoice, observeDraft, toggleDescOverride, toggleNodeOverride, useStoredValue, type DraftSeed, type RuleDraft,
 } from './rule-draft.js';
 
 const FULL: ScopeLayout = { isVirtualRoot: false, nodeApplicable: true, descApplicable: true };
@@ -32,11 +32,27 @@ describe('choosing', () => {
     expect(applied(d)).toEqual([e('Deny', 'ThisNodeOnly')]);
   });
 
-  it('follows again when both are equal', () => {
-    let d = draft([e('Deny', 'ThisNodeOnly')]);
-    d = chooseDesc(d, V, 'deny');
+  it('keeps a choice below apart when it happens to equal the page, until it is told to follow', () => {
+    let d = chooseDesc(draft([e('Deny', 'ThisNodeOnly')]), V, 'deny');
+    // Stored as one rule, because that is what it is.
     expect(applied(d)).toEqual([e('Deny')]);
+    expect(d.get(V)!.choice.sameAsNode).toBe(false);
+    expect(applied(chooseNode(d, V, 'allow'))).toEqual([e('Allow', 'ThisNodeOnly'), e('Deny', 'DescendantsOnly')]);
+
+    d = followNode(d, V);
+    expect(d.get(V)!.choice.sameAsNode).toBe(true);
     expect(applied(chooseNode(d, V, 'allow'))).toEqual([e('Allow')]);
+  });
+
+  it('takes over the page, override included, when it is told to follow', () => {
+    const d = draft([e('Allow', 'ThisNodeOnly', true), e('Deny', 'DescendantsOnly')]);
+    expect(applied(followNode(d, V))).toEqual([e('Allow', 'ThisNodeAndDescendants', true)]);
+    expect(applied(followNode(draft([e('Deny', 'DescendantsOnly')]), V))).toEqual([]);
+  });
+
+  it('is not touched by following what it already follows', () => {
+    const d = draft([e('Allow')]);
+    expect(followNode(d, V)).toBe(d);
   });
 
   it('keeps a priority override per side', () => {
@@ -98,6 +114,7 @@ describe('what applying changes', () => {
     expect(isDraftEmpty(two)).toBe(false);
     const cleared = clearDraft(two);
     expect(isDraftEmpty(cleared)).toBe(true);
+    expect(clearDraft(draft([e('Deny', 'DescendantsOnly')])).get(V)!.choice.sameAsNode).toBe(true);
     expect(draftChanges(cleared)).toEqual([{ verb: 'Read', entries: [], stored: [] }]);
   });
 });

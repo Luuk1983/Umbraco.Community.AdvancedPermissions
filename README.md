@@ -73,11 +73,11 @@ Your existing permissions carry over, so nothing needs reconfiguring after insta
 
 Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions set a baseline for all content, and the Granular permissions show the content tree, with at a glance what is set on each page. The Default permissions also decide what a group may do at the top of the content tree and in its recycle bin, where there is no node to set an entry on: creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions, emptying the bin or deleting from it permanently needs Delete, and restoring needs Move.
 
-![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
+![Content Permissions Editor: the default and granular permissions of a user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
 Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. Every permission is explained, and a sentence says what your choice does. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. A dash means nothing is set on that page, so it follows the pages above it. The "Only pages with rules" switch narrows the tree down to the pages where something is set.
 
-![Editing a permission entry: set Allow or Deny for this node and, if different, for descendants](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
+![The sidebar with all permissions of a page: Allow, Deny or Not set for this page and, if different, for the pages below](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
 
 ### Content Access Viewer
 
@@ -123,7 +123,7 @@ The Library holds reusable items — folders and elements — that live outside 
 
 Some cells show a hatched **N/A** — a permission that does not apply to that kind of item. "Create" has no meaning on a single item, and item-only actions (Publish, Unpublish, Duplicate, Rollback) do not apply to a folder itself, only to the items inside it.
 
-![Library Permissions Editor: the Library tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/library_permissions_editor.jpg)
+![Library Permissions Editor: the default and granular permissions of a user group in the Library](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/library_permissions_editor.jpg)
 
 ### Library Access Viewer
 
@@ -174,7 +174,7 @@ There is one deliberate exception to the order above. When a user belongs to sev
 
 You set it next to the Allow/Deny choice in every editor. When an entry is flagged, it goes before the entries of the user's other groups for that node and permission. It only does so among entries at the same level: an entry set on the node itself still goes before an inherited one, flagged or not. Use it sparingly: it is an escape hatch, not an everyday tool.
 
-![Priority Override: flag an entry so it wins over the normal resolution order](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/priority_override.jpg)
+![Priority Override: click the flag next to a choice, here Deny for Publish](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/priority_override.jpg)
 
 The Access Viewer makes overrides visible. When one changed the outcome, the reasoning chain says "Priority override changed the result" and shows what the result would have been without it.
 

@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Diofyn',
     defaultsText: 'Mae’r rhain yn gymwys i bob tudalen ar y wefan, oni bai bod gan dudalen isod ei rheol ei hun. Maen nhw hefyd yn penderfynu beth all grŵp ei wneud ar lefel uchaf y goeden gynnwys ac yn y bin ailgylchu. Mae Heb ei osod yn golygu nad yw’r grŵp hwn yn rhoi’r hawl.',
     permissionsPerPage: 'Hawliau fesul tudalen',
-    permissionsPerPageText: 'Mae’r rhain yn gymwys i dudalen a’r tudalennau oddi tani, oni bai bod gan dudalen yn is i lawr ei rheol ei hun. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar y dudalen honno: mae’n dilyn y tudalennau uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
+    permissionsPerPageText: 'Mae rheol yn gymwys i’r dudalen ei hun, i’r tudalennau oddi tani, neu i’r ddau. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar y dudalen honno: mae’n dilyn y tudalennau uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Hawliau ar gyfer %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Hawliau diofyn',
     library_defaultsText: 'Mae’r rhain yn gymwys i bob eitem yn y Library, oni bai bod gan eitem isod ei rheol ei hun. Maen nhw hefyd yn penderfynu beth all grŵp ei wneud ar lefel uchaf y Library ac yn ei bin ailgylchu. Mae Heb ei osod yn golygu nad yw’r grŵp hwn yn rhoi’r hawl.',
     library_permissionsPerItem: 'Hawliau fesul eitem',
-    library_permissionsPerItemText: 'Mae’r rhain yn gymwys i eitem ac, yn achos ffolder, i’r eitemau y tu mewn iddi, oni bai bod gan eitem yn is i lawr ei rheol ei hun. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar yr eitem honno: mae’n dilyn y ffolderi uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
+    library_permissionsPerItemText: 'Mae rheol yn gymwys i’r eitem ei hun. Yn achos ffolder gallwch ddewis: y ffolder ei hun, yr eitemau y tu mewn iddi, neu’r ddau. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar yr eitem honno: mae’n dilyn y ffolderi uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
     library_rulesThisNode: 'Yr eitem hon',
     library_rulesBelow: 'Eitemau y tu mewn',
     library_rulesEverywhere: 'Pob eitem',

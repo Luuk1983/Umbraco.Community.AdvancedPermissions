@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Domyślne',
     defaultsText: 'Obowiązują dla każdej strony w witrynie, chyba że strona poniżej ma własną regułę. Określają też, co grupa może robić na najwyższym poziomie drzewa treści i w koszu. Nie ustawiono oznacza, że ta grupa nie daje uprawnienia.',
     permissionsPerPage: 'Uprawnienia dla poszczególnych stron',
-    permissionsPerPageText: 'Obowiązują dla strony i stron pod nią, chyba że strona położona niżej ma własną regułę. Kreska oznacza, że na tej stronie nic nie ustawiono: podąża ona za stronami powyżej, a na końcu za uprawnieniami domyślnymi.',
+    permissionsPerPageText: 'Reguła obowiązuje dla samej strony, dla stron pod nią albo dla obu. Kreska oznacza, że na tej stronie nic nie ustawiono: podąża ona za stronami powyżej, a na końcu za uprawnieniami domyślnymi.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Uprawnienia: %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Uprawnienia domyślne',
     library_defaultsText: 'Obowiązują dla każdego elementu w Library, chyba że element poniżej ma własną regułę. Określają też, co grupa może robić na najwyższym poziomie Library i w jej koszu. Nie ustawiono oznacza, że ta grupa nie daje uprawnienia.',
     library_permissionsPerItem: 'Uprawnienia dla poszczególnych elementów',
-    library_permissionsPerItemText: 'Obowiązują dla elementu, a w przypadku folderu także dla elementów w nim, chyba że element położony niżej ma własną regułę. Kreska oznacza, że dla tego elementu nic nie ustawiono: podąża on za folderami powyżej, a na końcu za uprawnieniami domyślnymi.',
+    library_permissionsPerItemText: 'Reguła obowiązuje dla samego elementu. W przypadku folderu możesz wybrać: sam folder, elementy w nim albo jedno i drugie. Kreska oznacza, że dla tego elementu nic nie ustawiono: podąża on za folderami powyżej, a na końcu za uprawnieniami domyślnymi.',
     library_rulesThisNode: 'Ten element',
     library_rulesBelow: 'Elementy wewnątrz',
     library_rulesEverywhere: 'Każdy element',

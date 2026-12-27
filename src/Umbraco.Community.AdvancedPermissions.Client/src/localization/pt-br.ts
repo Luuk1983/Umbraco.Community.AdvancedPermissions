@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Padrão',
     defaultsText: 'Elas se aplicam a todas as páginas do site, a menos que uma página abaixo tenha sua própria regra. Também determinam o que um grupo pode fazer no nível superior da árvore de conteúdo e na lixeira. Não definido significa que este grupo não concede a permissão.',
     permissionsPerPage: 'Permissões por página',
-    permissionsPerPageText: 'Elas se aplicam a uma página e às páginas abaixo dela, a menos que uma página mais abaixo tenha sua própria regra. Um traço significa que nada está definido nessa página: ela segue as páginas acima e, por fim, as permissões padrão.',
+    permissionsPerPageText: 'Uma regra se aplica à própria página, às páginas abaixo dela ou a ambas. Um traço significa que nada está definido nessa página: ela segue as páginas acima e, por fim, as permissões padrão.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Permissões de %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Permissões padrão',
     library_defaultsText: 'Elas se aplicam a todos os itens da Library, a menos que um item abaixo tenha sua própria regra. Também determinam o que um grupo pode fazer no nível superior da Library e na lixeira dela. Não definido significa que este grupo não concede a permissão.',
     library_permissionsPerItem: 'Permissões por item',
-    library_permissionsPerItemText: 'Elas se aplicam a um item e, no caso de uma pasta, aos itens dentro dela, a menos que um item mais abaixo tenha sua própria regra. Um traço significa que nada está definido nesse item: ele segue as pastas acima e, por fim, as permissões padrão.',
+    library_permissionsPerItemText: 'Uma regra se aplica ao próprio item. No caso de uma pasta, você pode escolher: a própria pasta, os itens dentro dela ou ambos. Um traço significa que nada está definido nesse item: ele segue as pastas acima e, por fim, as permissões padrão.',
     library_rulesThisNode: 'Este item',
     library_rulesBelow: 'Itens dentro',
     library_rulesEverywhere: 'Todos os itens',

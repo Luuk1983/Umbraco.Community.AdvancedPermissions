@@ -39,7 +39,7 @@ export default {
     defaultRow: '預設',
     defaultsText: '除非下方的頁面有自己的規則，否則這些權限會套用至網站上的每個頁面。它們也決定群組在內容樹的最上層和資源回收筒中可以執行的操作。「未設定」表示此群組不授予該權限。',
     permissionsPerPage: '各頁面的權限',
-    permissionsPerPageText: '除非更下層的頁面有自己的規則，否則這些權限會套用至頁面及其下方的頁面。橫線表示該頁面未設定任何內容：它會依循上方的頁面，最後依循預設權限。',
+    permissionsPerPageText: '規則會套用至頁面本身、其下方的頁面，或兩者。橫線表示該頁面未設定任何內容：它會依循上方的頁面，最後依循預設權限。',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: '%0% 的權限',
@@ -249,7 +249,7 @@ export default {
     library_root: '預設權限',
     library_defaultsText: '除非下方的項目有自己的規則，否則這些權限會套用至 Library 中的每個項目。它們也決定群組在 Library 的最上層及其資源回收筒中可以執行的操作。「未設定」表示此群組不授予該權限。',
     library_permissionsPerItem: '各項目的權限',
-    library_permissionsPerItemText: '除非更下層的項目有自己的規則，否則這些權限會套用至項目；若為資料夾，也會套用至其中的項目。橫線表示該項目未設定任何內容：它會依循上方的資料夾，最後依循預設權限。',
+    library_permissionsPerItemText: '規則會套用至項目本身。若為資料夾，您可以選擇：資料夾本身、其中的項目，或兩者。橫線表示該項目未設定任何內容：它會依循上方的資料夾，最後依循預設權限。',
     library_rulesThisNode: '此項目',
     library_rulesBelow: '其中的項目',
     library_rulesEverywhere: '所有項目',

@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Standard',
     defaultsText: 'De här gäller för alla sidor på webbplatsen, om inte en sida nedan har en egen regel. De avgör också vad en grupp får göra på innehållsträdets översta nivå och i papperskorgen. Inte angiven betyder att den här gruppen inte ger behörigheten.',
     permissionsPerPage: 'Behörigheter per sida',
-    permissionsPerPageText: 'De här gäller för en sida och sidorna under den, om inte en sida längre ned har en egen regel. Ett streck betyder att inget är angivet på den sidan: den följer sidorna ovanför och till sist standardbehörigheterna.',
+    permissionsPerPageText: 'En regel gäller för själva sidan, sidorna under den eller både och. Ett streck betyder att inget är angivet på den sidan: den följer sidorna ovanför och till sist standardbehörigheterna.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Behörigheter för %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Standardbehörigheter',
     library_defaultsText: 'De här gäller för alla objekt i biblioteket, om inte ett objekt nedan har en egen regel. De avgör också vad en grupp får göra på bibliotekets översta nivå och i dess papperskorg. Inte angiven betyder att den här gruppen inte ger behörigheten.',
     library_permissionsPerItem: 'Behörigheter per objekt',
-    library_permissionsPerItemText: 'De här gäller för ett objekt och, för en mapp, objekten i den, om inte ett objekt längre ned har en egen regel. Ett streck betyder att inget är angivet på det objektet: det följer mapparna ovanför och till sist standardbehörigheterna.',
+    library_permissionsPerItemText: 'En regel gäller för själva objektet. För en mapp kan du välja: själva mappen, objekten i den eller både och. Ett streck betyder att inget är angivet på det objektet: det följer mapparna ovanför och till sist standardbehörigheterna.',
     library_rulesThisNode: 'Det här objektet',
     library_rulesBelow: 'Objekt inuti',
     library_rulesEverywhere: 'Alla objekt',

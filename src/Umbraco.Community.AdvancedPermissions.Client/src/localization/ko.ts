@@ -39,7 +39,7 @@ export default {
     defaultRow: '기본',
     defaultsText: '아래 페이지에 자체 규칙이 없는 한 사이트의 모든 페이지에 적용됩니다. 콘텐츠 트리의 최상위 수준과 휴지통에서 그룹이 할 수 있는 작업도 결정합니다. ‘설정 안 함’은 이 그룹이 해당 권한을 부여하지 않는다는 뜻입니다.',
     permissionsPerPage: '페이지별 권한',
-    permissionsPerPageText: '더 아래에 있는 페이지에 자체 규칙이 없는 한 페이지와 그 아래의 페이지에 적용됩니다. 대시는 해당 페이지에 아무것도 설정되지 않았다는 뜻입니다. 이 경우 위의 페이지를 따르고, 마지막으로 기본 권한을 따릅니다.',
+    permissionsPerPageText: '규칙은 페이지 자체, 그 아래의 페이지 또는 둘 다에 적용됩니다. 대시는 해당 페이지에 아무것도 설정되지 않았다는 뜻입니다. 이 경우 위의 페이지를 따르고, 마지막으로 기본 권한을 따릅니다.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: '%0% 권한',
@@ -249,7 +249,7 @@ export default {
     library_root: '기본 권한',
     library_defaultsText: '아래 항목에 자체 규칙이 없는 한 라이브러리의 모든 항목에 적용됩니다. 라이브러리의 최상위 수준과 휴지통에서 그룹이 할 수 있는 작업도 결정합니다. ‘설정 안 함’은 이 그룹이 해당 권한을 부여하지 않는다는 뜻입니다.',
     library_permissionsPerItem: '항목별 권한',
-    library_permissionsPerItemText: '더 아래에 있는 항목에 자체 규칙이 없는 한 항목에 적용되며, 폴더인 경우 그 안의 항목에도 적용됩니다. 대시는 해당 항목에 아무것도 설정되지 않았다는 뜻입니다. 이 경우 위의 폴더를 따르고, 마지막으로 기본 권한을 따릅니다.',
+    library_permissionsPerItemText: '규칙은 항목 자체에 적용됩니다. 폴더의 경우 폴더 자체, 그 안의 항목 또는 둘 다를 선택할 수 있습니다. 대시는 해당 항목에 아무것도 설정되지 않았다는 뜻입니다. 이 경우 위의 폴더를 따르고, 마지막으로 기본 권한을 따릅니다.',
     library_rulesThisNode: '이 항목',
     library_rulesBelow: '내부 항목',
     library_rulesEverywhere: '모든 항목',

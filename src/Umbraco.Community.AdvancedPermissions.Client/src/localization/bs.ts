@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Zadano',
     defaultsText: 'Ove dozvole vrijede za svaku stranicu na web lokaciji, osim ako stranica ispod ima vlastito pravilo. One također određuju šta grupa može raditi na najvišem nivou stabla sadržaja i u korpi za otpatke. Nije postavljeno znači da ova grupa ne daje dozvolu.',
     permissionsPerPage: 'Dozvole po stranici',
-    permissionsPerPageText: 'Vrijede za stranicu i stranice ispod nje, osim ako neka niža stranica ima vlastito pravilo. Crtica znači da za tu stranicu ništa nije postavljeno: ona prati stranice iznad sebe, a na kraju zadane dozvole.',
+    permissionsPerPageText: 'Pravilo vrijedi za samu stranicu, za stranice ispod nje ili za oboje. Crtica znači da za tu stranicu ništa nije postavljeno: ona prati stranice iznad sebe, a na kraju zadane dozvole.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Dozvole: %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Zadane dozvole',
     library_defaultsText: 'Ove dozvole vrijede za svaku stavku u Biblioteci, osim ako stavka ispod ima vlastito pravilo. One također određuju šta grupa može raditi na najvišem nivou Biblioteke i u njenoj korpi za otpatke. Nije postavljeno znači da ova grupa ne daje dozvolu.',
     library_permissionsPerItem: 'Dozvole po stavci',
-    library_permissionsPerItemText: 'Vrijede za stavku, a za folder i za stavke u njemu, osim ako neka niža stavka ima vlastito pravilo. Crtica znači da za tu stavku ništa nije postavljeno: ona prati foldere iznad sebe, a na kraju zadane dozvole.',
+    library_permissionsPerItemText: 'Pravilo vrijedi za samu stavku. Za folder možete birati: sam folder, stavke u njemu ili oboje. Crtica znači da za tu stavku ništa nije postavljeno: ona prati foldere iznad sebe, a na kraju zadane dozvole.',
     library_rulesThisNode: 'Ova stavka',
     library_rulesBelow: 'Stavke unutar',
     library_rulesEverywhere: 'Svaka stavka',

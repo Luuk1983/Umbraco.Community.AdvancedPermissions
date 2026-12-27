@@ -61,7 +61,7 @@ export default {
     defaultRow: 'Standaard',
     defaultsText: 'Deze gelden voor elke pagina op de site, tenzij een pagina hieronder een eigen regel heeft. Ze bepalen ook wat een groep mag op het hoogste niveau van de contentboom en in de prullenbak. Niet ingesteld betekent dat deze groep de machtiging niet geeft.',
     permissionsPerPage: 'Machtigingen per pagina',
-    permissionsPerPageText: 'Deze gelden voor een pagina en de pagina’s eronder, tenzij een pagina verder naar beneden een eigen regel heeft. Een streepje betekent dat er op die pagina niets is ingesteld: die volgt dan de pagina’s erboven, en uiteindelijk de standaardmachtigingen.',
+    permissionsPerPageText: 'Een regel geldt voor de pagina zelf, de pagina’s eronder, of allebei. Een streepje betekent dat er op die pagina niets is ingesteld: die volgt dan de pagina’s erboven, en uiteindelijk de standaardmachtigingen.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Machtigingen voor %0%',
@@ -256,7 +256,7 @@ export default {
     library_root: 'Standaardmachtigingen',
     library_defaultsText: 'Deze gelden voor elk item in de Library, tenzij een item hieronder een eigen regel heeft. Ze bepalen ook wat een groep mag op het hoogste niveau van de Library en in de prullenbak ervan. Niet ingesteld betekent dat deze groep de machtiging niet geeft.',
     library_permissionsPerItem: 'Machtigingen per item',
-    library_permissionsPerItemText: 'Deze gelden voor een item en, bij een map, voor de items erin, tenzij een item verder naar beneden een eigen regel heeft. Een streepje betekent dat er op dat item niets is ingesteld: dat volgt dan de mappen erboven, en uiteindelijk de standaardmachtigingen.',
+    library_permissionsPerItemText: 'Een regel geldt voor het item zelf. Bij een map kun je kiezen: de map zelf, de items erin, of allebei. Een streepje betekent dat er op dat item niets is ingesteld: dat volgt dan de mappen erboven, en uiteindelijk de standaardmachtigingen.',
     library_rulesThisNode: 'Dit item',
     library_rulesBelow: 'Items erin',
     library_rulesEverywhere: 'Elk item',

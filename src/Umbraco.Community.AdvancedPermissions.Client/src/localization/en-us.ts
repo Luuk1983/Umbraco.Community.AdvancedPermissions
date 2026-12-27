@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Default',
     defaultsText: 'These apply to every page on the site, unless a page below has its own rule. They also decide what a group can do at the top level of the content tree and in the recycle bin. Not set means this group doesn’t give the permission.',
     permissionsPerPage: 'Permissions per page',
-    permissionsPerPageText: 'These apply to a page and the pages below it, unless a page further down has its own rule. A dash means nothing is set on that page: it follows the pages above it, and finally the default permissions.',
+    permissionsPerPageText: 'A rule applies to the page itself, the pages below it, or both. A dash means nothing is set on that page: it follows the pages above it, and finally the default permissions.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Permissions for %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Default permissions',
     library_defaultsText: 'These apply to every item in the Library, unless an item below has its own rule. They also decide what a group can do at the top level of the Library and in its recycle bin. Not set means this group doesn’t give the permission.',
     library_permissionsPerItem: 'Permissions per item',
-    library_permissionsPerItemText: 'These apply to an item and, for a folder, the items inside it, unless an item further down has its own rule. A dash means nothing is set on that item: it follows the folders above it, and finally the default permissions.',
+    library_permissionsPerItemText: 'A rule applies to the item itself. For a folder you can choose: the folder itself, the items inside it, or both. A dash means nothing is set on that item: it follows the folders above it, and finally the default permissions.',
     library_rulesThisNode: 'This item',
     library_rulesBelow: 'Items inside',
     library_rulesEverywhere: 'Every item',

@@ -39,7 +39,7 @@ export default {
     defaultRow: 'Standard',
     defaultsText: 'Disse gjelder for alle sider på nettstedet, med mindre en side nedenfor har sin egen regel. De bestemmer også hva en gruppe kan gjøre på øverste nivå i innholdstreet og i papirkurven. Ikke angitt betyr at denne gruppen ikke gir tillatelsen.',
     permissionsPerPage: 'Tillatelser per side',
-    permissionsPerPageText: 'Disse gjelder for en side og sidene under den, med mindre en side lenger ned har sin egen regel. En strek betyr at ingenting er angitt på den siden: Den følger sidene over den og til slutt standardtillatelsene.',
+    permissionsPerPageText: 'En regel gjelder for selve siden, sidene under den eller begge deler. En strek betyr at ingenting er angitt på den siden: Den følger sidene over den og til slutt standardtillatelsene.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Tillatelser for %0%',
@@ -249,7 +249,7 @@ export default {
     library_root: 'Standardtillatelser',
     library_defaultsText: 'Disse gjelder for alle elementer i Library, med mindre et element nedenfor har sin egen regel. De bestemmer også hva en gruppe kan gjøre på øverste nivå i Library og i papirkurven der. Ikke angitt betyr at denne gruppen ikke gir tillatelsen.',
     library_permissionsPerItem: 'Tillatelser per element',
-    library_permissionsPerItemText: 'Disse gjelder for et element og, for en mappe, elementene inni den, med mindre et element lenger ned har sin egen regel. En strek betyr at ingenting er angitt på det elementet: Det følger mappene over det og til slutt standardtillatelsene.',
+    library_permissionsPerItemText: 'En regel gjelder for selve elementet. For en mappe kan du velge: selve mappen, elementene inni den eller begge deler. En strek betyr at ingenting er angitt på det elementet: Det følger mappene over det og til slutt standardtillatelsene.',
     library_rulesThisNode: 'Dette elementet',
     library_rulesBelow: 'Elementer inni',
     library_rulesEverywhere: 'Alle elementer',

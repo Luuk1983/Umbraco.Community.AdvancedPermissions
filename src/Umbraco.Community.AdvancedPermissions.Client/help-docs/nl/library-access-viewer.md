@@ -1,10 +1,10 @@
-# Library Access Viewer
+# Library-toegangsweergave
 
 Bekijk de effectieve Library-machtigingen van een gebruiker of gebruikersgroep op elk item — met volledige onderbouwing.
 
 ## Waarvoor het dient
 
-Dit is de alleen-lezen tegenhanger van de Library Permissions Editor. Hij toont de volledig opgeloste machtiging voor elke gebruiker of gebruikersgroep op elk library-item, gecombineerd over alle groepen waartoe ze behoren, en legt uit hoe elk resultaat tot stand kwam.
+Dit is de alleen-lezen tegenhanger van de Library-machtigingeneditor. Hij toont de volledig opgeloste machtiging voor elke gebruiker of gebruikersgroep op elk library-item, gecombineerd over alle groepen waartoe ze behoren, en legt uit hoe elk resultaat tot stand kwam.
 
 ## Hoe je het gebruikt
 

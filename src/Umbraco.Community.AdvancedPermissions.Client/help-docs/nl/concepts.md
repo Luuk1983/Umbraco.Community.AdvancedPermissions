@@ -22,19 +22,21 @@ Elke invoer heeft een **bereik** dat bepaalt hoe ver de regel reikt:
 - **Dit knooppunt en onderliggende** — geldt voor het knooppunt en alles eronder.
 - **Alleen onderliggende** — geldt voor de onderliggende, maar niet voor het knooppunt zelf.
 
-Hiermee druk je patronen uit als "vergrendel de takwortel, maar laat alles eronder open" in één invoer.
+In de editors voor contentmachtigingen en Library-machtigingen stel je dit in met twee kolommen: **Deze pagina** en **Pagina’s eronder** (in de Library: **Dit item** en **Items erin**). "Zelfde als deze pagina" is één invoer voor allebei. Wijken ze af, dan krijgt elke kant een eigen invoer.
+
+Hiermee druk je patronen uit als "vergrendel de takwortel, maar laat alles eronder open".
 
 <a id="default-row"></a>
 ## De Standaardmachtigingen
 
-De **Standaardmachtigingen** staan in een eigen blok boven de boom in de editors voor contentmachtigingen, documenttype-machtigingen en Library-machtigingen. Ze vormen de basis: een invoer hier geldt overal, tenzij een specifiekere invoer die overschrijft.
+De **Standaardmachtigingen** staan in een eigen vak in de editors voor contentmachtigingen, documenttype-machtigingen en Library-machtigingen, boven de **Specifieke machtigingen**: de machtigingen die op een pagina of item zijn ingesteld. De Standaardmachtigingen vormen de basis: een invoer hier geldt overal, tenzij een specifiekere invoer die overschrijft.
 
 Ze gelden ook voor de plekken zonder knooppunt om een invoer op te zetten: bovenaan de contentboom en de Library, en in hun prullenbakken. Iets op het hoogste niveau aanmaken, verplaatsen, kopiëren, publiceren of sorteren vraagt die machtiging in de Standaardmachtigingen. Een prullenbak legen of er iets definitief uit verwijderen vraagt **Verwijderen**; een item terugzetten vraagt **Verplaatsen**, en **Node bekijken** om op te zoeken waar het vandaan kwam. Startnodes worden nog steeds eerst gecontroleerd.
 
 <a id="all-users"></a>
 ## De groep Alle gebruikers
 
-De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, ongeacht de groepen waartoe hij behoort. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen. Expliciete groepsinvoeren kunnen het nog steeds overschrijven.
+De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, in welke groepen die ook zit. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen: een Weigeren op het knooppunt zelf gaat vóór elke invoer van een andere groep. Een Weigeren dat alleen wordt overgeërfd, of in de Standaardmachtigingen staat, wijkt voor een Toestaan op het knooppunt zelf.
 
 <a id="priority-override"></a>
 ## Prioriteitsoverschrijving

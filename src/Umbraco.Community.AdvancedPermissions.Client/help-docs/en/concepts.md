@@ -22,19 +22,21 @@ Every entry carries a **scope** that controls how far it reaches:
 - **This Node and Descendants** — applies to the node and everything beneath it.
 - **Descendants Only** — applies to the children but not the node itself.
 
-This lets you express patterns like "lock the branch root, but leave everything beneath it open" in a single entry.
+In the Content and Library Permissions Editors you set this with two columns: **This page** and **Pages below** (in the Library: **This item** and **Items inside**). "Same as this page" is one entry for both. If the two differ, each side gets an entry of its own.
+
+This lets you express patterns like "lock the branch root, but leave everything beneath it open".
 
 <a id="default-row"></a>
 ## The Default permissions
 
-The **Default permissions** have their own block above the tree in the Content, Document Type and Library Permissions editors. They set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
+The **Default permissions** have their own box in the Content, Document Type and Library Permissions editors, above the **Granular permissions**, which are the ones set on a page or item. The Default permissions set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
 
 They also cover the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
 
 <a id="all-users"></a>
 ## The All Users Group
 
-The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry. Explicit group entries can still override it.
+The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
 
 <a id="priority-override"></a>
 ## Priority Override

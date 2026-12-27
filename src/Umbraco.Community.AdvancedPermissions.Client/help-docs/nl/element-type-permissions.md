@@ -1,4 +1,4 @@
-# Library Element Type Permissions
+# Library-elementtype-machtigingeneditor
 
 Bepaal welke elementtypen een gebruikersgroep in de Library mag aanmaken.
 

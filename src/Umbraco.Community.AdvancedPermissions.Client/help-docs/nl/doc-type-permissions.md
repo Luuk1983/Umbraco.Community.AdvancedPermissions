@@ -1,4 +1,4 @@
-# Document Type Permissions Editor
+# Documenttype-machtigingeneditor
 
 Bepaal welke documenttypen een gebruikersgroep mag aanmaken, en waar in de contentboom.
 
@@ -11,14 +11,15 @@ Aanmaken is standaard toegestaan (overal waar Umbraco's eigen toegestane onderli
 ## Hoe je het gebruikt
 
 1. **Kies een gebruikersgroep** en **kies een documenttype** in de werkbalk. Beide zijn nodig voordat de tabel laadt.
-2. **Blader door de contentboom.** De Standaardmachtigingen staan in een eigen blok boven de boom en vormen de basis voor de hele site; de boom toont je contentknooppunten.
+2. **Bekijk de twee vakken.** De **Standaardmachtigingen** vormen de basis voor de hele site. De **Specifieke machtigingen** tonen de contentboom, met wat er op elke pagina is ingesteld.
 3. **Klik op een cel** in de kolom Invoegen om het bereikdialoogvenster te openen.
 4. **Kies Toestaan, Weigeren of Niet ingesteld** voor dit knooppunt — en, als onderliggende moeten afwijken, een aparte status voor hen. Markeer eventueel Prioriteitsoverschrijving.
 5. **Sla** je wijzigingen op.
 
 ## Goed om te weten
 
-- Een gedimde cel of een **N/A**-cel betekent dat het documenttype op dat knooppunt sowieso geen toegestaan onderliggend type is. De regel wordt nog steeds opgelost, maar Umbraco zou het type daar niet aanbieden.
+- **Een streepje** betekent dat er op die pagina niets is ingesteld: die volgt de pagina’s erboven, en uiteindelijk de Standaardmachtigingen.
+- Deze editor laat niet zien of Umbraco het documenttype zelf onder een pagina toestaat. De **Documenttype-toegangsweergave** doet dat wel.
 - Omdat aanmaken standaard is toegestaan, voeg je meestal **Weigeren** toe om specifieke typen te vergrendelen. Een **Toestaan** behoudt alleen een type dat Umbraco daar al toestaat (of wint het terug met Prioriteitsoverschrijving) — het kan geen type toevoegen dat sowieso geen geldig onderliggend type is.
 
 Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.

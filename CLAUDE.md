@@ -59,6 +59,8 @@ Base: `GET|PUT /umbraco/management/api/v1/advanced-permissions/`
 | GET | `/verbs` | All permission verbs with display names |
 | GET | `/tree/root?roleAlias=` | Root content nodes with permission entries |
 | GET | `/tree/children?parentKey=&roleAlias=` | Children of a node |
+| POST | `/tree/with-rules` | The nodes that have entries for a role, with the nodes above them |
+| POST | `/element/tree/with-rules` | The same for the Library |
 | GET | `/permissions?nodeKey=&roleAlias=` | Stored entries for a node+role |
 | PUT | `/permissions` | Save (replace) entries for a node+role |
 | GET | `/effective?userKey=&nodeKey=` | Effective permissions for a user at a node, plus `startNodeAccess` |
@@ -77,7 +79,7 @@ All endpoints require backoffice authentication and return 401 without it. **No 
 - **Scope**: `ThisNodeOnly`, `ThisNodeAndDescendants`, `DescendantsOnly`
 - **Roles**: any user group alias, plus the special `$everyone` role
 - **Resolution priority**: explicit entry on current node > inherited from nearest ancestor > default (deny)
-- **`$everyone`** is evaluated first; explicit role entries can override it
+- **`$everyone`** counts as one of the user's roles: its Deny on the node itself beats every other role, while an inherited or default Deny gives way to another role's Allow on the node itself
 
 ## NuGet Packaging
 

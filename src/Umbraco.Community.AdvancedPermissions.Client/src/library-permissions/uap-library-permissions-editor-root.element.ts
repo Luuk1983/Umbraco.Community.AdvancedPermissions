@@ -997,6 +997,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       belowLabel: this.#localize.term('uap_library_rulesBelow'),
       sameLabel: this.#localize.term('uap_library_rulesSame'),
       notSetText: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesNotSetText'),
+      splitText: this.#localize.term('uap_library_rulesSplitText'),
       removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesRemove'),
       verbs: LIBRARY_VERB_METAS,
       seeds: LIBRARY_VERB_METAS.map((v) => ({

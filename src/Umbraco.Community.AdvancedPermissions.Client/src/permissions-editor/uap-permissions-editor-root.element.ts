@@ -618,6 +618,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       belowLabel: this.#localize.term('uap_rulesBelow'),
       sameLabel: this.#localize.term('uap_rulesSame'),
       notSetText: isVirtualRoot ? '' : this.#localize.term('uap_rulesNotSetText'),
+      splitText: this.#localize.term('uap_rulesSplitText'),
       removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_rulesRemove'),
       verbs: this._verbs,
       seeds: this._verbs.map((v) => ({

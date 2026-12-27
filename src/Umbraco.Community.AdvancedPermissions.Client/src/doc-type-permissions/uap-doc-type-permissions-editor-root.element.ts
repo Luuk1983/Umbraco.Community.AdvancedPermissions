@@ -1400,6 +1400,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       </uap-page-intro>
 
       <uap-selection-panel
+        detached
         .groups=${this.#selectionGroups}
         promptText=${this.#localize.term('uap_docTypePermissions_pickToStart')}
         ctaIcon="icon-diploma"

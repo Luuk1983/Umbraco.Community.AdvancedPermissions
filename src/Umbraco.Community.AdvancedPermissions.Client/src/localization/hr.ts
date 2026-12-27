@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Zadane dozvole',
     defaultRow: 'Zadano',
     defaultsText: 'Ove dozvole vrijede za svaku stranicu na web-mjestu, osim ako stranica u nastavku ima vlastito pravilo. One također određuju što grupa može raditi na najvišoj razini stabla sadržaja i u košu za smeće. Nije postavljeno znači da ova grupa ne daje dozvolu.',
-    permissionsPerPage: 'Dozvole po stranici',
+    permissionsPerPage: 'Detaljne dozvole',
     permissionsPerPageText: 'Pravilo vrijedi za samu stranicu, za stranice ispod nje ili za oboje. Crtica znači da za tu stranicu ništa nije postavljeno: ona slijedi stranice iznad sebe, a na kraju zadane dozvole.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Dodaj nadjačavanje opsega',
     docTypePermissions_notSet: 'Nije postavljeno',
     docTypePermissions_defaultsText: 'Ove dozvole vrijede svugdje na web-mjestu, osim ako stranica u nastavku ima vlastito pravilo. Nije postavljeno znači da je vrsta dokumenta dostupna svugdje gdje je Umbraco dopušta.',
-    docTypePermissions_perPage: 'Dozvole za umetanje po stranici',
+    docTypePermissions_perPage: 'Detaljne dozvole',
     docTypePermissions_noResults: 'Nije pronađena nijedna vrsta dokumenta.',
     docTypePermissions_useRoot: 'Koristi korijen',
     docTypePermissions_pickedNode: 'Čvor:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Stavka Library',
     library_root: 'Zadane dozvole',
     library_defaultsText: 'Ove dozvole vrijede za svaku stavku u Library, osim ako stavka u nastavku ima vlastito pravilo. One također određuju što grupa može raditi na najvišoj razini Library i u njezinu košu za smeće. Nije postavljeno znači da ova grupa ne daje dozvolu.',
-    library_permissionsPerItem: 'Dozvole po stavci',
+    library_permissionsPerItem: 'Detaljne dozvole',
     library_permissionsPerItemText: 'Pravilo vrijedi za samu stavku. Za mapu možete birati: sama mapa, stavke u njoj ili oboje. Crtica znači da za tu stavku ništa nije postavljeno: ona slijedi mape iznad sebe, a na kraju zadane dozvole.',
     library_rulesThisNode: 'Ova stavka',
     library_rulesBelow: 'Stavke unutra',

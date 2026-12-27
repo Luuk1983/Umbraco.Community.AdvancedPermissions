@@ -60,7 +60,7 @@ export default {
     contentRoot: 'Standaardmachtigingen',
     defaultRow: 'Standaard',
     defaultsText: 'Deze gelden voor elke pagina op de site, tenzij een pagina hieronder een eigen regel heeft. Ze bepalen ook wat een groep mag op het hoogste niveau van de contentboom en in de prullenbak. Niet ingesteld betekent dat deze groep de machtiging niet geeft.',
-    permissionsPerPage: 'Machtigingen per pagina',
+    permissionsPerPage: 'Specifieke machtigingen',
     permissionsPerPageText: 'Een regel geldt voor de pagina zelf, de pagina’s eronder, of allebei. Een streepje betekent dat er op die pagina niets is ingesteld: die volgt dan de pagina’s erboven, en uiteindelijk de standaardmachtigingen.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -231,7 +231,7 @@ export default {
     docTypePermissions_addScopeNode: 'Bereik per pagina toevoegen',
     docTypePermissions_notSet: 'Niet ingesteld',
     docTypePermissions_defaultsText: 'Deze gelden overal op de site, tenzij een pagina hieronder een eigen regel heeft. Niet ingesteld betekent dat het documenttype beschikbaar is overal waar Umbraco het toestaat.',
-    docTypePermissions_perPage: 'Invoegen per pagina',
+    docTypePermissions_perPage: 'Specifieke machtigingen',
     docTypePermissions_noResults: 'Geen documenttypes gevonden.',
     docTypePermissions_useRoot: 'Gebruik root',
     docTypePermissions_pickedNode: 'Pagina:',
@@ -255,7 +255,7 @@ export default {
     library_nodeHeader: 'Library-item',
     library_root: 'Standaardmachtigingen',
     library_defaultsText: 'Deze gelden voor elk item in de Library, tenzij een item hieronder een eigen regel heeft. Ze bepalen ook wat een groep mag op het hoogste niveau van de Library en in de prullenbak ervan. Niet ingesteld betekent dat deze groep de machtiging niet geeft.',
-    library_permissionsPerItem: 'Machtigingen per item',
+    library_permissionsPerItem: 'Specifieke machtigingen',
     library_permissionsPerItemText: 'Een regel geldt voor het item zelf. Bij een map kun je kiezen: de map zelf, de items erin, of allebei. Een streepje betekent dat er op dat item niets is ingesteld: dat volgt dan de mappen erboven, en uiteindelijk de standaardmachtigingen.',
     library_rulesThisNode: 'Dit item',
     library_rulesBelow: 'Items erin',

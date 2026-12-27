@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permessi predefiniti',
     defaultRow: 'Predefinito',
     defaultsText: 'Si applicano a ogni pagina del sito, a meno che una pagina qui sotto non abbia una propria regola. Determinano anche cosa può fare un gruppo al livello superiore dell’albero dei contenuti e nel cestino. Non impostato significa che questo gruppo non concede il permesso.',
-    permissionsPerPage: 'Permessi per pagina',
+    permissionsPerPage: 'Permessi granulari',
     permissionsPerPageText: 'Una regola si applica alla pagina stessa, alle pagine sottostanti o a entrambe. Un trattino significa che su quella pagina non è impostato nulla: segue le pagine superiori e, infine, i permessi predefiniti.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Aggiungi sostituzione dell’ambito',
     docTypePermissions_notSet: 'Non impostato',
     docTypePermissions_defaultsText: 'Si applicano ovunque nel sito, a meno che una pagina qui sotto non abbia una propria regola. Non impostato significa che il tipo di documento è disponibile ovunque Umbraco lo consenta.',
-    docTypePermissions_perPage: 'Permessi di inserimento per pagina',
+    docTypePermissions_perPage: 'Permessi granulari',
     docTypePermissions_noResults: 'Nessun tipo di documento trovato.',
     docTypePermissions_useRoot: 'Usa root',
     docTypePermissions_pickedNode: 'Nodo:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Elemento della Library',
     library_root: 'Permessi predefiniti',
     library_defaultsText: 'Si applicano a ogni elemento della Library, a meno che un elemento qui sotto non abbia una propria regola. Determinano anche cosa può fare un gruppo al livello superiore della Library e nel suo cestino. Non impostato significa che questo gruppo non concede il permesso.',
-    library_permissionsPerItem: 'Permessi per elemento',
+    library_permissionsPerItem: 'Permessi granulari',
     library_permissionsPerItemText: 'Una regola si applica all’elemento stesso. Per una cartella puoi scegliere: la cartella stessa, gli elementi all’interno o entrambi. Un trattino significa che su quell’elemento non è impostato nulla: segue le cartelle superiori e, infine, i permessi predefiniti.',
     library_rulesThisNode: 'Questo elemento',
     library_rulesBelow: 'Elementi all’interno',

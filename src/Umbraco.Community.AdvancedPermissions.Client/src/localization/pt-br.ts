@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permissões padrão',
     defaultRow: 'Padrão',
     defaultsText: 'Elas se aplicam a todas as páginas do site, a menos que uma página abaixo tenha sua própria regra. Também determinam o que um grupo pode fazer no nível superior da árvore de conteúdo e na lixeira. Não definido significa que este grupo não concede a permissão.',
-    permissionsPerPage: 'Permissões por página',
+    permissionsPerPage: 'Permissões granulares',
     permissionsPerPageText: 'Uma regra se aplica à própria página, às páginas abaixo dela ou a ambas. Um traço significa que nada está definido nessa página: ela segue as páginas acima e, por fim, as permissões padrão.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Adicionar substituição de escopo',
     docTypePermissions_notSet: 'Não definido',
     docTypePermissions_defaultsText: 'Elas se aplicam em todo o site, a menos que uma página abaixo tenha sua própria regra. Não definido significa que o tipo de documento está disponível onde quer que o Umbraco o permita.',
-    docTypePermissions_perPage: 'Permissões de inserção por página',
+    docTypePermissions_perPage: 'Permissões granulares',
     docTypePermissions_noResults: 'Nenhum tipo de documento encontrado.',
     docTypePermissions_useRoot: 'Usar raiz',
     docTypePermissions_pickedNode: 'Nó:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Item da Library',
     library_root: 'Permissões padrão',
     library_defaultsText: 'Elas se aplicam a todos os itens da Library, a menos que um item abaixo tenha sua própria regra. Também determinam o que um grupo pode fazer no nível superior da Library e na lixeira dela. Não definido significa que este grupo não concede a permissão.',
-    library_permissionsPerItem: 'Permissões por item',
+    library_permissionsPerItem: 'Permissões granulares',
     library_permissionsPerItemText: 'Uma regra se aplica ao próprio item. No caso de uma pasta, você pode escolher: a própria pasta, os itens dentro dela ou ambos. Um traço significa que nada está definido nesse item: ele segue as pastas acima e, por fim, as permissões padrão.',
     library_rulesThisNode: 'Este item',
     library_rulesBelow: 'Itens dentro',

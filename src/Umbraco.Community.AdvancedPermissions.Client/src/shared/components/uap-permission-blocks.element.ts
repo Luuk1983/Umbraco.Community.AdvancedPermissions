@@ -3,7 +3,7 @@ import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
 /**
- * Lays out a permissions editor as two blocks: the default permissions, and below them the
+ * Lays out a permissions editor as two boxes: the default permissions, and below them the
  * tree. Each has a title and an explanation.
  *
  * The host puts a table in each slot and styles both with `permissionTableStyles`. This element makes
@@ -28,74 +28,56 @@ export class UapPermissionBlocksElement extends UmbLitElement {
   /** Explains what the permissions in the tree do. */
   @property() treeText = '';
 
+  /**
+   * Scrolls the other table along when one is scrolled sideways.
+   * @param e The scroll event.
+   */
+  #onScroll(e: Event): void {
+    const { scrollLeft } = e.currentTarget as HTMLElement;
+    // Setting the position it already has raises no event, so this does not go back and forth.
+    for (const scroller of this.renderRoot.querySelectorAll('.scroller')) scroller.scrollLeft = scrollLeft;
+  }
+
   override render(): TemplateResult {
     return html`
-      <div class="scroller">
-        <section class="block">
-          <h4>${this.defaultsTitle}</h4>
-          <p>${this.defaultsText}</p>
-          <slot name="defaults"></slot>
-        </section>
-        ${this.treeTitle
-          ? html`<section class="block">
-              <div class="tree-head">
-                <h4>${this.treeTitle}</h4>
-                <slot name="tree-actions"></slot>
-              </div>
-              <p>${this.treeText}</p>
-              <slot name="tree"></slot>
-              <div class="tree-foot"><slot name="tree-footer"></slot></div>
-            </section>`
-          : nothing}
-      </div>
+      <uui-box headline=${this.defaultsTitle}>
+        <p>${this.defaultsText}</p>
+        <div class="scroller" @scroll=${(e: Event) => this.#onScroll(e)}><slot name="defaults"></slot></div>
+      </uui-box>
+      ${this.treeTitle
+        ? html`<uui-box headline=${this.treeTitle}>
+            <slot name="tree-actions" slot="header-actions"></slot>
+            <p>${this.treeText}</p>
+            <div class="scroller" @scroll=${(e: Event) => this.#onScroll(e)}><slot name="tree"></slot></div>
+            <slot name="tree-footer"></slot>
+          </uui-box>`
+        : nothing}
     `;
   }
 
   static override styles = css`
-    /* The container the explanations measure themselves against, see below. */
-    :host { display: block; container-type: inline-size; }
-
-    /* A grid, so that both blocks get the width of the widest and their tables are equally wide. */
-    .scroller {
+    :host {
+      /* The padding of the boxes. The tables use it too, to stay in line with the text while scrolling. */
+      --uap-block-padding: var(--uui-size-space-5, 18px);
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--uui-size-space-5, 18px);
+      /* The container that a row wider than what is visible measures itself against. */
+      container-type: inline-size;
+    }
+
+    uui-box { --uui-box-default-padding: var(--uap-block-padding); }
+
+    /* Up to the edges of the box, so that the table scrolls below them and not halfway. */
+    .scroller {
       overflow-x: auto;
-    }
-
-    .block {
-      box-sizing: border-box;
-      min-width: min-content;
-      padding: 14px;
-      border: 1px solid var(--uui-color-border);
-      border-radius: var(--uui-border-radius, 6px);
-    }
-
-    /* Stay in view while the tables scroll sideways, and never get wider than what is visible: the
-       block itself can be wider than that. 30px is the padding and border on both sides. */
-    h4, p {
-      position: sticky;
-      left: 14px;
-      width: fit-content;
-      max-width: min(80ch, calc(100cqi - 30px));
-    }
-
-    h4 { margin: 0; }
-
-    .tree-head, .tree-foot {
-      position: sticky;
-      left: 14px;
-      width: calc(100cqi - 30px);
-    }
-
-    .tree-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--uui-size-space-4, 12px);
+      margin: 0 calc(-1 * var(--uap-block-padding));
+      padding: 0 var(--uap-block-padding);
     }
 
     p {
-      margin: 4px 0 var(--uui-size-space-4, 12px);
+      max-width: 80ch;
+      margin: 0 0 var(--uui-size-space-4, 12px);
       color: var(--uui-color-text-alt);
       line-height: 1.5;
     }

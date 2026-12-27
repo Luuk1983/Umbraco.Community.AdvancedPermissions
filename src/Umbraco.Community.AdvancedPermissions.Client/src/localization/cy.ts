@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Hawliau diofyn',
     defaultRow: 'Diofyn',
     defaultsText: 'Mae’r rhain yn gymwys i bob tudalen ar y wefan, oni bai bod gan dudalen isod ei rheol ei hun. Maen nhw hefyd yn penderfynu beth all grŵp ei wneud ar lefel uchaf y goeden gynnwys ac yn y bin ailgylchu. Mae Heb ei osod yn golygu nad yw’r grŵp hwn yn rhoi’r hawl.',
-    permissionsPerPage: 'Hawliau fesul tudalen',
+    permissionsPerPage: 'Hawliau gronynnog',
     permissionsPerPageText: 'Mae rheol yn gymwys i’r dudalen ei hun, i’r tudalennau oddi tani, neu i’r ddau. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar y dudalen honno: mae’n dilyn y tudalennau uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Ychwanegu diystyriad cwmpas',
     docTypePermissions_notSet: 'Heb ei osod',
     docTypePermissions_defaultsText: 'Mae’r rhain yn gymwys ym mhobman ar y wefan, oni bai bod gan dudalen isod ei rheol ei hun. Mae Heb ei osod yn golygu bod y math o ddogfen ar gael ble bynnag mae Umbraco yn ei ganiatáu.',
-    docTypePermissions_perPage: 'Hawliau mewnosod fesul tudalen',
+    docTypePermissions_perPage: 'Hawliau gronynnog',
     docTypePermissions_noResults: 'Ni chanfuwyd unrhyw fathau o ddogfen.',
     docTypePermissions_useRoot: 'Defnyddio’r gwraidd',
     docTypePermissions_pickedNode: 'Nod:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Eitem Library',
     library_root: 'Hawliau diofyn',
     library_defaultsText: 'Mae’r rhain yn gymwys i bob eitem yn y Library, oni bai bod gan eitem isod ei rheol ei hun. Maen nhw hefyd yn penderfynu beth all grŵp ei wneud ar lefel uchaf y Library ac yn ei bin ailgylchu. Mae Heb ei osod yn golygu nad yw’r grŵp hwn yn rhoi’r hawl.',
-    library_permissionsPerItem: 'Hawliau fesul eitem',
+    library_permissionsPerItem: 'Hawliau gronynnog',
     library_permissionsPerItemText: 'Mae rheol yn gymwys i’r eitem ei hun. Yn achos ffolder gallwch ddewis: y ffolder ei hun, yr eitemau y tu mewn iddi, neu’r ddau. Mae llinell doriad yn golygu nad oes dim wedi’i osod ar yr eitem honno: mae’n dilyn y ffolderi uwch ei phen, ac yn y pen draw yr hawliau diofyn.',
     library_rulesThisNode: 'Yr eitem hon',
     library_rulesBelow: 'Eitemau y tu mewn',

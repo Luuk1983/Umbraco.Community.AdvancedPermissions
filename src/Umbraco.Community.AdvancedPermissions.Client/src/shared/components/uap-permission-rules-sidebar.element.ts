@@ -55,7 +55,7 @@ export interface RulesSidebarInput {
   belowLabel: string;
   /** The label of the choice that lets what is below follow the node. */
   sameLabel: string;
-  /** Explains what it means when nothing is chosen. Empty when the text above says so already. */
+  /** Explains what it means when nothing is chosen. */
   notSetText: string;
   /** Explains the two halves of a result that differs for what is below the node. */
   splitText: string;
@@ -446,17 +446,22 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   /**
    * Renders one entry of the explanation.
    * @param sample What it is about, as it looks elsewhere.
-   * @param term Its name.
-   * @param text What it means.
-   * @param wide Whether it takes the whole width.
+   * @param name Its name.
+   * @param text What it means, behind a question mark. Empty when the name says it all.
    * @returns The entry.
    */
-  #renderMeaning(sample: TemplateResult, term: string, text: string, wide = false): TemplateResult {
-    return html`<li class=${wide ? 'wide' : ''}><span class="sample">${sample}</span><span><strong>${term}</strong> ${text}</span></li>`;
+  #renderMeaning(sample: TemplateResult, name: string, text = ''): TemplateResult {
+    return html`
+      <li>
+        <span class="sample">${sample}</span>
+        <strong>${name}</strong>
+        ${text ? html`<uap-help-tip label=${this.#localize.term('uap_rulesMeaning', name)} text=${text}></uap-help-tip>` : nothing}
+      </li>
+    `;
   }
 
   /**
-   * Renders what to do here and what the choices mean.
+   * Renders what to do here and what the choices mean. Kept small, so that the permissions stay in view.
    * @param input What is shown.
    * @param hasBelow Whether there are separate choices for what is below the node.
    * @returns The box.
@@ -465,24 +470,17 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     const block = (info: CellInfo): TemplateResult => html`<uap-perm-block .info=${info}></uap-perm-block>`;
     const term = (key: string): string => this.#localize.term(key);
     return html`
-      <uui-box class="explanation" headline=${term('uap_rulesHowItWorks')}>
-        <uui-button slot="header-actions" look="outline" compact label=${term('uap_help_learnMore')} @click=${() => this.#openHelp()}>
-          <umb-icon name="icon-help-alt"></umb-icon>
-          ${term('uap_help_learnMore')}
-        </uui-button>
+      <uui-box class="explanation">
         ${input.text ? html`<p>${input.text}</p>` : nothing}
         <ul>
-          ${this.#renderMeaning(block(SAMPLES.allow), term('uap_allow'), term('uap_rulesAllowText'))}
-          ${this.#renderMeaning(block(SAMPLES.deny), term('uap_deny'), term('uap_rulesDenyText'))}
-          ${input.notSetText
-            ? this.#renderMeaning(block(SAMPLES.notSet), term('uap_rulesNotSet'), input.notSetText, !hasBelow)
-            : nothing}
+          ${this.#renderMeaning(block(SAMPLES.allow), term('uap_allow'))}
+          ${this.#renderMeaning(block(SAMPLES.deny), term('uap_deny'))}
+          ${this.#renderMeaning(block(SAMPLES.notSet), term('uap_rulesNotSet'), input.notSetText)}
           ${hasBelow ? this.#renderMeaning(block(SAMPLES.split), term('uap_rulesSplit'), input.splitText) : nothing}
           ${this.#renderMeaning(
             html`<umb-icon class="flag" name="icon-flag"></umb-icon>`,
             term('uap_priorityOverride'),
             term('uap_rulesOverrideText'),
-            true,
           )}
         </ul>
       </uui-box>
@@ -497,10 +495,20 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   #renderContent(input: RulesSidebarInput): TemplateResult {
     const sides = this.#sides;
     return html`
-      <umb-body-layout headline=${input.headline}>
-        <div class="node">
-          <span class="name"><umb-icon name=${input.icon}></umb-icon><strong>${input.nodeName}</strong></span>
-          ${input.nodePath.length > 0 ? html`<span class="path">${input.nodePath.join(' › ')}</span>` : nothing}
+      <umb-body-layout>
+        <div slot="header" class="header">
+          <div class="titles">
+            <h3>${input.headline}</h3>
+            <div class="node" title=${[...input.nodePath, input.nodeName].join(' › ')}>
+              <umb-icon name=${input.icon}></umb-icon>
+              <strong>${input.nodeName}</strong>
+              ${input.nodePath.length > 0 ? html`<span class="path">${input.nodePath.join(' › ')}</span>` : nothing}
+            </div>
+          </div>
+          <uui-button look="outline" compact label=${this.#localize.term('uap_help_learnMore')} @click=${() => this.#openHelp()}>
+            <umb-icon name="icon-help-alt"></umb-icon>
+            ${this.#localize.term('uap_help_learnMore')}
+          </uui-button>
         </div>
         ${this.#renderExplanation(input, sides.length > 1)}
         <uui-box class="permissions">
@@ -572,40 +580,40 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     }
     dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 
-    .node {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--uui-size-space-1) var(--uui-size-space-3);
-    }
-    .name { display: flex; gap: var(--uui-size-space-3); }
-    .name umb-icon { flex-shrink: 0; margin-top: 3px; }
-    .node strong { overflow-wrap: anywhere; font-size: var(--uui-type-h5-size, 16px); }
-    .path { color: var(--uui-color-text-alt); }
-    .path { overflow-wrap: anywhere; }
+    .header { flex: 1; display: flex; align-items: center; gap: var(--uui-size-space-5); min-width: 0; }
+    .header uui-button { flex: none; margin-left: auto; }
+    .header uui-button umb-icon { margin-right: var(--uui-size-space-1); }
+    .titles { min-width: 0; }
+    h3 { margin: 0; font-size: var(--uui-type-h5-size, 16px); line-height: 1.4; }
+    h3, .node { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .node { display: flex; align-items: center; gap: var(--uui-size-space-2); line-height: 1.4; }
+    .node umb-icon { flex: none; }
+    .node strong, .path { overflow: hidden; text-overflow: ellipsis; }
+    /* The way to the page gives in before its name does. */
+    .node strong { flex: 0 1 auto; font-weight: normal; }
+    .path { flex: 0 1000 auto; color: var(--uui-color-text-alt); }
+
     /* Lines the text up with the content above: the button has room around it. */
     .remove { margin-left: var(--uui-size-space-2); }
 
-    .explanation { margin: var(--uui-size-space-5) 0; }
-    .explanation uui-button umb-icon { margin-right: var(--uui-size-space-1); }
-    .explanation p { margin: 0 0 var(--uui-size-space-5); line-height: 1.5; }
+    .explanation {
+      --uui-box-default-padding: var(--uui-size-space-4) var(--uui-size-space-5);
+      margin-bottom: var(--uui-size-space-5);
+    }
+    .explanation p { margin: 0 0 var(--uui-size-space-3); line-height: 1.5; }
     .explanation ul {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--uui-size-space-4) var(--uui-size-space-6);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--uui-size-space-3) var(--uui-size-space-6);
       margin: 0;
       padding: 0;
       list-style: none;
-      line-height: 1.5;
     }
-    .explanation li { display: flex; align-items: flex-start; gap: var(--uui-size-space-4); }
-    .explanation li.wide { grid-column: 1 / -1; }
-    .explanation strong { margin-right: var(--uui-size-space-1); }
-    /* As wide as a block in the table, so that both look the same. */
-    .sample { flex: 0 0 52px; text-align: center; }
-    .sample uap-perm-block { pointer-events: none; }
-    /* The first line is level with the middle of the block. */
-    .sample + span { padding-top: 2px; }
+    .explanation li { display: flex; align-items: center; gap: var(--uui-size-space-2); white-space: nowrap; }
+    .explanation strong { font-weight: normal; }
+    .sample { display: inline-flex; min-width: 40px; }
+    .sample uap-perm-block { width: 40px; --uap-perm-block-height: 24px; pointer-events: none; }
+    .sample:has(.flag) { min-width: 0; }
     .flag { display: inline-flex; padding: 5px; border-radius: var(--uui-border-radius); background: oklch(85% 0.15 90); color: #3b2c00; }
 
     .permissions { --uui-box-default-padding: 0; container-type: inline-size; }
@@ -695,10 +703,6 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
         color: var(--uui-color-text-alt);
       }
       .na { display: flex; }
-    }
-
-    @media (max-width: 640px) {
-      .explanation ul { grid-template-columns: 1fr; }
     }
 
     /* The same tinted look as the scope dialog's warning and the grid's banner. */

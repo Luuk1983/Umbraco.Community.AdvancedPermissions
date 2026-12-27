@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Standardberechtigungen',
     defaultRow: 'Standard',
     defaultsText: 'Diese gelten für jede Seite der Website, es sei denn, eine Seite weiter unten hat eine eigene Regel. Sie bestimmen auch, was eine Gruppe auf der obersten Ebene des Inhaltsbaums und im Papierkorb tun darf. Nicht festgelegt bedeutet, dass diese Gruppe die Berechtigung nicht erteilt.',
-    permissionsPerPage: 'Berechtigungen pro Seite',
+    permissionsPerPage: 'Detaillierte Berechtigungen',
     permissionsPerPageText: 'Eine Regel gilt für die Seite selbst, für die Seiten darunter oder für beides. Ein Strich bedeutet, dass auf dieser Seite nichts festgelegt ist: Sie folgt den Seiten darüber und zuletzt den Standardberechtigungen.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Bereichs\u00fcberschreibung hinzuf\u00fcgen',
     docTypePermissions_notSet: 'Nicht gesetzt',
     docTypePermissions_defaultsText: 'Diese gelten überall auf der Website, es sei denn, eine Seite weiter unten hat eine eigene Regel. Nicht festgelegt bedeutet, dass der Dokumenttyp überall verfügbar ist, wo Umbraco ihn zulässt.',
-    docTypePermissions_perPage: 'Einfügeberechtigungen pro Seite',
+    docTypePermissions_perPage: 'Detaillierte Berechtigungen',
     docTypePermissions_noResults: 'Keine Dokumenttypen gefunden.',
     docTypePermissions_useRoot: 'Root verwenden',
     docTypePermissions_pickedNode: 'Knoten:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Library-Element',
     library_root: 'Standardberechtigungen',
     library_defaultsText: 'Diese gelten für jedes Element in der Library, es sei denn, ein Element weiter unten hat eine eigene Regel. Sie bestimmen auch, was eine Gruppe auf der obersten Ebene der Library und in ihrem Papierkorb tun darf. Nicht festgelegt bedeutet, dass diese Gruppe die Berechtigung nicht erteilt.',
-    library_permissionsPerItem: 'Berechtigungen pro Element',
+    library_permissionsPerItem: 'Detaillierte Berechtigungen',
     library_permissionsPerItemText: 'Eine Regel gilt für das Element selbst. Bei einem Ordner können Sie wählen: der Ordner selbst, die enthaltenen Elemente oder beides. Ein Strich bedeutet, dass für dieses Element nichts festgelegt ist: Es folgt den Ordnern darüber und zuletzt den Standardberechtigungen.',
     library_rulesThisNode: 'Dieses Element',
     library_rulesBelow: 'Enthaltene Elemente',

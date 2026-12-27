@@ -38,7 +38,7 @@ export default {
     contentRoot: 'الأذونات الافتراضية',
     defaultRow: 'الافتراضي',
     defaultsText: 'تنطبق هذه الأذونات على كل صفحة في الموقع، ما لم تكن لصفحة أدناه قاعدة خاصة بها. وتحدد أيضًا ما يمكن للمجموعة فعله في المستوى الأعلى من شجرة المحتوى وفي سلة المحذوفات. «غير معيّن» يعني أن هذه المجموعة لا تمنح الإذن.',
-    permissionsPerPage: 'الأذونات لكل صفحة',
+    permissionsPerPage: 'الأذونات التفصيلية',
     permissionsPerPageText: 'تنطبق القاعدة على الصفحة نفسها أو الصفحات التي تحتها أو كليهما. تعني الشرطة أنه لم يتم تعيين شيء لتلك الصفحة: فهي تتبع الصفحات التي فوقها، ثم الأذونات الافتراضية.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'إضافة تجاوز للنطاق',
     docTypePermissions_notSet: 'غير معيّن',
     docTypePermissions_defaultsText: 'تنطبق هذه الأذونات في كل مكان في الموقع، ما لم تكن لصفحة أدناه قاعدة خاصة بها. «غير معيّن» يعني أن نوع الوثيقة متاح حيثما يسمح به Umbraco.',
-    docTypePermissions_perPage: 'أذونات الإدراج لكل صفحة',
+    docTypePermissions_perPage: 'الأذونات التفصيلية',
     docTypePermissions_noResults: 'لم يُعثر على أنواع وثائق.',
     docTypePermissions_useRoot: 'استخدام الجذر',
     docTypePermissions_pickedNode: 'العقدة:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'عنصر Library',
     library_root: 'الأذونات الافتراضية',
     library_defaultsText: 'تنطبق هذه الأذونات على كل عنصر في Library، ما لم تكن لعنصر أدناه قاعدة خاصة به. وتحدد أيضًا ما يمكن للمجموعة فعله في المستوى الأعلى من Library وفي سلة محذوفاتها. «غير معيّن» يعني أن هذه المجموعة لا تمنح الإذن.',
-    library_permissionsPerItem: 'الأذونات لكل عنصر',
+    library_permissionsPerItem: 'الأذونات التفصيلية',
     library_permissionsPerItemText: 'تنطبق القاعدة على العنصر نفسه. وبالنسبة إلى المجلد يمكنك الاختيار: المجلد نفسه أو العناصر الموجودة داخله أو كليهما. تعني الشرطة أنه لم يتم تعيين شيء لذلك العنصر: فهو يتبع المجلدات التي فوقه، ثم الأذونات الافتراضية.',
     library_rulesThisNode: 'هذا العنصر',
     library_rulesBelow: 'العناصر بالداخل',

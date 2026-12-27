@@ -38,7 +38,7 @@ export default {
     contentRoot: '默认权限',
     defaultRow: '默认',
     defaultsText: '除非下方的页面有自己的规则，否则这些权限适用于网站上的每个页面。它们还决定用户组在内容树的顶层和回收站中可以执行的操作。“未设置”表示该用户组不授予此权限。',
-    permissionsPerPage: '各页面的权限',
+    permissionsPerPage: '细粒度权限',
     permissionsPerPageText: '规则适用于页面本身、其下方的页面，或两者。横线表示该页面未设置任何内容：它会遵循上方的页面，最后遵循默认权限。',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: '添加范围覆盖',
     docTypePermissions_notSet: '未设置',
     docTypePermissions_defaultsText: '除非下方的页面有自己的规则，否则这些权限适用于整个网站。“未设置”表示在 Umbraco 允许的任何位置都可以使用该文档类型。',
-    docTypePermissions_perPage: '各页面的插入权限',
+    docTypePermissions_perPage: '细粒度权限',
     docTypePermissions_noResults: '未找到文档类型。',
     docTypePermissions_useRoot: '使用根节点',
     docTypePermissions_pickedNode: '节点：',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Library 项',
     library_root: '默认权限',
     library_defaultsText: '除非下方的项有自己的规则，否则这些权限适用于 Library 中的每一项。它们还决定用户组在 Library 的顶层及其回收站中可以执行的操作。“未设置”表示该用户组不授予此权限。',
-    library_permissionsPerItem: '各项的权限',
+    library_permissionsPerItem: '细粒度权限',
     library_permissionsPerItemText: '规则适用于该项本身。如果是文件夹，您可以选择：文件夹本身、其中的项，或两者。横线表示该项未设置任何内容：它会遵循上方的文件夹，最后遵循默认权限。',
     library_rulesThisNode: '此项',
     library_rulesBelow: '其中的项',

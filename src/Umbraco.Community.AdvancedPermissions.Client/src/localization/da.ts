@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Standardtilladelser',
     defaultRow: 'Standard',
     defaultsText: 'Disse gælder for alle sider på webstedet, medmindre en side nedenfor har sin egen regel. De bestemmer også, hvad en gruppe kan gøre på øverste niveau i indholdstræet og i papirkurven. Ikke indstillet betyder, at denne gruppe ikke giver tilladelsen.',
-    permissionsPerPage: 'Tilladelser pr. side',
+    permissionsPerPage: 'Granulære tilladelser',
     permissionsPerPageText: 'En regel gælder for selve siden, siderne under den eller begge dele. En streg betyder, at intet er indstillet på den side: Den følger siderne over den og til sidst standardtilladelserne.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Tilføj omfangstilsidesættelse',
     docTypePermissions_notSet: 'Ikke indstillet',
     docTypePermissions_defaultsText: 'Disse gælder overalt på webstedet, medmindre en side nedenfor har sin egen regel. Ikke indstillet betyder, at dokumenttypen er tilgængelig overalt, hvor Umbraco tillader den.',
-    docTypePermissions_perPage: 'Indsættelsestilladelser pr. side',
+    docTypePermissions_perPage: 'Granulære tilladelser',
     docTypePermissions_noResults: 'Ingen dokumenttyper fundet.',
     docTypePermissions_useRoot: 'Brug rod',
     docTypePermissions_pickedNode: 'Node:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Library-element',
     library_root: 'Standardtilladelser',
     library_defaultsText: 'Disse gælder for alle elementer i Library, medmindre et element nedenfor har sin egen regel. De bestemmer også, hvad en gruppe kan gøre på øverste niveau i Library og i dens papirkurv. Ikke indstillet betyder, at denne gruppe ikke giver tilladelsen.',
-    library_permissionsPerItem: 'Tilladelser pr. element',
+    library_permissionsPerItem: 'Granulære tilladelser',
     library_permissionsPerItemText: 'En regel gælder for selve elementet. For en mappe kan du vælge: selve mappen, elementerne i den eller begge dele. En streg betyder, at intet er indstillet på det element: Det følger mapperne over det og til sidst standardtilladelserne.',
     library_rulesThisNode: 'Dette element',
     library_rulesBelow: 'Elementer indeni',

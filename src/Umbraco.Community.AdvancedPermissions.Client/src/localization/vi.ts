@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Quyền mặc định',
     defaultRow: 'Mặc định',
     defaultsText: 'Các quyền này áp dụng cho mọi trang trên trang web, trừ khi một trang bên dưới có quy tắc riêng. Chúng cũng quyết định nhóm có thể làm gì ở cấp cao nhất của cây nội dung và trong thùng rác. Không đặt nghĩa là nhóm này không cấp quyền đó.',
-    permissionsPerPage: 'Quyền theo trang',
+    permissionsPerPage: 'Quyền chi tiết',
     permissionsPerPageText: 'Quy tắc áp dụng cho chính trang đó, các trang bên dưới hoặc cả hai. Dấu gạch ngang nghĩa là chưa đặt gì cho trang đó: trang theo các trang phía trên và cuối cùng là quyền mặc định.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Thêm ghi đè phạm vi',
     docTypePermissions_notSet: 'Chưa đặt',
     docTypePermissions_defaultsText: 'Các quyền này áp dụng ở mọi nơi trên trang web, trừ khi một trang bên dưới có quy tắc riêng. Không đặt nghĩa là loại tài liệu có sẵn ở bất cứ nơi nào Umbraco cho phép.',
-    docTypePermissions_perPage: 'Quyền chèn theo trang',
+    docTypePermissions_perPage: 'Quyền chi tiết',
     docTypePermissions_noResults: 'Không tìm thấy loại tài liệu nào.',
     docTypePermissions_useRoot: 'Dùng gốc',
     docTypePermissions_pickedNode: 'Nút:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Mục Library',
     library_root: 'Quyền mặc định',
     library_defaultsText: 'Các quyền này áp dụng cho mọi mục trong Library, trừ khi một mục bên dưới có quy tắc riêng. Chúng cũng quyết định nhóm có thể làm gì ở cấp cao nhất của Library và trong thùng rác của Library. Không đặt nghĩa là nhóm này không cấp quyền đó.',
-    library_permissionsPerItem: 'Quyền theo mục',
+    library_permissionsPerItem: 'Quyền chi tiết',
     library_permissionsPerItemText: 'Quy tắc áp dụng cho chính mục đó. Với thư mục, bạn có thể chọn: chính thư mục đó, các mục trong đó hoặc cả hai. Dấu gạch ngang nghĩa là chưa đặt gì cho mục đó: mục theo các thư mục phía trên và cuối cùng là quyền mặc định.',
     library_rulesThisNode: 'Mục này',
     library_rulesBelow: 'Các mục bên trong',

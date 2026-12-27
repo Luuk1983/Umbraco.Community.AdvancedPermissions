@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permisos predeterminados',
     defaultRow: 'Predeterminado',
     defaultsText: 'Se aplican a todas las páginas del sitio, salvo que una página de abajo tenga su propia regla. También determinan lo que un grupo puede hacer en el nivel superior del árbol de contenido y en la papelera. No establecido significa que este grupo no concede el permiso.',
-    permissionsPerPage: 'Permisos por página',
+    permissionsPerPage: 'Permisos granulares',
     permissionsPerPageText: 'Una regla se aplica a la propia página, a las páginas que hay debajo o a ambas. Un guion significa que no hay nada establecido en esa página: sigue a las páginas de arriba y, por último, a los permisos predeterminados.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Añadir anulación de ámbito',
     docTypePermissions_notSet: 'No establecido',
     docTypePermissions_defaultsText: 'Se aplican en todo el sitio, salvo que una página de abajo tenga su propia regla. No establecido significa que el tipo de documento está disponible dondequiera que Umbraco lo permita.',
-    docTypePermissions_perPage: 'Permisos de inserción por página',
+    docTypePermissions_perPage: 'Permisos granulares',
     docTypePermissions_noResults: 'No se encontraron tipos de documento.',
     docTypePermissions_useRoot: 'Usar raíz',
     docTypePermissions_pickedNode: 'Nodo:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Elemento de la Library',
     library_root: 'Permisos predeterminados',
     library_defaultsText: 'Se aplican a todos los elementos de la Library, salvo que un elemento de abajo tenga su propia regla. También determinan lo que un grupo puede hacer en el nivel superior de la Library y en su papelera. No establecido significa que este grupo no concede el permiso.',
-    library_permissionsPerItem: 'Permisos por elemento',
+    library_permissionsPerItem: 'Permisos granulares',
     library_permissionsPerItemText: 'Una regla se aplica al propio elemento. En una carpeta puedes elegir: la propia carpeta, los elementos que contiene o ambos. Un guion significa que no hay nada establecido en ese elemento: sigue a las carpetas de arriba y, por último, a los permisos predeterminados.',
     library_rulesThisNode: 'Este elemento',
     library_rulesBelow: 'Elementos que contiene',

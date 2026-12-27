@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Uprawnienia domyślne',
     defaultRow: 'Domyślne',
     defaultsText: 'Obowiązują dla każdej strony w witrynie, chyba że strona poniżej ma własną regułę. Określają też, co grupa może robić na najwyższym poziomie drzewa treści i w koszu. Nie ustawiono oznacza, że ta grupa nie daje uprawnienia.',
-    permissionsPerPage: 'Uprawnienia dla poszczególnych stron',
+    permissionsPerPage: 'Uprawnienia szczegółowe',
     permissionsPerPageText: 'Reguła obowiązuje dla samej strony, dla stron pod nią albo dla obu. Kreska oznacza, że na tej stronie nic nie ustawiono: podąża ona za stronami powyżej, a na końcu za uprawnieniami domyślnymi.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Dodaj nadpisanie zakresu',
     docTypePermissions_notSet: 'Nie ustawiono',
     docTypePermissions_defaultsText: 'Obowiązują w całej witrynie, chyba że strona poniżej ma własną regułę. Nie ustawiono oznacza, że typ dokumentu jest dostępny wszędzie tam, gdzie pozwala na to Umbraco.',
-    docTypePermissions_perPage: 'Uprawnienia do wstawiania dla poszczególnych stron',
+    docTypePermissions_perPage: 'Uprawnienia szczegółowe',
     docTypePermissions_noResults: 'Nie znaleziono typów dokumentów.',
     docTypePermissions_useRoot: 'Użyj korzenia',
     docTypePermissions_pickedNode: 'Węzeł:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Element Library',
     library_root: 'Uprawnienia domyślne',
     library_defaultsText: 'Obowiązują dla każdego elementu w Library, chyba że element poniżej ma własną regułę. Określają też, co grupa może robić na najwyższym poziomie Library i w jej koszu. Nie ustawiono oznacza, że ta grupa nie daje uprawnienia.',
-    library_permissionsPerItem: 'Uprawnienia dla poszczególnych elementów',
+    library_permissionsPerItem: 'Uprawnienia szczegółowe',
     library_permissionsPerItemText: 'Reguła obowiązuje dla samego elementu. W przypadku folderu możesz wybrać: sam folder, elementy w nim albo jedno i drugie. Kreska oznacza, że dla tego elementu nic nie ustawiono: podąża on za folderami powyżej, a na końcu za uprawnieniami domyślnymi.',
     library_rulesThisNode: 'Ten element',
     library_rulesBelow: 'Elementy wewnątrz',

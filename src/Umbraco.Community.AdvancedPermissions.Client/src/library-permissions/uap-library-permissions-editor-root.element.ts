@@ -996,7 +996,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_library_rulesEverywhere' : 'uap_library_rulesThisNode'),
       belowLabel: this.#localize.term('uap_library_rulesBelow'),
       sameLabel: this.#localize.term('uap_library_rulesSame'),
-      notSetText: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesNotSetText'),
+      notSetText: this.#localize.term(isVirtualRoot ? 'uap_rulesNotSetDefaultText' : 'uap_library_rulesNotSetText'),
       splitText: this.#localize.term('uap_library_rulesSplitText'),
       removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesRemove'),
       verbs: LIBRARY_VERB_METAS,
@@ -1588,6 +1588,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       <umb-body-layout headline=${this.#localize.term('uap_library_editorHeadline')}>
         <uap-page-intro surface="uap-library-permissions" headline=${this.#localize.term('uap_library_editorHeadline')}></uap-page-intro>
         <uap-selection-panel
+          detached
           .groups=${this.#selectionGroups}
           promptText=${this.#localize.term('uap_library_selectRolePrompt')}
           ctaIcon="icon-globe"

@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Varsayılan izinler',
     defaultRow: 'Varsayılan',
     defaultsText: 'Bunlar, aşağıdaki bir sayfanın kendi kuralı olmadığı sürece sitedeki her sayfa için geçerlidir. Bir grubun içerik ağacının en üst düzeyinde ve geri dönüşüm kutusunda neler yapabileceğini de belirler. Ayarlanmadı, bu grubun izni vermediği anlamına gelir.',
-    permissionsPerPage: 'Sayfa başına izinler',
+    permissionsPerPage: 'Ayrıntılı izinler',
     permissionsPerPageText: 'Bir kural sayfanın kendisi, altındaki sayfalar veya her ikisi için geçerlidir. Tire, o sayfada hiçbir şeyin ayarlanmadığı anlamına gelir: sayfa üstündeki sayfaları, en sonunda da varsayılan izinleri izler.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Kapsam geçersiz kılma ekle',
     docTypePermissions_notSet: 'Ayarlanmadı',
     docTypePermissions_defaultsText: 'Bunlar, aşağıdaki bir sayfanın kendi kuralı olmadığı sürece sitenin her yerinde geçerlidir. Ayarlanmadı, belge türünün Umbraco’nun izin verdiği her yerde kullanılabildiği anlamına gelir.',
-    docTypePermissions_perPage: 'Sayfa başına ekleme izinleri',
+    docTypePermissions_perPage: 'Ayrıntılı izinler',
     docTypePermissions_noResults: 'Belge türü bulunamadı.',
     docTypePermissions_useRoot: 'Kökü kullan',
     docTypePermissions_pickedNode: 'Düğüm:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Library Öğesi',
     library_root: 'Varsayılan izinler',
     library_defaultsText: 'Bunlar, aşağıdaki bir öğenin kendi kuralı olmadığı sürece Library’deki her öğe için geçerlidir. Bir grubun Library’nin en üst düzeyinde ve geri dönüşüm kutusunda neler yapabileceğini de belirler. Ayarlanmadı, bu grubun izni vermediği anlamına gelir.',
-    library_permissionsPerItem: 'Öğe başına izinler',
+    library_permissionsPerItem: 'Ayrıntılı izinler',
     library_permissionsPerItemText: 'Bir kural öğenin kendisi için geçerlidir. Bir klasörde seçim yapabilirsiniz: klasörün kendisi, içindeki öğeler veya her ikisi. Tire, o öğede hiçbir şeyin ayarlanmadığı anlamına gelir: öğe üstündeki klasörleri, en sonunda da varsayılan izinleri izler.',
     library_rulesThisNode: 'Bu öğe',
     library_rulesBelow: 'İçindeki öğeler',

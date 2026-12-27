@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permisiuni implicite',
     defaultRow: 'Implicit',
     defaultsText: 'Acestea se aplică fiecărei pagini de pe site, cu excepția cazului în care o pagină de mai jos are propria regulă. Ele stabilesc și ce poate face un grup la nivelul superior al arborelui de conținut și în coșul de reciclare. Nesetat înseamnă că acest grup nu acordă permisiunea.',
-    permissionsPerPage: 'Permisiuni pe pagină',
+    permissionsPerPage: 'Permisiuni granulare',
     permissionsPerPageText: 'O regulă se aplică paginii în sine, paginilor de sub ea sau ambelor. O liniuță înseamnă că pe acea pagină nu este setat nimic: ea urmează paginile de deasupra și, în final, permisiunile implicite.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Adăugați o suprascriere de domeniu',
     docTypePermissions_notSet: 'Nesetat',
     docTypePermissions_defaultsText: 'Acestea se aplică peste tot pe site, cu excepția cazului în care o pagină de mai jos are propria regulă. Nesetat înseamnă că tipul de document este disponibil oriunde îl permite Umbraco.',
-    docTypePermissions_perPage: 'Permisiuni de inserare pe pagină',
+    docTypePermissions_perPage: 'Permisiuni granulare',
     docTypePermissions_noResults: 'Nu s-au găsit tipuri de documente.',
     docTypePermissions_useRoot: 'Folosește rădăcina',
     docTypePermissions_pickedNode: 'Nod:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Element Library',
     library_root: 'Permisiuni implicite',
     library_defaultsText: 'Acestea se aplică fiecărui element din Library, cu excepția cazului în care un element de mai jos are propria regulă. Ele stabilesc și ce poate face un grup la nivelul superior al Library și în coșul ei de reciclare. Nesetat înseamnă că acest grup nu acordă permisiunea.',
-    library_permissionsPerItem: 'Permisiuni pe element',
+    library_permissionsPerItem: 'Permisiuni granulare',
     library_permissionsPerItemText: 'O regulă se aplică elementului în sine. Pentru un folder puteți alege: folderul în sine, elementele din el sau ambele. O liniuță înseamnă că pentru acel element nu este setat nimic: el urmează folderele de deasupra și, în final, permisiunile implicite.',
     library_rulesThisNode: 'Acest element',
     library_rulesBelow: 'Elementele din interior',

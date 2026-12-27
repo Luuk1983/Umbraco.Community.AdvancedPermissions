@@ -38,7 +38,7 @@ export default {
     contentRoot: 'デフォルトのアクセス権限',
     defaultRow: 'デフォルト',
     defaultsText: '下のページに独自のルールがない限り、サイト上のすべてのページに適用されます。また、コンテンツツリーの最上位とごみ箱でグループが実行できる操作も決まります。「未設定」は、このグループがそのアクセス権限を付与しないことを意味します。',
-    permissionsPerPage: 'ページごとのアクセス権限',
+    permissionsPerPage: '詳細なアクセス権限',
     permissionsPerPageText: 'ルールは、ページ自体、その下のページ、またはその両方に適用されます。ダッシュは、そのページに何も設定されていないことを意味します。その場合は上のページに従い、最終的にデフォルトのアクセス権限に従います。',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: '適用範囲のオーバーライドを追加',
     docTypePermissions_notSet: '未設定',
     docTypePermissions_defaultsText: '下のページに独自のルールがない限り、サイト全体に適用されます。「未設定」は、Umbraco が許可するすべての場所でそのドキュメントタイプを利用できることを意味します。',
-    docTypePermissions_perPage: 'ページごとの挿入権限',
+    docTypePermissions_perPage: '詳細なアクセス権限',
     docTypePermissions_noResults: 'ドキュメントタイプが見つかりません。',
     docTypePermissions_useRoot: 'ルートを使用',
     docTypePermissions_pickedNode: 'ノード:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'ライブラリアイテム',
     library_root: 'デフォルトのアクセス権限',
     library_defaultsText: '下のアイテムに独自のルールがない限り、ライブラリ内のすべてのアイテムに適用されます。また、ライブラリの最上位とそのごみ箱でグループが実行できる操作も決まります。「未設定」は、このグループがそのアクセス権限を付与しないことを意味します。',
-    library_permissionsPerItem: 'アイテムごとのアクセス権限',
+    library_permissionsPerItem: '詳細なアクセス権限',
     library_permissionsPerItemText: 'ルールはアイテム自体に適用されます。フォルダーの場合は、フォルダー自体、内部のアイテム、またはその両方を選択できます。ダッシュは、そのアイテムに何も設定されていないことを意味します。その場合は上のフォルダーに従い、最終的にデフォルトのアクセス権限に従います。',
     library_rulesThisNode: 'このアイテム',
     library_rulesBelow: '内部のアイテム',

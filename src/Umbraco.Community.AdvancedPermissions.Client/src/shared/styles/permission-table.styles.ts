@@ -31,10 +31,10 @@ export const permissionTableStyles = [treeCellStyles, css`
   }
 
   /* Above the permission blocks, which are positioned themselves and would be drawn over the name. */
-  /* 14px is the padding of the block, so that the names stay below its title when scrolled sideways. */
+  /* 0 is where the padding of the scrolling box ends, so the names stay below its title. */
   .node-header, .node-cell {
     position: sticky;
-    left: 14px;
+    left: 0;
     z-index: 1;
   }
   /* Covers what scrolls past in that padding. */
@@ -42,7 +42,7 @@ export const permissionTableStyles = [treeCellStyles, css`
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 0 100% 0 -14px;
+    inset: 0 100% 0 calc(-1 * var(--uap-block-padding));
     background-color: var(--uui-color-surface, #fff);
   }
 
@@ -90,14 +90,14 @@ export const permissionTableStyles = [treeCellStyles, css`
 
   /* Nodes without a rule on the way to one that has one. */
   .row-path td { padding: 0; background-color: var(--uui-color-surface, #fff); color: var(--uui-color-text-alt); }
-  /* As wide as what is visible of the block, less its padding and border. */
+  /* As wide as what is visible of the box, less its padding and border. */
   .row-path .node-inner {
     gap: 4px;
     position: sticky;
-    left: 14px;
+    left: 0;
     box-sizing: border-box;
     width: fit-content;
-    max-width: calc(100cqi - 30px);
+    max-width: calc(100cqi - 2 * var(--uap-block-padding) - 2px);
   }
   /* With several names in a row, the long ones give way first. */
   .row-path .node-button:not(:only-of-type) .node-name { max-width: 26ch; }

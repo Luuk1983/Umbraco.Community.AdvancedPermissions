@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permissões predefinidas',
     defaultRow: 'Predefinição',
     defaultsText: 'Aplicam-se a todas as páginas do site, a menos que uma página abaixo tenha a sua própria regra. Também determinam o que um grupo pode fazer no nível superior da árvore de conteúdo e na reciclagem. Não definido significa que este grupo não concede a permissão.',
-    permissionsPerPage: 'Permissões por página',
+    permissionsPerPage: 'Permissões granulares',
     permissionsPerPageText: 'Uma regra aplica-se à própria página, às páginas abaixo dela ou a ambas. Um traço significa que nada está definido nessa página: segue as páginas acima e, por fim, as permissões predefinidas.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Adicionar substituição de âmbito',
     docTypePermissions_notSet: 'Não definido',
     docTypePermissions_defaultsText: 'Aplicam-se em todo o site, a menos que uma página abaixo tenha a sua própria regra. Não definido significa que o tipo de documento está disponível onde quer que o Umbraco o permita.',
-    docTypePermissions_perPage: 'Permissões de inserção por página',
+    docTypePermissions_perPage: 'Permissões granulares',
     docTypePermissions_noResults: 'Nenhum tipo de documento encontrado.',
     docTypePermissions_useRoot: 'Usar raiz',
     docTypePermissions_pickedNode: 'Nó:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Item da Library',
     library_root: 'Permissões predefinidas',
     library_defaultsText: 'Aplicam-se a todos os itens da Library, a menos que um item abaixo tenha a sua própria regra. Também determinam o que um grupo pode fazer no nível superior da Library e na respetiva reciclagem. Não definido significa que este grupo não concede a permissão.',
-    library_permissionsPerItem: 'Permissões por item',
+    library_permissionsPerItem: 'Permissões granulares',
     library_permissionsPerItemText: 'Uma regra aplica-se ao próprio item. No caso de uma pasta, pode escolher: a própria pasta, os itens nela contidos ou ambos. Um traço significa que nada está definido nesse item: segue as pastas acima e, por fim, as permissões predefinidas.',
     library_rulesThisNode: 'Este item',
     library_rulesBelow: 'Itens contidos',

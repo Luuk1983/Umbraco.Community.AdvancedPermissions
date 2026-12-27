@@ -38,7 +38,7 @@ export default {
     contentRoot: 'הרשאות ברירת מחדל',
     defaultRow: 'ברירת מחדל',
     defaultsText: 'הרשאות אלה חלות על כל דף באתר, אלא אם לדף שלמטה יש כלל משלו. הן גם קובעות מה קבוצה יכולה לעשות ברמה העליונה של עץ התוכן ובסל המיחזור. לא מוגדר פירושו שקבוצה זו אינה מעניקה את ההרשאה.',
-    permissionsPerPage: 'הרשאות לפי דף',
+    permissionsPerPage: 'הרשאות פרטניות',
     permissionsPerPageText: 'כלל חל על הדף עצמו, על הדפים שמתחתיו או על שניהם. קו מפריד פירושו שלא הוגדר דבר בדף זה: הוא נקבע לפי הדפים שמעליו, ולבסוף לפי הרשאות ברירת המחדל.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'הוסף עקיפת היקף',
     docTypePermissions_notSet: 'לא מוגדר',
     docTypePermissions_defaultsText: 'הרשאות אלה חלות בכל מקום באתר, אלא אם לדף שלמטה יש כלל משלו. לא מוגדר פירושו שסוג המסמך זמין בכל מקום שבו Umbraco מאפשר אותו.',
-    docTypePermissions_perPage: 'הרשאות הוספה לפי דף',
+    docTypePermissions_perPage: 'הרשאות פרטניות',
     docTypePermissions_noResults: 'לא נמצאו סוגי מסמכים.',
     docTypePermissions_useRoot: 'השתמש בשורש',
     docTypePermissions_pickedNode: 'צומת:',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'פריט ספרייה',
     library_root: 'הרשאות ברירת מחדל',
     library_defaultsText: 'הרשאות אלה חלות על כל פריט בספרייה, אלא אם לפריט שלמטה יש כלל משלו. הן גם קובעות מה קבוצה יכולה לעשות ברמה העליונה של הספרייה ובסל המיחזור שלה. לא מוגדר פירושו שקבוצה זו אינה מעניקה את ההרשאה.',
-    library_permissionsPerItem: 'הרשאות לפי פריט',
+    library_permissionsPerItem: 'הרשאות פרטניות',
     library_permissionsPerItemText: 'כלל חל על הפריט עצמו. בתיקייה אפשר לבחור: התיקייה עצמה, הפריטים שבתוכה או שניהם. קו מפריד פירושו שלא הוגדר דבר בפריט זה: הוא נקבע לפי התיקיות שמעליו, ולבסוף לפי הרשאות ברירת המחדל.',
     library_rulesThisNode: 'פריט זה',
     library_rulesBelow: 'פריטים בפנים',

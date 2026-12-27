@@ -38,7 +38,7 @@ export default {
     contentRoot: 'Permissions par défaut',
     defaultRow: 'Par défaut',
     defaultsText: 'Elles s’appliquent à toutes les pages du site, sauf si une page ci-dessous a sa propre règle. Elles déterminent aussi ce qu’un groupe peut faire au premier niveau de l’arborescence de contenu et dans la corbeille. Non défini signifie que ce groupe n’accorde pas la permission.',
-    permissionsPerPage: 'Permissions par page',
+    permissionsPerPage: 'Permissions granulaires',
     permissionsPerPageText: 'Une règle s’applique à la page elle-même, aux pages en dessous ou aux deux. Un tiret signifie que rien n’est défini sur cette page : elle suit les pages au-dessus, puis les permissions par défaut.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
@@ -209,7 +209,7 @@ export default {
     docTypePermissions_addScopeNode: 'Ajouter un remplacement de portée',
     docTypePermissions_notSet: 'Non défini',
     docTypePermissions_defaultsText: 'Elles s’appliquent partout sur le site, sauf si une page ci-dessous a sa propre règle. Non défini signifie que le type de document est disponible partout où Umbraco l’autorise.',
-    docTypePermissions_perPage: 'Permissions d’insertion par page',
+    docTypePermissions_perPage: 'Permissions granulaires',
     docTypePermissions_noResults: 'Aucun type de document trouvé.',
     docTypePermissions_useRoot: 'Utiliser la racine',
     docTypePermissions_pickedNode: 'Nœud :',
@@ -248,7 +248,7 @@ export default {
     library_nodeHeader: 'Élément Library',
     library_root: 'Permissions par défaut',
     library_defaultsText: 'Elles s’appliquent à tous les éléments de la Library, sauf si un élément ci-dessous a sa propre règle. Elles déterminent aussi ce qu’un groupe peut faire au premier niveau de la Library et dans sa corbeille. Non défini signifie que ce groupe n’accorde pas la permission.',
-    library_permissionsPerItem: 'Permissions par élément',
+    library_permissionsPerItem: 'Permissions granulaires',
     library_permissionsPerItemText: 'Une règle s’applique à l’élément lui-même. Pour un dossier, vous pouvez choisir : le dossier lui-même, les éléments à l’intérieur ou les deux. Un tiret signifie que rien n’est défini sur cet élément : il suit les dossiers au-dessus, puis les permissions par défaut.',
     library_rulesThisNode: 'Cet élément',
     library_rulesBelow: 'Éléments à l’intérieur',

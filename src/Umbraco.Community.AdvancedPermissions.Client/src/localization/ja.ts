@@ -39,6 +39,7 @@ export default {
     defaultRow: 'デフォルト',
     defaultsText: '下のページに独自のルールがない限り、サイト上のすべてのページに適用されます。また、コンテンツツリーの最上位とごみ箱でグループが実行できる操作も決まります。「未設定」は、このグループがそのアクセス権限を付与しないことを意味します。',
     permissionsPerPage: 'ページごとのアクセス権限',
+    permissionsPerPageText: 'さらに下のページに独自のルールがない限り、ページとその下のページに適用されます。ダッシュは、そのページに何も設定されていないことを意味します。その場合は上のページに従い、最終的にデフォルトのアクセス権限に従います。',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: '%0% のアクセス権限',
@@ -248,6 +249,7 @@ export default {
     library_root: 'デフォルトのアクセス権限',
     library_defaultsText: '下のアイテムに独自のルールがない限り、ライブラリ内のすべてのアイテムに適用されます。また、ライブラリの最上位とそのごみ箱でグループが実行できる操作も決まります。「未設定」は、このグループがそのアクセス権限を付与しないことを意味します。',
     library_permissionsPerItem: 'アイテムごとのアクセス権限',
+    library_permissionsPerItemText: 'さらに下のアイテムに独自のルールがない限り、アイテムに適用され、フォルダーの場合は内部のアイテムにも適用されます。ダッシュは、そのアイテムに何も設定されていないことを意味します。その場合は上のフォルダーに従い、最終的にデフォルトのアクセス権限に従います。',
     library_rulesThisNode: 'このアイテム',
     library_rulesBelow: '内部のアイテム',
     library_rulesEverywhere: 'すべてのアイテム',

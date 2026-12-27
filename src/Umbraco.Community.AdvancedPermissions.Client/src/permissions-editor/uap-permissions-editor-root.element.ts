@@ -45,6 +45,7 @@ import { judgeApply } from '../live/open-cell.js';
 import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import { renderPathRow } from '../shared/rendering/path-row.js';
 import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-blocks.element.js';
 import '../shared/components/uap-permission-rules-sidebar.element.js';
@@ -1351,7 +1352,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   /**
    * Renders one node's row: its expander, icon and name, then one permission cell per verb. Without a rule
-   * the cells are there but hardly visible; see `permissionTableStyles`.
+   * every cell shows a dash.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
    * @param expander Whether the row makes room for an expander.
@@ -1369,15 +1370,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       <tr class="row-open ${hasPending ? 'row-pending' : ''}" @click=${() => this.#openRules(node, null)}>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${!expander
-              ? nothing
-              : node.hasChildren || node.children
-                ? html`<uui-button compact look="default"
-                    label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                    @click=${toggle}>
-                    ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                  </uui-button>`
-                : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), toggle) : nothing}
             <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', node.name)} title=${node.name}>
               <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
               <span class="node-name">${node.name}</span>
@@ -1409,7 +1402,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     return html`
       <td
-        class="perm-td ${hasRule ? '' : 'ghost'} ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
+        class="perm-td ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
         title=${hasRule ? verb : this.#localize.term('uap_rulesNoneSet')}
         @click=${open}>
         <uap-perm-block
@@ -1470,11 +1463,12 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       <uap-permission-blocks
         .defaultsTitle=${defaultsTitle}
         .defaultsText=${this.#localize.term('uap_defaultsText')}
-        .treeTitle=${treeTitle}>
+        .treeTitle=${treeTitle}
+        .treeText=${this.#localize.term('uap_permissionsPerPageText')}>
         <table slot="defaults" aria-label=${defaultsTitle}>
           ${this.#renderHead('')}
           <tbody>
-            ${this.#renderRow(defaultRow, 0)}
+            ${this.#renderRow(defaultRow, 0, false)}
           </tbody>
         </table>
         ${treeTitle

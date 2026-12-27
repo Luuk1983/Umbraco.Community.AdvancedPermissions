@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Mặc định',
     defaultsText: 'Các quyền này áp dụng cho mọi trang trên trang web, trừ khi một trang bên dưới có quy tắc riêng. Chúng cũng quyết định nhóm có thể làm gì ở cấp cao nhất của cây nội dung và trong thùng rác. Không đặt nghĩa là nhóm này không cấp quyền đó.',
     permissionsPerPage: 'Quyền theo trang',
+    permissionsPerPageText: 'Các quyền này áp dụng cho một trang và các trang bên dưới, trừ khi một trang ở thấp hơn có quy tắc riêng. Dấu gạch ngang nghĩa là chưa đặt gì cho trang đó: trang theo các trang phía trên và cuối cùng là quyền mặc định.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Quyền của %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Quyền mặc định',
     library_defaultsText: 'Các quyền này áp dụng cho mọi mục trong Library, trừ khi một mục bên dưới có quy tắc riêng. Chúng cũng quyết định nhóm có thể làm gì ở cấp cao nhất của Library và trong thùng rác của Library. Không đặt nghĩa là nhóm này không cấp quyền đó.',
     library_permissionsPerItem: 'Quyền theo mục',
+    library_permissionsPerItemText: 'Các quyền này áp dụng cho một mục và, nếu là thư mục, cho các mục trong đó, trừ khi một mục ở thấp hơn có quy tắc riêng. Dấu gạch ngang nghĩa là chưa đặt gì cho mục đó: mục theo các thư mục phía trên và cuối cùng là quyền mặc định.',
     library_rulesThisNode: 'Mục này',
     library_rulesBelow: 'Các mục bên trong',
     library_rulesEverywhere: 'Mọi mục',

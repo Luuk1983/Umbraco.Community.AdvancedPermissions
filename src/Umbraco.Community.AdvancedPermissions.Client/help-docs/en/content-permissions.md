@@ -16,7 +16,7 @@ Decide exactly what each user group may do on each content node — and how far 
 
 ## Good to know
 
-- **A row without cells** is a page without permissions of its own. It follows the pages above it. Point at the row to see the cells faintly, or click it to add permissions.
+- **A dash** means nothing is set there. The page follows the pages above it, and finally the Default permissions. Click it to set the permission on this page.
 - **Only pages with rules** narrows the tree down to the pages where something is set. The grey pages only show where they are; click one to give it permissions too. **Add rule** lets you pick any other page.
 - **Remove all permissions of this page**, at the bottom of the sidebar, takes everything away that is set on that page. The page then follows the pages above it again.
 

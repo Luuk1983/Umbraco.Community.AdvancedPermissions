@@ -42,6 +42,7 @@ import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
 import { EMPTY_SET_STAMP, conflictKey, parseConflictKey, isStalePending } from './doc-type-concurrency.js';
 import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-blocks.element.js';
 import '../shared/components/uap-permission-scope-dialog.element.js';
@@ -1305,9 +1306,10 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
    * outlined when the server has changed it under an unsaved edit.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
+   * @param expander Whether the row makes room for an expander.
    * @returns The table row.
    */
-  #renderRow(node: TreeNodeState, depth: number): TemplateResult {
+  #renderRow(node: TreeNodeState, depth: number, expander = true): TemplateResult {
     const hasPending = this._pendingChanges.has(node.key);
     const info = this.#getDisplayInfo(node);
     const conflicted = this._conflicts.has(conflictKey(node.key, this._selectedDocType?.key ?? '', VERB));
@@ -1315,13 +1317,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       <tr class=${hasPending ? 'row-pending' : ''}>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${node.hasChildren || node.children
-              ? html`<uui-button compact look="default"
-                  label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                  @click=${() => void this.#toggleExpand(node)}>
-                  ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                </uui-button>`
-              : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), () => void this.#toggleExpand(node)) : nothing}
             <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
             <span class="node-name">${node.name}</span>
           </div>
@@ -1367,11 +1363,12 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       <uap-permission-blocks
         .defaultsTitle=${defaultsTitle}
         .defaultsText=${this.#localize.term('uap_docTypePermissions_defaultsText')}
-        .treeTitle=${treeTitle}>
+        .treeTitle=${treeTitle}
+        .treeText=${this.#localize.term('uap_permissionsPerPageText')}>
         <table slot="defaults" aria-label=${defaultsTitle}>
           ${this.#renderHead('')}
           <tbody>
-            ${this.#renderRow(defaultRow, 0)}
+            ${this.#renderRow(defaultRow, 0, false)}
           </tbody>
         </table>
         ${treeTitle

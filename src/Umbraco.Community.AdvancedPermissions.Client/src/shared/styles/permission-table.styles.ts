@@ -1,4 +1,5 @@
 import { css } from '@umbraco-cms/backoffice/external/lit';
+import { treeCellStyles } from './tree-cell.styles.js';
 
 /**
  * Styles for the tables an editor puts in `uap-permission-blocks`.
@@ -6,19 +7,14 @@ import { css } from '@umbraco-cms/backoffice/external/lit';
  * Shared because the default row and the tree are two tables that must line up, in three editors. An
  * editor adjusts the widths with `--uap-name-width` and `--uap-table-min-width`.
  */
-export const permissionTableStyles = css`
+export const permissionTableStyles = [treeCellStyles, css`
   /* Fixed layout with the same header row and the same width gives both tables the same columns. */
   table {
-    /* The background of a row. Opaque, because the name cells stay put and the rest scrolls under them. */
-    --uap-row-surface: var(--uui-color-surface, #fff);
     width: 100%;
     min-width: var(--uap-table-min-width, 860px);
     border-collapse: collapse;
     table-layout: fixed;
   }
-
-  /* The default permissions block is grey. */
-  table[slot='defaults'] { --uap-row-surface: var(--uui-color-surface-alt, #f3f3f5); }
 
   th {
     padding: 6px 4px;
@@ -26,7 +22,8 @@ export const permissionTableStyles = css`
     border-bottom: 1px solid var(--uui-color-border, #ddd);
     font-weight: 600;
     line-height: 1.3;
-    background-color: var(--uap-row-surface);
+    /* Opaque, like the name cells: those stay put and the rest scrolls under them. */
+    background-color: var(--uui-color-surface, #fff);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -34,16 +31,27 @@ export const permissionTableStyles = css`
   }
 
   /* Above the permission blocks, which are positioned themselves and would be drawn over the name. */
+  /* 14px is the padding of the block, so that the names stay below its title when scrolled sideways. */
   .node-header, .node-cell {
     position: sticky;
-    left: 0;
+    left: 14px;
     z-index: 1;
+  }
+  /* Covers what scrolls past in that padding. */
+  .node-header::before, .node-cell::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 100% 0 -14px;
+    background-color: var(--uui-color-surface, #fff);
   }
 
   th.node-header {
     width: var(--uap-name-width, 40%);
     text-align: left;
-    padding-left: 8px;
+    /* In line with the title of the block. */
+    padding-left: 0;
+    overflow: visible;
     color: var(--uui-color-text, #333);
   }
 
@@ -51,43 +59,22 @@ export const permissionTableStyles = css`
 
   td.node-cell {
     padding: 0;
-    background-color: var(--uap-row-surface);
+    background-color: var(--uui-color-surface, #fff);
     vertical-align: middle;
   }
 
   tr:hover td { background-color: var(--uui-color-surface-emphasis, #fafafa); }
 
   tr.row-pending td {
-    background-color: color-mix(in srgb, oklch(85% 0.15 90) 12%, var(--uap-row-surface));
-  }
-
-  .node-inner {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0 8px 0 calc(var(--depth, 0) * 18px + 8px);
-    height: 32px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  /* Invisible clone of the expand toggle: leaf rows reserve the exact same width as expandable
-     rows, so the node icon and label stay aligned whether or not a row has an expander. */
-  .expand-spacer { visibility: hidden; }
-
-  .node-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    background-color: color-mix(in srgb, oklch(85% 0.15 90) 12%, var(--uui-color-surface, #fff));
   }
 
   /* The name of a node that opens it. Looks like plain text, but works with the keyboard. */
   .node-button {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     min-width: 0;
-    padding: 2px 4px;
-    margin-left: -4px;
+    padding: 2px 4px 2px 0;
     border: none;
     border-radius: 3px;
     background: none;
@@ -96,23 +83,18 @@ export const permissionTableStyles = css`
     text-align: left;
     cursor: pointer;
   }
-  .node-button umb-icon { flex-shrink: 0; }
   .node-button:hover .node-name { text-decoration: underline; }
   .node-button:focus-visible { outline: 2px solid var(--uui-color-focus); outline-offset: -2px; }
 
   tr.row-open { cursor: pointer; }
 
-  /* A node without a rule has no cells. They show faintly on the row that is pointed at, so that one
-     permission can still be set with a single click. */
-  .ghost uap-perm-block { opacity: 0; }
-  tr:hover .ghost uap-perm-block, tr:focus-within .ghost uap-perm-block { opacity: 0.5; }
-
   /* Nodes without a rule on the way to one that has one. */
-  .row-path td { background-color: var(--uap-row-surface); color: var(--uui-color-text-alt); }
+  .row-path td { padding: 0; background-color: var(--uui-color-surface, #fff); color: var(--uui-color-text-alt); }
   /* As wide as what is visible of the block, less its padding and border. */
   .row-path .node-inner {
+    gap: 4px;
     position: sticky;
-    left: 0;
+    left: 14px;
     box-sizing: border-box;
     width: fit-content;
     max-width: calc(100cqi - 30px);
@@ -131,4 +113,4 @@ export const permissionTableStyles = css`
     outline: 2px solid var(--uui-color-danger);
     outline-offset: 1px;
   }
-`;
+`];

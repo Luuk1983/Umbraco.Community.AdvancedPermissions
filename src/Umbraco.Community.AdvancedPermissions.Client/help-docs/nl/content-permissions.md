@@ -16,7 +16,7 @@ Bepaal precies wat elke gebruikersgroep op elk contentknooppunt mag — en hoe v
 
 ## Goed om te weten
 
-- **Een rij zonder cellen** is een pagina zonder eigen machtigingen. Die volgt de pagina’s erboven. Wijs de rij aan om de cellen vaag te zien, of klik erop om machtigingen toe te voegen.
+- **Een streepje** betekent dat daar niets is ingesteld. De pagina volgt de pagina’s erboven, en uiteindelijk de Standaardmachtigingen. Klik erop om de machtiging op deze pagina in te stellen.
 - **Alleen pagina’s met regels** beperkt de boom tot de pagina’s waar iets is ingesteld. De grijze pagina’s laten alleen zien waar die staan; klik erop om ook daar machtigingen in te stellen. Met **Regel toevoegen** kies je een andere pagina.
 - **Alle machtigingen van deze pagina verwijderen**, onderaan het zijpaneel, haalt alles weg wat op die pagina is ingesteld. De pagina volgt dan weer de pagina’s erboven.
 

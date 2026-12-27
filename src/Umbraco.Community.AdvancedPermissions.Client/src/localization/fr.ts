@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Par défaut',
     defaultsText: 'Elles s’appliquent à toutes les pages du site, sauf si une page ci-dessous a sa propre règle. Elles déterminent aussi ce qu’un groupe peut faire au premier niveau de l’arborescence de contenu et dans la corbeille. Non défini signifie que ce groupe n’accorde pas la permission.',
     permissionsPerPage: 'Permissions par page',
+    permissionsPerPageText: 'Elles s’appliquent à une page et aux pages en dessous, sauf si une page plus bas a sa propre règle. Un tiret signifie que rien n’est défini sur cette page : elle suit les pages au-dessus, puis les permissions par défaut.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Permissions de %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Permissions par défaut',
     library_defaultsText: 'Elles s’appliquent à tous les éléments de la Library, sauf si un élément ci-dessous a sa propre règle. Elles déterminent aussi ce qu’un groupe peut faire au premier niveau de la Library et dans sa corbeille. Non défini signifie que ce groupe n’accorde pas la permission.',
     library_permissionsPerItem: 'Permissions par élément',
+    library_permissionsPerItemText: 'Elles s’appliquent à un élément et, pour un dossier, aux éléments à l’intérieur, sauf si un élément plus bas a sa propre règle. Un tiret signifie que rien n’est défini sur cet élément : il suit les dossiers au-dessus, puis les permissions par défaut.',
     library_rulesThisNode: 'Cet élément',
     library_rulesBelow: 'Éléments à l’intérieur',
     library_rulesEverywhere: 'Tous les éléments',

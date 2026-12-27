@@ -18,7 +18,7 @@ Hij werkt precies als de Inhoudsmachtigingen-editor: dezelfde Toestaan/Weigeren-
 
 ## Goed om te weten
 
-- **Een rij zonder cellen** is een item zonder eigen machtigingen. Dat volgt de mappen erboven. Wijs de rij aan om de cellen vaag te zien, of klik erop om machtigingen toe te voegen.
+- **Een streepje** betekent dat daar niets is ingesteld. Het item volgt de mappen erboven, en uiteindelijk de Standaardmachtigingen. Klik erop om de machtiging op dit item in te stellen.
 - **Alleen items met regels** beperkt de boom tot de items waar iets is ingesteld. De grijze mappen laten alleen zien waar die staan; klik erop om ook daar machtigingen in te stellen. Met **Regel toevoegen** kies je een andere map of een ander item.
 - Een gearceerde **N/A**-cel betekent dat de machtiging niet van toepassing is op dat soort item. "Aanmaken" heeft geen betekenis op een los item (het kan geen andere items bevatten), en item-specifieke acties (Publiceren, Depubliceren, Dupliceren, Terugdraaien) gelden niet voor een map zelf — alleen voor de items erin.
 - **Transfer to Library** (een blok uit een document naar de Library verplaatsen) vereist zowel **Aanmaken** als **Publiceren** op de map waar het heen gaat, of in de Standaardmachtigingen voor de root van de Library. Een map die maar één van de twee toestaat, kun je niet kiezen. Een blok met velden die door alle talen worden gedeeld, vereist ook de gebruikersgroepinstelling **Allow editing shared content** (zie **Concepten**).

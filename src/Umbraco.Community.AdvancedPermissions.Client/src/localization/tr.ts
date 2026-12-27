@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Varsayılan',
     defaultsText: 'Bunlar, aşağıdaki bir sayfanın kendi kuralı olmadığı sürece sitedeki her sayfa için geçerlidir. Bir grubun içerik ağacının en üst düzeyinde ve geri dönüşüm kutusunda neler yapabileceğini de belirler. Ayarlanmadı, bu grubun izni vermediği anlamına gelir.',
     permissionsPerPage: 'Sayfa başına izinler',
+    permissionsPerPageText: 'Bunlar, daha aşağıdaki bir sayfanın kendi kuralı olmadığı sürece bir sayfa ve altındaki sayfalar için geçerlidir. Tire, o sayfada hiçbir şeyin ayarlanmadığı anlamına gelir: sayfa üstündeki sayfaları, en sonunda da varsayılan izinleri izler.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: '%0% için izinler',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Varsayılan izinler',
     library_defaultsText: 'Bunlar, aşağıdaki bir öğenin kendi kuralı olmadığı sürece Library’deki her öğe için geçerlidir. Bir grubun Library’nin en üst düzeyinde ve geri dönüşüm kutusunda neler yapabileceğini de belirler. Ayarlanmadı, bu grubun izni vermediği anlamına gelir.',
     library_permissionsPerItem: 'Öğe başına izinler',
+    library_permissionsPerItemText: 'Bunlar, daha aşağıdaki bir öğenin kendi kuralı olmadığı sürece bir öğe ve bir klasörse içindeki öğeler için geçerlidir. Tire, o öğede hiçbir şeyin ayarlanmadığı anlamına gelir: öğe üstündeki klasörleri, en sonunda da varsayılan izinleri izler.',
     library_rulesThisNode: 'Bu öğe',
     library_rulesBelow: 'İçindeki öğeler',
     library_rulesEverywhere: 'Her öğe',

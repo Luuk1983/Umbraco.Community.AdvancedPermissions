@@ -18,7 +18,7 @@ It works exactly like the content Permissions Editor: the same Allow/Deny states
 
 ## Good to know
 
-- **A row without cells** is an item without permissions of its own. It follows the folders above it. Point at the row to see the cells faintly, or click it to add permissions.
+- **A dash** means nothing is set there. The item follows the folders above it, and finally the Default permissions. Click it to set the permission on this item.
 - **Only items with rules** narrows the tree down to the items where something is set. The grey folders only show where they are; click one to give it permissions too. **Add rule** lets you pick any other folder or item.
 - A hatched **N/A** cell means the permission doesn't apply to that kind of item. "Create" has no meaning on a single item (it can't contain other items), and item-only actions (Publish, Unpublish, Duplicate, Rollback) don't apply to a folder itself — only to the items inside it.
 - **Transfer to Library** (moving a block from a document into the Library) needs both **Create** and **Publish** on the folder it goes to, or in the Default permissions for the Library root. A folder that allows only one of the two can't be chosen. A block with fields shared across languages also needs the user group setting **Allow editing shared content** (see **Concepts**).

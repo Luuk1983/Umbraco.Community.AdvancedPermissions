@@ -3,8 +3,8 @@ import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 
 /**
- * Lays out a permissions editor as two blocks: the default permissions with their explanation, and
- * below them the tree.
+ * Lays out a permissions editor as two blocks: the default permissions, and below them the
+ * tree. Each has a title and an explanation.
  *
  * The host puts a table in each slot and styles both with `permissionTableStyles`. This element makes
  * them equally wide and scrolls them sideways together, which with the same header in both tables is
@@ -25,10 +25,13 @@ export class UapPermissionBlocksElement extends UmbLitElement {
   /** Title of the tree block. Leave it empty when there is nothing in the tree; the block is then left out. */
   @property() treeTitle = '';
 
+  /** Explains what the permissions in the tree do. */
+  @property() treeText = '';
+
   override render(): TemplateResult {
     return html`
       <div class="scroller">
-        <section class="block defaults">
+        <section class="block">
           <h4>${this.defaultsTitle}</h4>
           <p>${this.defaultsText}</p>
           <slot name="defaults"></slot>
@@ -39,6 +42,7 @@ export class UapPermissionBlocksElement extends UmbLitElement {
                 <h4>${this.treeTitle}</h4>
                 <slot name="tree-actions"></slot>
               </div>
+              <p>${this.treeText}</p>
               <slot name="tree"></slot>
               <div class="tree-foot"><slot name="tree-footer"></slot></div>
             </section>`
@@ -48,7 +52,7 @@ export class UapPermissionBlocksElement extends UmbLitElement {
   }
 
   static override styles = css`
-    /* The container the explanation measures itself against, see below. */
+    /* The container the explanations measure themselves against, see below. */
     :host { display: block; container-type: inline-size; }
 
     /* A grid, so that both blocks get the width of the widest and their tables are equally wide. */
@@ -65,8 +69,6 @@ export class UapPermissionBlocksElement extends UmbLitElement {
       border: 1px solid var(--uui-color-border);
       border-radius: var(--uui-border-radius, 6px);
     }
-
-    .block.defaults { background-color: var(--uui-color-surface-alt); }
 
     /* Stay in view while the tables scroll sideways, and never get wider than what is visible: the
        block itself can be wider than that. 30px is the padding and border on both sides. */
@@ -93,7 +95,7 @@ export class UapPermissionBlocksElement extends UmbLitElement {
     }
 
     p {
-      margin: 4px 0 8px;
+      margin: 4px 0 var(--uui-size-space-4, 12px);
       color: var(--uui-color-text-alt);
       line-height: 1.5;
     }

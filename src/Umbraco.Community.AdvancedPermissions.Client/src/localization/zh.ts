@@ -39,6 +39,7 @@ export default {
     defaultRow: '默认',
     defaultsText: '除非下方的页面有自己的规则，否则这些权限适用于网站上的每个页面。它们还决定用户组在内容树的顶层和回收站中可以执行的操作。“未设置”表示该用户组不授予此权限。',
     permissionsPerPage: '各页面的权限',
+    permissionsPerPageText: '除非更下层的页面有自己的规则，否则这些权限适用于页面及其下方的页面。横线表示该页面未设置任何内容：它会遵循上方的页面，最后遵循默认权限。',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: '%0% 的权限',
@@ -248,6 +249,7 @@ export default {
     library_root: '默认权限',
     library_defaultsText: '除非下方的项有自己的规则，否则这些权限适用于 Library 中的每一项。它们还决定用户组在 Library 的顶层及其回收站中可以执行的操作。“未设置”表示该用户组不授予此权限。',
     library_permissionsPerItem: '各项的权限',
+    library_permissionsPerItemText: '除非更下层的项有自己的规则，否则这些权限适用于该项；如果是文件夹，还适用于其中的项。横线表示该项未设置任何内容：它会遵循上方的文件夹，最后遵循默认权限。',
     library_rulesThisNode: '此项',
     library_rulesBelow: '其中的项',
     library_rulesEverywhere: '所有项',

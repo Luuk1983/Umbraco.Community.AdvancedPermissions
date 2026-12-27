@@ -15,6 +15,8 @@ const languages = Object.entries(locales);
 
 /** Whole sentences, so a translation can never equal the English text. */
 const SENTENCES: ReadonlyArray<string> = [
+  'permissionsPerPageText',
+  'library_permissionsPerItemText',
   'rulesText',
   'library_rulesText',
   'rulesNone',

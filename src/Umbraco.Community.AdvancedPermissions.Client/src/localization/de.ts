@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Standard',
     defaultsText: 'Diese gelten für jede Seite der Website, es sei denn, eine Seite weiter unten hat eine eigene Regel. Sie bestimmen auch, was eine Gruppe auf der obersten Ebene des Inhaltsbaums und im Papierkorb tun darf. Nicht festgelegt bedeutet, dass diese Gruppe die Berechtigung nicht erteilt.',
     permissionsPerPage: 'Berechtigungen pro Seite',
+    permissionsPerPageText: 'Diese gelten für eine Seite und die Seiten darunter, es sei denn, eine Seite weiter unten hat eine eigene Regel. Ein Strich bedeutet, dass auf dieser Seite nichts festgelegt ist: Sie folgt den Seiten darüber und zuletzt den Standardberechtigungen.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Berechtigungen für %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Standardberechtigungen',
     library_defaultsText: 'Diese gelten für jedes Element in der Library, es sei denn, ein Element weiter unten hat eine eigene Regel. Sie bestimmen auch, was eine Gruppe auf der obersten Ebene der Library und in ihrem Papierkorb tun darf. Nicht festgelegt bedeutet, dass diese Gruppe die Berechtigung nicht erteilt.',
     library_permissionsPerItem: 'Berechtigungen pro Element',
+    library_permissionsPerItemText: 'Diese gelten für ein Element und bei einem Ordner auch für die enthaltenen Elemente, es sei denn, ein Element weiter unten hat eine eigene Regel. Ein Strich bedeutet, dass für dieses Element nichts festgelegt ist: Es folgt den Ordnern darüber und zuletzt den Standardberechtigungen.',
     library_rulesThisNode: 'Dieses Element',
     library_rulesBelow: 'Enthaltene Elemente',
     library_rulesEverywhere: 'Jedes Element',

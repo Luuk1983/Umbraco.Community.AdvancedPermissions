@@ -44,6 +44,7 @@ import { staleRefreshVerbs } from './pending-cells.js';
 import { LIBRARY_VERB_METAS, libraryApplicability } from './library-permission.descriptor.js';
 import { renderPathRow } from '../shared/rendering/path-row.js';
 import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-blocks.element.js';
 import '../shared/components/uap-permission-rules-sidebar.element.js';
@@ -1426,7 +1427,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
 
   /**
    * Renders one node's row: its expander, icon and name, then one permission cell per verb. Without a rule
-   * the cells are there but hardly visible; see `permissionTableStyles`.
+   * every cell shows a dash.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
    * @param expander Whether the row makes room for an expander.
@@ -1444,15 +1445,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       <tr class="row-open ${hasPending ? 'row-pending' : ''}" @click=${() => this.#openRules(node, null)}>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${!expander
-              ? nothing
-              : node.hasChildren || node.children
-                ? html`<uui-button compact look="default"
-                    label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                    @click=${toggle}>
-                    ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                  </uui-button>`
-                : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), toggle) : nothing}
             <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', node.name)} title=${node.name}>
               <umb-icon name=${this.#iconOf(node)}></umb-icon>
               <span class="node-name">${node.name}</span>
@@ -1477,7 +1470,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const isPending = this._pendingChanges.get(node.key)?.has(verb) ?? false;
 
     if (na) {
-      return html`<td class="perm-td na-td ${hasRule ? '' : 'ghost'}" title=${this.#localize.term('uap_library_notApplicableTitle', verb.split('.').pop() ?? '')}>
+      return html`<td class="perm-td na-td" title=${this.#localize.term('uap_library_notApplicableTitle', verb.split('.').pop() ?? '')}>
         <uap-perm-block na ?pending=${isPending}></uap-perm-block>
       </td>`;
     }
@@ -1489,7 +1482,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
 
     return html`
       <td
-        class="perm-td ${hasRule ? '' : 'ghost'} ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
+        class="perm-td ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
         title=${hasRule ? verb : this.#localize.term('uap_rulesNoneSet')}
         @click=${open}>
         <uap-perm-block
@@ -1550,11 +1543,12 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       <uap-permission-blocks
         .defaultsTitle=${defaultsTitle}
         .defaultsText=${this.#localize.term('uap_library_defaultsText')}
-        .treeTitle=${treeTitle}>
+        .treeTitle=${treeTitle}
+        .treeText=${this.#localize.term('uap_library_permissionsPerItemText')}>
         <table slot="defaults" aria-label=${defaultsTitle}>
           ${this.#renderHead('')}
           <tbody>
-            ${this.#renderRow(defaultRow, 0)}
+            ${this.#renderRow(defaultRow, 0, false)}
           </tbody>
         </table>
         ${treeTitle

@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Implicit',
     defaultsText: 'Acestea se aplică fiecărei pagini de pe site, cu excepția cazului în care o pagină de mai jos are propria regulă. Ele stabilesc și ce poate face un grup la nivelul superior al arborelui de conținut și în coșul de reciclare. Nesetat înseamnă că acest grup nu acordă permisiunea.',
     permissionsPerPage: 'Permisiuni pe pagină',
+    permissionsPerPageText: 'Acestea se aplică unei pagini și paginilor de sub ea, cu excepția cazului în care o pagină aflată mai jos are propria regulă. O liniuță înseamnă că pe acea pagină nu este setat nimic: ea urmează paginile de deasupra și, în final, permisiunile implicite.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Permisiuni pentru %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Permisiuni implicite',
     library_defaultsText: 'Acestea se aplică fiecărui element din Library, cu excepția cazului în care un element de mai jos are propria regulă. Ele stabilesc și ce poate face un grup la nivelul superior al Library și în coșul ei de reciclare. Nesetat înseamnă că acest grup nu acordă permisiunea.',
     library_permissionsPerItem: 'Permisiuni pe element',
+    library_permissionsPerItemText: 'Acestea se aplică unui element și, pentru un folder, elementelor din el, cu excepția cazului în care un element aflat mai jos are propria regulă. O liniuță înseamnă că pentru acel element nu este setat nimic: el urmează folderele de deasupra și, în final, permisiunile implicite.',
     library_rulesThisNode: 'Acest element',
     library_rulesBelow: 'Elementele din interior',
     library_rulesEverywhere: 'Fiecare element',

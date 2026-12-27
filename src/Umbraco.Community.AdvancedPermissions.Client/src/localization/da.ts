@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Standard',
     defaultsText: 'Disse gælder for alle sider på webstedet, medmindre en side nedenfor har sin egen regel. De bestemmer også, hvad en gruppe kan gøre på øverste niveau i indholdstræet og i papirkurven. Ikke indstillet betyder, at denne gruppe ikke giver tilladelsen.',
     permissionsPerPage: 'Tilladelser pr. side',
+    permissionsPerPageText: 'Disse gælder for en side og siderne under den, medmindre en side længere nede har sin egen regel. En streg betyder, at intet er indstillet på den side: Den følger siderne over den og til sidst standardtilladelserne.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Tilladelser for %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Standardtilladelser',
     library_defaultsText: 'Disse gælder for alle elementer i Library, medmindre et element nedenfor har sin egen regel. De bestemmer også, hvad en gruppe kan gøre på øverste niveau i Library og i dens papirkurv. Ikke indstillet betyder, at denne gruppe ikke giver tilladelsen.',
     library_permissionsPerItem: 'Tilladelser pr. element',
+    library_permissionsPerItemText: 'Disse gælder for et element og for en mappe også elementerne i den, medmindre et element længere nede har sin egen regel. En streg betyder, at intet er indstillet på det element: Det følger mapperne over det og til sidst standardtilladelserne.',
     library_rulesThisNode: 'Dette element',
     library_rulesBelow: 'Elementer indeni',
     library_rulesEverywhere: 'Alle elementer',

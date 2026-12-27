@@ -75,7 +75,7 @@ Pick a user group, browse the content tree, and manage all of its permission ent
 
 ![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
-Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. Pages without permissions of their own show no cells, and the "Only pages with rules" switch narrows the tree down to the pages where something is set.
+Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. A dash means nothing is set on that page, so it follows the pages above it. The "Only pages with rules" switch narrows the tree down to the pages where something is set.
 
 ![Editing a permission entry: set Allow or Deny for this node and, if different, for descendants](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
 

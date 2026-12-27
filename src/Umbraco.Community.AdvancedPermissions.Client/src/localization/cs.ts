@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Výchozí',
     defaultsText: 'Platí pro každou stránku na webu, pokud stránka níže nemá vlastní pravidlo. Určují také, co může skupina dělat na nejvyšší úrovni stromu obsahu a v koši. Nenastaveno znamená, že tato skupina oprávnění nedává.',
     permissionsPerPage: 'Oprávnění podle stránek',
+    permissionsPerPageText: 'Platí pro stránku a stránky pod ní, pokud některá stránka níže nemá vlastní pravidlo. Pomlčka znamená, že na dané stránce není nic nastaveno: řídí se stránkami nad ní a nakonec výchozími oprávněními.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Oprávnění: %0%',
@@ -249,6 +250,7 @@ export default {
     library_root: 'Výchozí oprávnění',
     library_defaultsText: 'Platí pro každou položku v Library, pokud položka níže nemá vlastní pravidlo. Určují také, co může skupina dělat na nejvyšší úrovni Library a v jejím koši. Nenastaveno znamená, že tato skupina oprávnění nedává.',
     library_permissionsPerItem: 'Oprávnění podle položek',
+    library_permissionsPerItemText: 'Platí pro položku a u složky i pro položky v ní, pokud některá položka níže nemá vlastní pravidlo. Pomlčka znamená, že u dané položky není nic nastaveno: řídí se složkami nad ní a nakonec výchozími oprávněními.',
     library_rulesThisNode: 'Tato položka',
     library_rulesBelow: 'Položky uvnitř',
     library_rulesEverywhere: 'Každá položka',

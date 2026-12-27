@@ -39,6 +39,7 @@ export default {
     defaultRow: 'Predefinito',
     defaultsText: 'Si applicano a ogni pagina del sito, a meno che una pagina qui sotto non abbia una propria regola. Determinano anche cosa può fare un gruppo al livello superiore dell’albero dei contenuti e nel cestino. Non impostato significa che questo gruppo non concede il permesso.',
     permissionsPerPage: 'Permessi per pagina',
+    permissionsPerPageText: 'Si applicano a una pagina e alle pagine sottostanti, a meno che una pagina più in basso non abbia una propria regola. Un trattino significa che su quella pagina non è impostato nulla: segue le pagine superiori e, infine, i permessi predefiniti.',
 
     // ── Permissions of one node, and only nodes with rules ────────────────
     rulesHeadline: 'Permessi per %0%',
@@ -248,6 +249,7 @@ export default {
     library_root: 'Permessi predefiniti',
     library_defaultsText: 'Si applicano a ogni elemento della Library, a meno che un elemento qui sotto non abbia una propria regola. Determinano anche cosa può fare un gruppo al livello superiore della Library e nel suo cestino. Non impostato significa che questo gruppo non concede il permesso.',
     library_permissionsPerItem: 'Permessi per elemento',
+    library_permissionsPerItemText: 'Si applicano a un elemento e, per una cartella, agli elementi all’interno, a meno che un elemento più in basso non abbia una propria regola. Un trattino significa che su quell’elemento non è impostato nulla: segue le cartelle superiori e, infine, i permessi predefiniti.',
     library_rulesThisNode: 'Questo elemento',
     library_rulesBelow: 'Elementi all’interno',
     library_rulesEverywhere: 'Ogni elemento',

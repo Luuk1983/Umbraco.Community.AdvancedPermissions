@@ -43,7 +43,7 @@
     },
     {
       "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg",
-      "Caption": "Set Allow or Deny for a single permission, with scope (this node, its descendants, or both) — without restating the rest."
+      "Caption": "Set all permissions of a page in one place: Allow, Deny or Not set, for the page itself, the pages below it, or both."
     },
     {
       "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/library_permissions_editor.jpg",

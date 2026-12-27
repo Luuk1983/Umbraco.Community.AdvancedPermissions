@@ -513,9 +513,10 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
 
     this._loading = true;
     this._error = null;
-    // Emptied first so that a failed read leaves an empty grid rather than the previous pair's
-    // values under the new pair's name. The stamps are left as they are: they no longer match
-    // anything, so a save made from that state is refused rather than written.
+    // Emptied first so that the previous pair's values never show under the new pair's name. The
+    // stamps are left as they are and can still match what is stored, so a node must never be shown
+    // in this state: a save would replace rules the user cannot see. That is why a failed read
+    // empties the tree, here and in `#reconcileWithServer`.
     this.#clearEntriesRecursive(this._treeNodes);
 
     try {
@@ -531,6 +532,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      this._treeNodes = [];
     } finally {
       // Not when superseded: whatever superseded it clears the loader (see `#reconcileWithServer`).
       if (!controller.signal.aborted) this._loading = false;
@@ -877,6 +879,9 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      // Still loading means this pass cut off a selection change, which had already emptied the
+      // entries (see `#reloadEntries`). There are no unsaved changes to lose at that point.
+      if (this._loading) this._treeNodes = [];
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {

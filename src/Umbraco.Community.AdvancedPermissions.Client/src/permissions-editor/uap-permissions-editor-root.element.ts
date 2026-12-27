@@ -31,6 +31,7 @@ import '../live/uap-live-refresh.element.js';
 import type { CellEntry } from '../live/conflict.js';
 import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
+import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-scope-dialog.element.js';
 import '../live/uap-live-banner.element.js';
@@ -379,7 +380,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   /**
    * Reloads only the permission entries for the current tree structure without
-   * rebuilding the tree. Preserves expanded state and children.
+   * rebuilding the tree. Preserves expanded state and the children of expanded nodes.
    *
    * Used for a user-group switch and for the refresh after a save. It blanks the entries and shows
    * the loader, because what is on screen belongs to the previous group or to before the save.
@@ -387,6 +388,11 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    *
    * The virtual root's stamp is refreshed here together with its entries, and every other node's
    * stamp travels with its entries in {@link UapPermissionsEditorRootElement.#reloadNodeEntries}.
+   *
+   * No node may come out of this with emptied entries next to a stamp the server still accepts: the
+   * page would look as if it had no permissions, and the next save on it would delete the ones it
+   * has. So the children of collapsed nodes, which are not re-read here, are dropped and fetched
+   * again on the next expand, and the whole tree is emptied when a read fails.
    */
   async #reloadPermissions(): Promise<void> {
     if (!this._selectedRole || this._treeNodes.length === 0) return;
@@ -398,6 +404,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     this._loading = true;
     this._error = null;
+    // Nothing is spared as unsaved work: a group switch has already dropped the pending changes, and
+    // after a save they are stored but still in the map, so sparing them would keep a blanked page.
+    this._treeNodes = pruneCollapsedChildren(this._treeNodes, () => false);
 
     try {
       // Reload virtual root entries and its stamp together — same reasoning as #loadTree, this
@@ -423,6 +432,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      this._treeNodes = [];
     } finally {
       // Not when superseded: whatever superseded it clears the loader (see `#reconcileWithServer`).
       if (!controller.signal.aborted) this._loading = false;
@@ -771,6 +781,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      // Still loading means this pass cut off a group switch, which may already have emptied the
+      // entries (see `#reloadPermissions`). There are no unsaved changes to lose at that point.
+      if (this._loading) this._treeNodes = [];
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {

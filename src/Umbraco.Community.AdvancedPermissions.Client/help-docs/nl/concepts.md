@@ -69,7 +69,7 @@ Startnodes bepalen welk deel van de contentboom een gebruiker überhaupt kan ber
 - **De Library heeft eigen startnodes**, die Umbraco *elementstartnodes* noemt. Een gebruikersgroep heeft één elementstartnode (een Library-map), toegang tot de hele Library, of geen. Ze worden precies zo gecombineerd als contentstartnodes, en Umbraco controleert ze vóór elke Library-machtiging.
 - **Na een upgrade vanaf Umbraco 17 of eerder** heeft alleen de groep Beheerders toegang tot de hele Library. Elke andere bestaande gebruikersgroep heeft geen elementstartnode, dus de gebruikers ervan kunnen de Library pas bereiken als je de groep er een geeft.
 - **Inhoudssjablonen (Document Blueprints) hebben ook eigen startnodes.** Een gebruikersgroep heeft één startnode voor inhoudssjablonen (een sjablonenmap in de Library), toegang tot alle inhoudssjablonen, of geen.
-- Sommige pickers kunnen zo worden ingesteld dat ze startnodes negeren, en zoeken in de backoffice past ze iets anders toe. De viewers tonen de regels van de boom en de editor.
+- Sommige pickers kunnen zo worden ingesteld dat ze startnodes negeren, en zoeken in de backoffice past ze iets anders toe. De toegangsweergaven tonen de regels van de boom en de editor.
 
 ## Inhoudssjablonen aanmaken
 
@@ -78,10 +78,10 @@ Sinds Umbraco 19 vereist het aanmaken van een inhoudssjabloon (Document Blueprin
 - de machtiging **Inhoudssjabloon aanmaken** op het document, die Advanced Permissions beheert, en
 - **toegang tot inhoudssjablonen**: een startnode voor inhoudssjablonen op een van de groepen van de gebruiker of op de gebruiker zelf, of toegang tot alle inhoudssjablonen.
 
-Zonder toegang tot inhoudssjablonen ontbreekt de actie in de backoffice, ook waar Advanced Permissions Inhoudssjabloon aanmaken toestaat. De Access Viewer markeert die cellen en legt het uit in de redenering.
+Zonder toegang tot inhoudssjablonen ontbreekt de actie in de backoffice, ook waar Advanced Permissions Inhoudssjabloon aanmaken toestaat. De Content-toegangsweergave markeert die cellen en legt het uit in de onderbouwing.
 
 ## Gedeelde content in meertalige sites
 
 Op een document dat per taal verschilt, zijn sommige velden gedeeld door alle talen. Sinds Umbraco 19 is voor het bewerken van die gedeelde velden de gebruikersgroepinstelling **Allow editing shared content** nodig. Zonder die instelling blijven de gedeelde velden alleen-lezen, ook waar Advanced Permissions Bijwerken toestaat. Geüpgradede sites nemen deze instelling over uit hun oude configuratie.
 
-Advanced Permissions beheert deze instelling niet, en de viewers tonen haar niet. Kan een gebruiker een document wel openen maar een veld niet wijzigen, controleer dan deze instelling en de taaltoegang van de groep.
+Advanced Permissions beheert deze instelling niet, en de toegangsweergaven tonen haar niet. Kan een gebruiker een document wel openen maar een veld niet wijzigen, controleer dan deze instelling en de taaltoegang van de groep.

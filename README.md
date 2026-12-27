@@ -20,7 +20,7 @@ Umbraco's built-in permissions cover the everyday cases well: you grant a user g
 
 - **Set a rule for everyone at once.** The All Users Group is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny and you can lock a critical node down across the board with one entry.
 
-- **Decide which group wins, on purpose.** When a user belongs to several groups, those groups can disagree, and the normal priority order does not always land where you want. Priority Override is the deliberate escape hatch: flag the entry that should win, and it does, with no group restructuring required.
+- **Decide which group wins, on purpose.** When a user belongs to several groups, those groups can disagree, and the normal priority order does not always land where you want. Priority Override is the deliberate escape hatch: flag the entry that should win, and it goes before the entries of the user's other groups at the same level, with no group restructuring required.
 
 - **Control what can be created, and where.** Beyond Umbraco's static "allowed child types", you can decide per group which document types may be created at which nodes. The package filters the insert options users actually see, so editors only get the choices they are meant to have.
 
@@ -79,9 +79,9 @@ Clicking a page opens all its permissions in a sidebar; clicking a cell goes str
 
 ![Editing a permission entry: set Allow or Deny for this node and, if different, for descendants](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
 
-### Access Viewer
+### Content Access Viewer
 
-The Access Viewer answers "what can this user (or group) actually do here?". Pick a user or a user group, choose a node, and see whether each permission is allowed or denied.
+The Content Access Viewer answers "what can this user (or group) actually do here?". Pick a user or a user group, choose a node, and see whether each permission is allowed or denied.
 
 ![Access Viewer: effective permissions for a user or user group at a node](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/access_viewer.jpg)
 
@@ -188,8 +188,7 @@ These are planned directions, not commitments and in no particular order. Feedba
 - **Delete and move permissions for document types**: extend type-based control beyond creation, so a user group can be allowed or denied deleting or moving content of a given document type.
 - **Insert options for blocks**: bring the same per-group control to block editors, deciding which block types a group can add in Block List and Block Grid properties.
 - **A full-access "god" group**: an optional user or user group that bypasses the permission system entirely and is always allowed, even over an effective Deny, for trusted administrators.
-- **Translations for every backoffice language**: expand the built-in localization beyond English, Dutch, and German to cover all languages the Umbraco backoffice supports.
-- **Performance improvements**: extendclient-side caching of resolved permissions, kept fresh through live updates such as webhooks or SignalR.
+- **Performance improvements**: extend client-side caching of resolved permissions, kept fresh through live updates such as webhooks or SignalR.
 - **Build on Umbraco core changes**: adopt improvements made to Umbraco itself, based on feedback from this project, to simplify the integration once they ship.
 
 Have an idea? [Open an issue](https://github.com/Luuk1983/Umbraco.Community.AdvancedPermissions/issues) and let's talk about it.
@@ -205,11 +204,11 @@ In-depth help is available both inside the backoffice (a description bar and a h
 - [Content Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/content-permissions.md)
 - [Document Type Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/doc-type-permissions.md)
 - [Library Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-permissions.md)
-- [Library Element Type Permissions](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/element-type-permissions.md)
+- [Library Element Type Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/element-type-permissions.md)
 
 **Viewers**
 
-- [Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/access-viewer.md)
+- [Content Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/access-viewer.md)
 - [Document Type Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/insert-options-viewer.md)
 - [Library Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-access-viewer.md)
 - [Library Element Type Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-insert-viewer.md)

@@ -78,7 +78,7 @@ Since Umbraco 19, creating a Document Blueprint from a document needs two things
 - the **Create Document Blueprint** permission on the document, which Advanced Permissions manages, and
 - **Document Blueprint access**: a Document Blueprint start node on one of the user's groups or on the user, or access to all Document Blueprints.
 
-Without Document Blueprint access, the action is missing from the backoffice, even where Advanced Permissions allows Create Document Blueprint. The Access Viewer marks those cells and explains it in the reasoning.
+Without Document Blueprint access, the action is missing from the backoffice, even where Advanced Permissions allows Create Document Blueprint. The Content Access Viewer marks those cells and explains it in the reasoning.
 
 ## Shared content in multilingual sites
 

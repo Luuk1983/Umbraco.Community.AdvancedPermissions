@@ -13,7 +13,7 @@ Anders dan de boomgebaseerde editors is deze keuze **sectiebreed** — ze is nie
 ## Hoe je het gebruikt
 
 1. **Kies een gebruikersgroep** in de werkbalk.
-2. Je ziet een lijst met alle elementtypen met één kolom voor aanmaken in de Library.
+2. Je ziet een lijst met alle elementtypen met één kolom, **Aanmaken in Library**.
 3. **Klik op de cel van een rij** om het dialoogvenster te openen.
 4. **Kies Toestaan, Weigeren of Niet ingesteld.** "Niet ingesteld" laat het type standaard aanmaakbaar. Markeer eventueel Prioriteitsoverschrijving zodat deze keuze wint wanneer de gebruiker in meerdere groepen zit.
 5. **Sla** je wijzigingen op.

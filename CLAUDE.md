@@ -79,7 +79,7 @@ All endpoints require backoffice authentication and return 401 without it. **No 
 - **Scope**: `ThisNodeOnly`, `ThisNodeAndDescendants`, `DescendantsOnly`
 - **Roles**: any user group alias, plus the special `$everyone` role
 - **Resolution priority**: explicit entry on current node > inherited from nearest ancestor > default (deny)
-- **`$everyone`** counts as one of the user's roles: its Deny on the node itself beats every other role, while an inherited or default Deny gives way to another role's Allow on the node itself
+- **`$everyone`** counts as one of the user's roles: its Deny on the node itself beats every other role (except an entry with Priority Override on that same node), while an inherited or default Deny gives way to another role's Allow on the node itself
 
 ## NuGet Packaging
 

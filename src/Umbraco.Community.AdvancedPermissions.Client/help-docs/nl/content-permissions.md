@@ -26,6 +26,6 @@ Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachti
 
 ## Voorbeelden
 
-**Een knooppunt vergrendelen tegen verwijderen.** Kies de groep Alle gebruikers, open de pagina, en zet Verwijderen op Weigeren onder "Deze pagina" en op Niet ingesteld onder "Pagina’s eronder". Het Weigeren wint voor iedereen, ongeacht hun groepen.
+**Een knooppunt vergrendelen tegen verwijderen.** Kies de groep Alle gebruikers, open de pagina, en zet Verwijderen op Weigeren onder "Deze pagina" en op Niet ingesteld onder "Pagina’s eronder". Het Weigeren wint voor iedereen, ongeacht hun groepen. Alleen een Prioriteitsoverschrijving op dezelfde pagina kan het opheffen.
 
 **Een uitzondering maken op een breed Toestaan.** Editors hebben Toestaan voor Publiceren op Home, en de pagina’s eronder hebben hetzelfde. Om publiceren in de tak Persberichten te stoppen terwijl elke andere machtiging behouden blijft, zet je alleen Publiceren op Weigeren bij Persberichten.

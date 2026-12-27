@@ -9,7 +9,10 @@ export const treeCellStyles = css`
   .node-inner {
     display: flex;
     align-items: center;
-    padding: 0 8px 0 calc(var(--depth, 0) * var(--uui-size-4, 12px));
+    /* 9px further to the left than it looks, so that what is cut off there is not the arrow. */
+    margin-left: -9px;
+    padding: 0 8px 0 calc(9px + var(--depth, 0) * var(--uui-size-4, 12px));
+    overflow: hidden;
     height: var(--uui-size-12, 36px);
     white-space: nowrap;
   }

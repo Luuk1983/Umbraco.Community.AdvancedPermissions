@@ -36,7 +36,7 @@ Ze gelden ook voor de plekken zonder knooppunt om een invoer op te zetten: boven
 <a id="all-users"></a>
 ## De groep Alle gebruikers
 
-De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, in welke groepen die ook zit. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen: een Weigeren op het knooppunt zelf gaat vóór elke invoer van een andere groep. Een Weigeren dat alleen wordt overgeërfd, of in de Standaardmachtigingen staat, wijkt voor een Toestaan op het knooppunt zelf.
+De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, in welke groepen die ook zit. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen: een Weigeren op het knooppunt zelf gaat vóór elke invoer van een andere groep, behalve een met Prioriteitsoverschrijving op datzelfde knooppunt. Een Weigeren dat alleen wordt overgeërfd, of in de Standaardmachtigingen staat, wijkt voor een Toestaan op het knooppunt zelf.
 
 <a id="priority-override"></a>
 ## Prioriteitsoverschrijving

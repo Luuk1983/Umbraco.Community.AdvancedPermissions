@@ -36,7 +36,7 @@ They also cover the places that have no node to set an entry on: the top of the 
 <a id="all-users"></a>
 ## The All Users Group
 
-The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
+The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
 
 <a id="priority-override"></a>
 ## Priority Override

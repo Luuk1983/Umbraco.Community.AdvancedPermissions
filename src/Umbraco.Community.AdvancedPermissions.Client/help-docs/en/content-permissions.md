@@ -26,6 +26,6 @@ See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All
 
 ## Examples
 
-**Lock a node against deletion.** Pick the All Users Group, open the page, and set Delete to Deny under "This page" and to Not set under "Pages below". The Deny wins for everyone, whatever groups they belong to.
+**Lock a node against deletion.** Pick the All Users Group, open the page, and set Delete to Deny under "This page" and to Not set under "Pages below". The Deny wins for everyone, whatever groups they belong to. Only a Priority Override on the same page can lift it.
 
 **Carve out an exception to a broad Allow.** Editors have Allow for Publish on Home, and the pages below it have the same. To stop publishing in the Press Releases branch while keeping every other permission, set only Publish to Deny on Press Releases.

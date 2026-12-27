@@ -611,7 +611,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    *
    * If the read fails the tree is emptied rather than left as it was. What is on screen would
    * either belong to the previous group or predate a save that has just landed, and a grid
-   * showing that under an error is worse than no grid. Picking the group again reloads it.
+   * showing that under an error is worse than no grid. Refreshing, or picking the group again, reloads it.
    */
   async #reloadAll(): Promise<void> {
     if (!this._selectedRole || this._treeNodes.length === 0) return;
@@ -690,7 +690,16 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #refreshFromServer(): Promise<void> {
-    if (!this._selectedRole || this._treeNodes.length === 0) return;
+    if (!this._selectedRole) return;
+    // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
+    // otherwise: the last load failed, and refreshing is how to get out of that.
+    if (this._treeNodes.length === 0) {
+      if (this._loading) return;
+      await this.#loadTree();
+      // Rethrown so the refresh control does not claim the data was updated.
+      if (this._error) throw new Error(this._error);
+      return;
+    }
     const roleAlias = this._selectedRole.alias;
 
     this.#loadAbortController?.abort();

@@ -444,7 +444,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * The children of collapsed nodes are dropped rather than re-read; expanding fetches them again. Left
    * behind they would show another group's permissions, or none, next to a stamp that still matches, and
    * the next change to such a node would wipe its other permissions. For the same reason a failed read
-   * empties the grid instead of leaving old values under an error. Picking the group again reloads it.
+   * empties the grid instead of leaving old values under an error. Refreshing, or picking the group again, reloads it.
    */
   async #reloadPermissions(): Promise<void> {
     if (!this._selectedRole || this._treeNodes.length === 0) return;
@@ -763,9 +763,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
-    // No tree means the first load, which builds it, is still in flight or failed. There is nothing
-    // to reconcile, and going on would abort that load and leave the grid empty for good.
-    if (!this._selectedRole || this._treeNodes.length === 0) return;
+    if (!this._selectedRole) return;
+    // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
+    // otherwise: the last load failed, and refreshing is how to get out of that.
+    if (this._treeNodes.length === 0) {
+      if (this._loading) return;
+      await this.#loadTree();
+      // Rethrown so the refresh control does not claim the data was updated.
+      if (this._error) throw new Error(this._error);
+      return;
+    }
     const roleAlias = this._selectedRole.alias;
 
     this.#loadAbortController?.abort();

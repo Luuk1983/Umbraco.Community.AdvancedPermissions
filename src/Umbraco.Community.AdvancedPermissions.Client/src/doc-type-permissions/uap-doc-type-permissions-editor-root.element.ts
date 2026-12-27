@@ -793,9 +793,16 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
-    // No tree means the first load, which builds it, is still in flight or failed. There is nothing
-    // to reconcile, and going on would abort that load and leave the grid empty for good.
-    if (!this._selectedRole || !this._selectedDocType || this._treeNodes.length === 0) return;
+    if (!this._selectedRole || !this._selectedDocType) return;
+    // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
+    // otherwise: the last load failed, and refreshing is how to get out of that.
+    if (this._treeNodes.length === 0) {
+      if (this._loading) return;
+      await this.#loadTree();
+      // Rethrown so the refresh control does not claim the data was updated.
+      if (this._error) throw new Error(this._error);
+      return;
+    }
     const roleAlias = this._selectedRole.alias;
     const contentTypeKey = this._selectedDocType.key;
 

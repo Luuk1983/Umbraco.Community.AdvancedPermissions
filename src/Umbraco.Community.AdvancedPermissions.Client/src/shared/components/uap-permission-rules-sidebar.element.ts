@@ -149,6 +149,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   open(input: RulesSidebarInput): void {
     this._input = input;
     this._draft = createDraft(input.seeds);
+    this.#neededWidth = 0;
     void this.updateComplete.then(() => {
       if (!this._dialog.open) this._dialog.showModal();
       // The layout elements around the table render after this one, and until then nothing inside them can
@@ -166,25 +167,46 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     window.removeEventListener('resize', this.#fit);
   }
 
-  /**
-   * Makes the sidebar as wide as the choices need, which differs a lot between languages. Where the window
-   * is too narrow for that, the choices go below each other.
-   */
-  #fit = (): void => {
-    const box = this.renderRoot.querySelector<HTMLElement>('.permissions');
-    const table = box?.querySelector('table');
-    if (!box || !table) return;
+  override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    // A choice can add a line, and with it a scrollbar that takes room.
+    if (changed.has('_draft') && this._dialog.open) this.#widen();
+  }
 
+  /** The width the choices need in columns, once that turned out to be more than the window has. */
+  #neededWidth = 0;
+
+  /** Starts over with the width, when the sidebar opens or the window changes size. */
+  #fit = (): void => {
+    // Going back to columns only to find out they still don't fit would lose the scroll position.
+    if (window.innerWidth < this.#neededWidth) return;
+    this.#neededWidth = 0;
     this._dialog.style.width = '';
     this._dialog.classList.remove('stacked');
-    const missing = (): number => table.offsetWidth - box.clientWidth;
-    if (missing() <= 0) return;
+    this.#widen();
+  };
 
-    this._dialog.style.width = `min(${this._dialog.offsetWidth + missing()}px, 100vw)`;
-    if (missing() <= 0) return;
+  /**
+   * Makes the sidebar as wide as the choices need, which differs a lot between languages. Where the window
+   * is too narrow for that, the choices go below each other. Never makes it narrower, so that it does not
+   * move while somebody is choosing.
+   */
+  #widen(): void {
+    const box = this.renderRoot.querySelector<HTMLElement>('.permissions');
+    const table = box?.querySelector('table');
+    if (!box || !table || this._dialog.classList.contains('stacked')) return;
+
+    const missing = table.offsetWidth - box.clientWidth;
+    if (missing <= 0) return;
+    const needed = this._dialog.offsetWidth + missing;
+    if (needed <= window.innerWidth) {
+      this._dialog.style.width = `${needed}px`;
+      return;
+    }
+    this.#neededWidth = needed;
     this._dialog.style.width = '';
     this._dialog.classList.add('stacked');
-  };
+  }
 
   /**
    * Tells the sidebar what is stored for its node now. Call after every refresh; a value it already knows
@@ -337,6 +359,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               : html`<button
                   type="button"
                   class="choice inherit"
+                  data-label=${this._input!.sameLabel}
                   aria-pressed=${follows ? 'true' : 'false'}
                   @click=${() => { this._draft = followNode(this._draft, verb); }}>
                   ${this._input!.sameLabel}
@@ -345,6 +368,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               <button
                 type="button"
                 class="choice ${state}"
+                data-label=${this.#localize.term(key)}
                 aria-pressed=${!follows && chosen === state ? 'true' : 'false'}
                 @click=${() => { this._draft = (own ? chooseNode : chooseDesc)(this._draft, verb, state); }}>
                 ${this.#localize.term(key)}
@@ -688,6 +712,15 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       white-space: nowrap;
     }
     .choice:first-child { border-left: none; }
+    /* Keeps room for the bold text, so that nothing moves when a choice is made. */
+    .choice::after {
+      content: attr(data-label);
+      display: block;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      font-weight: bold;
+    }
     .choice:hover { background: var(--uui-color-surface-emphasis); color: var(--uui-color-text); }
     .choice[aria-pressed='true'] { font-weight: bold; }
     .choice.inherit[aria-pressed='true'] { background: var(--uui-color-surface-alt); color: var(--uui-color-text); }

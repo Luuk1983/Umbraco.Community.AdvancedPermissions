@@ -93,6 +93,8 @@ export const permissionTableStyles = [treeCellStyles, css`
   /* As wide as what is visible of the box, less its padding and border. */
   .row-path .node-inner {
     gap: 4px;
+    margin-left: 0;
+    padding-left: calc(var(--depth, 0) * var(--uui-size-4, 12px));
     position: sticky;
     left: 0;
     box-sizing: border-box;

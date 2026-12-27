@@ -153,9 +153,38 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       if (!this._dialog.open) this._dialog.showModal();
       // The layout elements around the table render after this one, and until then nothing inside them can
       // take the focus.
-      setTimeout(() => this.#focusStart());
+      setTimeout(() => {
+        this.#fit();
+        this.#focusStart();
+      });
     });
+    window.addEventListener('resize', this.#fit);
   }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener('resize', this.#fit);
+  }
+
+  /**
+   * Makes the sidebar as wide as the choices need, which differs a lot between languages. Where the window
+   * is too narrow for that, the choices go below each other.
+   */
+  #fit = (): void => {
+    const box = this.renderRoot.querySelector<HTMLElement>('.permissions');
+    const table = box?.querySelector('table');
+    if (!box || !table) return;
+
+    this._dialog.style.width = '';
+    this._dialog.classList.remove('stacked');
+    const missing = (): number => table.offsetWidth - box.clientWidth;
+    if (missing() <= 0) return;
+
+    this._dialog.style.width = `min(${this._dialog.offsetWidth + missing()}px, 100vw)`;
+    if (missing() <= 0) return;
+    this._dialog.style.width = '';
+    this._dialog.classList.add('stacked');
+  };
 
   /**
    * Tells the sidebar what is stored for its node now. Call after every refresh; a value it already knows
@@ -251,6 +280,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
   /** Forgets what was shown, so nothing of it is left when the sidebar opens again, and tells the host. */
   #onClosed(): void {
+    window.removeEventListener('resize', this.#fit);
     this._draft = new Map();
     this.dispatchEvent(new CustomEvent('uap-rules-closed'));
   }
@@ -616,7 +646,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .sample:has(.flag) { min-width: 0; }
     .flag { display: inline-flex; padding: 5px; border-radius: var(--uui-border-radius); background: oklch(85% 0.15 90); color: #3b2c00; }
 
-    .permissions { --uui-box-default-padding: 0; container-type: inline-size; }
+    .permissions { --uui-box-default-padding: 0; }
     table { width: 100%; border-collapse: collapse; }
     th:first-child { padding-left: var(--uui-size-space-5); }
     th, td {
@@ -686,24 +716,23 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     .na { color: var(--uui-color-text-alt); font-size: var(--uui-type-small-size, 12px); }
 
-    /* Too narrow for two columns in the wordiest languages: the choices go below the permission, each with its own heading. */
-    @container (max-width: 800px) {
-      thead { display: none; }
-      tbody, tr, tbody th, td { display: block; }
-      tbody th, td { border-bottom: none; padding: 4px var(--uui-size-space-5); }
-      tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
-      tr.has-more { border-bottom: none; padding-bottom: 0; }
-      tr.result > td:first-child { display: none; }
-      td.block { display: flex; align-items: center; width: auto; }
-      td.block::before { content: attr(data-heading); flex: 0 0 9em; color: var(--uui-color-text-alt); text-align: left; }
-      tbody th { font-weight: bold; }
-      .side::before, .na::before {
-        content: attr(data-heading);
-        flex: 0 0 9em;
-        color: var(--uui-color-text-alt);
-      }
-      .na { display: flex; }
+    /* Too narrow for columns: the choices go below the permission, each with its own heading. See #fit. */
+    .stacked thead { display: none; }
+    .stacked :is(tbody, tr, tbody th, td) { display: block; }
+    .stacked :is(tbody th, td) { border-bottom: none; padding: 4px var(--uui-size-space-5); }
+    .stacked tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
+    .stacked tr.has-more { border-bottom: none; padding-bottom: 0; }
+    .stacked tr.result > td:first-child { display: none; }
+    .stacked td.block { display: flex; align-items: center; width: auto; }
+    .stacked tbody th { font-weight: bold; }
+    .stacked :is(.side, .na, td.block)::before {
+      content: attr(data-heading);
+      flex: 0 0 9em;
+      color: var(--uui-color-text-alt);
+      text-align: start;
     }
+    .stacked .side { flex-wrap: wrap; }
+    .stacked .na { display: flex; }
 
     /* The same tinted look as the scope dialog's warning and the grid's banner. */
     .conflict {

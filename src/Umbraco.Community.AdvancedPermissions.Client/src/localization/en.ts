@@ -49,7 +49,7 @@ export default {
     help_tabAbout: 'About this page',
     help_tabConcepts: 'Concepts',
     help_concept_scope_tip: 'Scope controls how far a rule reaches: this node, this node and its descendants, or descendants only.',
-    help_concept_priorityOverride_tip: 'Priority override forces this entry to win over the normal resolution order.',
+    help_concept_priorityOverride_tip: 'Goes before rules of the user’s other groups that are set at the same level.',
     help_concept_allowDeny_tip: 'Allow grants the permission, Deny revokes it, and leaving it unset inherits from the nearest ancestor.',
     help_concept_reasoning_tip: 'Click any cell to see exactly how the permission was resolved.',
 

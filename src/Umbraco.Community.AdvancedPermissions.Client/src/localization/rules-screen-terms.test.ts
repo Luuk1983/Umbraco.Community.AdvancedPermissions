@@ -13,6 +13,12 @@ const locales = import.meta.glob<{ default: { uap: Record<string, unknown> } }>(
 /** The language files as path and module pairs. */
 const languages = Object.entries(locales);
 
+const english = en.uap as Record<string, unknown>;
+
+/** The explanations and the sentences that say what a choice does, taken from English so that none is forgotten. */
+const GENERATED: ReadonlyArray<string> = Object.keys(english)
+  .filter((key) => /^(library_)?(rulesResult|verbHelp_|rulesNotSet.*Text|rulesSplitText|rulesOverrideText)/.test(key));
+
 /** Whole sentences, so a translation can never equal the English text. */
 const SENTENCES: ReadonlyArray<string> = [
   'permissionsPerPageText',
@@ -23,11 +29,17 @@ const SENTENCES: ReadonlyArray<string> = [
   'library_rulesNone',
   'rulesUnavailable',
   'rulesDiscardBody',
+  ...GENERATED,
 ];
 
 /** Every term the screen added. */
 const TERMS: ReadonlyArray<string> = [
   ...SENTENCES,
+  'rulesSame',
+  'library_rulesSame',
+  'rulesMeaning',
+  'rulesHelp',
+  'rulesSplit',
   'rulesHeadline',
   'rulesPermission',
   'rulesThisNode',
@@ -47,7 +59,10 @@ const TERMS: ReadonlyArray<string> = [
 ];
 
 /** The terms that name something, and so need the placeholder for it. */
-const WITH_PLACEHOLDER: ReadonlyArray<string> = ['rulesHeadline', 'rulesEdit', 'rulesNone', 'library_rulesNone'];
+const WITH_PLACEHOLDER: ReadonlyArray<string> = [
+  'rulesHeadline', 'rulesEdit', 'rulesNone', 'library_rulesNone', 'rulesMeaning', 'rulesHelp',
+  ...TERMS.filter((key) => /rulesResult(Both|Here|Below|Split|Item)$/.test(key)),
+];
 
 /** The explanations name the columns of the table below them. */
 const NAMES_COLUMNS: ReadonlyArray<readonly [string, string, string]> = [
@@ -74,6 +89,8 @@ describe('rules screen terms in every language', () => {
     it(`${path} keeps the placeholders`, () => {
       for (const key of TERMS) {
         expect(terms[key]!.includes('%0%'), `${path} ${key}`).toBe(WITH_PLACEHOLDER.includes(key));
+        // Only the split sentence names two choices.
+        expect(terms[key]!.includes('%1%'), `${path} ${key}`).toBe(key.endsWith('rulesResultSplit'));
       }
     });
 
@@ -85,7 +102,6 @@ describe('rules screen terms in every language', () => {
 
     if (!isEnglish) {
       it(`${path} translates the sentences`, () => {
-        const english = en.uap as Record<string, unknown>;
         for (const key of SENTENCES) expect(terms[key], `${path} ${key}`).not.toBe(english[key]);
       });
     }

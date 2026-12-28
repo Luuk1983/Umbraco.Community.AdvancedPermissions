@@ -24,6 +24,8 @@ export interface StoredSelection {
   user?: UserItem;
   /** The chosen document type, on the doc-type surfaces. */
   docType?: DocTypeListItem;
+  /** Whether an editor shows only the nodes with rules. Absent means the whole tree. */
+  onlyWithRules?: boolean;
 }
 
 /** Prefix + schema version for every stored key. Bump the version to invalidate old snapshots. */

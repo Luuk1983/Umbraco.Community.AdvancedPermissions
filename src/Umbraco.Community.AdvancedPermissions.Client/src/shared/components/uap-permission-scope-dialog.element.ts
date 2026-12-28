@@ -10,9 +10,16 @@ import {
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
-import { composeEntries, type PendingVerbEntries } from '../../utils/compose-entries.js';
+import type { PendingVerbEntries } from '../../utils/compose-entries.js';
+import { describeScopeState } from '../../utils/describe-scope-state.js';
 import type { CellInfo } from '../../utils/cell-info.js';
-import { scopeStateFromEntries, type ScopeState, type TriState } from '../../utils/scope-dialog-state.js';
+import {
+  entriesFromScopeState,
+  scopeStateFromEntries,
+  type ScopeLayout,
+  type ScopeState,
+  type TriState,
+} from '../../utils/scope-dialog-state.js';
 import type { CellEntry } from '../../live/conflict.js';
 import { acceptStored, canApply, keepMine, observeStored, openCell, type OpenCell } from '../../live/open-cell.js';
 import './uap-perm-block.element.js';
@@ -144,35 +151,19 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
     this._descIsPriorityOverride = this.initialDescIsPriorityOverride;
   }
 
+  /** Which sides the cell has: the default row has one choice, a page has two. */
+  get #layout(): ScopeLayout {
+    return { isVirtualRoot: this.isVirtualRoot, nodeApplicable: true, descApplicable: true };
+  }
+
   /**
    * Builds the entries the parent should persist and emits them on `uap-scope-apply`.
-   * Virtual-root rows always use `ThisNodeAndDescendants`; non-virtual rows use the standard
-   * `composeEntries` logic.
    * Does nothing while a change to the stored value is waiting for a decision.
    */
   #apply(): void {
     if (!canApply(this._cell)) return;
 
-    // A side's flag is only meaningful when that side has a rule. Force false otherwise.
-    const nodeFlag = this._nodeState === 'inherit' ? false : this._nodeIsPriorityOverride;
-    const descEnabled = !this._sameAsNode && this._descState !== 'inherit';
-    const descFlag = descEnabled ? this._descIsPriorityOverride : false;
-
-    let entries: PendingVerbEntries;
-    if (this.isVirtualRoot) {
-      if (this._nodeState === 'inherit') {
-        entries = [];
-      } else {
-        entries = [{
-          state: this._nodeState === 'allow' ? 'Allow' : 'Deny',
-          scope: 'ThisNodeAndDescendants',
-          isPriorityOverride: nodeFlag,
-        }];
-      }
-    } else {
-      entries = composeEntries(this._nodeState, this._descState, this._sameAsNode, nodeFlag, descFlag);
-    }
-
+    const entries = entriesFromScopeState(this.#selection, this.#layout);
     this.dispatchEvent(new CustomEvent<UapScopeApplyDetail>('uap-scope-apply', {
       detail: { entries, stored: this._cell.stored },
       bubbles: true,
@@ -208,43 +199,7 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
    * @returns The localized sentence.
    */
   #describe(state: ScopeState): string {
-    const { nodeState, descState, sameAsNode } = state;
-    const nodeOverride = nodeState !== 'inherit' && state.nodeOverride;
-
-    if (this.isVirtualRoot) {
-      if (nodeState === 'inherit') return this.#localize.term('uap_previewVirtualInherit');
-      const action = nodeState === 'allow'
-        ? this.#localize.term('uap_allow')
-        : this.#localize.term('uap_deny');
-      const base = this.#localize.term('uap_previewVirtualSet', action);
-      return this.#appendOverrideNote(base, nodeOverride, nodeOverride);
-    }
-
-    const effectiveDesc = sameAsNode ? nodeState : descState;
-    const descEnabled = !sameAsNode && descState !== 'inherit';
-    const descOverride = descEnabled && state.descOverride;
-    const effectiveDescOverride = sameAsNode ? nodeOverride : descOverride;
-
-    if (nodeState === 'inherit' && effectiveDesc === 'inherit') {
-      return this.#localize.term('uap_previewBothInherit');
-    }
-
-    const stateLabel = (s: string) => s === 'allow'
-      ? this.#localize.term('uap_allow')
-      : this.#localize.term('uap_deny');
-
-    let base: string;
-    if (nodeState === effectiveDesc && nodeOverride === effectiveDescOverride) {
-      base = this.#localize.term('uap_previewUniform', stateLabel(nodeState));
-    } else if (nodeState !== 'inherit' && effectiveDesc === 'inherit') {
-      base = this.#localize.term('uap_previewNodeOnly', stateLabel(nodeState));
-    } else if (nodeState === 'inherit' && effectiveDesc !== 'inherit') {
-      base = this.#localize.term('uap_previewDescOnly', stateLabel(effectiveDesc));
-    } else {
-      base = this.#localize.term('uap_previewSplit', stateLabel(nodeState), stateLabel(effectiveDesc));
-    }
-
-    return this.#appendOverrideNote(base, nodeOverride, effectiveDescOverride);
+    return describeScopeState(state, this.#layout, (key, ...args) => this.#localize.term(key, ...args));
   }
 
   /**
@@ -269,18 +224,6 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
       nodeOverride: this._nodeIsPriorityOverride,
       descOverride: this._descIsPriorityOverride,
     };
-  }
-
-  /**
-   * Appends a priority-override clarification to the preview description, naming which side(s)
-   * carry the flag. Returns the base unchanged when neither side is flagged.
-   */
-  #appendOverrideNote(base: string, nodeOverride: boolean, descOverride: boolean): string {
-    let note = '';
-    if (nodeOverride && descOverride) note = this.#localize.term('uap_previewPriorityBoth');
-    else if (nodeOverride) note = this.#localize.term('uap_previewPriorityNode');
-    else if (descOverride) note = this.#localize.term('uap_previewPriorityDesc');
-    return note ? `${base} ${note}` : base;
   }
 
   /**

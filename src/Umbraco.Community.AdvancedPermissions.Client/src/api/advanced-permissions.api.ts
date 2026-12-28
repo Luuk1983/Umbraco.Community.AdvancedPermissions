@@ -6,6 +6,7 @@ import type {
   PermissionState,
   PermissionScope,
   TreeNode,
+  RuleTreeNode,
   EffectivePermissions,
   PathEntriesResponse,
   PermissionEntriesWithStamp,
@@ -63,6 +64,27 @@ export async function getTreeChildren(parentKey: string, roleAlias: string, sign
     ...(signal ? { signal } : {}),
   });
   return data as TreeNode[];
+}
+
+/**
+ * Returns every content node the role has permission entries on, with the nodes above them, parents first.
+ * @param roleAlias The role to load entries for.
+ * @param includeNodeKeys Nodes to return in any case, such as those with unsaved changes. One that no
+ * longer exists, or that the user may not see, is left out.
+ * @param signal Aborts the request.
+ * @returns The nodes.
+ */
+export async function getNodesWithRules(
+  roleAlias: string,
+  includeNodeKeys: string[],
+  signal?: AbortSignal,
+): Promise<RuleTreeNode[]> {
+  const { data } = await AdvancedPermissionsService.getNodesWithRules({
+    throwOnError: true,
+    body: { roleAlias, includeNodeKeys },
+    ...(signal ? { signal } : {}),
+  });
+  return data as RuleTreeNode[];
 }
 
 /**

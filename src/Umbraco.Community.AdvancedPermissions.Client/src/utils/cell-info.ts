@@ -1,5 +1,6 @@
 import type { PermissionState, PermissionScope } from '../models/permission.models.js';
 import { decomposeEntries } from './decompose-entries.js';
+import { entriesFromScopeState, type ScopeLayout, type ScopeState } from './scope-dialog-state.js';
 
 /**
  * Visual layout description for a permission cell.
@@ -51,4 +52,15 @@ export function getCellInfo(
     nodeOverride: d.nodeIsPriorityOverride,
     descOverride: d.descIsPriorityOverride,
   };
+}
+
+/**
+ * Computes the cell rendering shape for a choice that is not stored yet, so that a dialog can show what
+ * the grid is going to show.
+ * @param state The choice.
+ * @param layout Which sides the cell has.
+ * @returns The shape.
+ */
+export function scopeStateInfo(state: ScopeState, layout: ScopeLayout): CellInfo {
+  return getCellInfo(entriesFromScopeState(state, layout));
 }

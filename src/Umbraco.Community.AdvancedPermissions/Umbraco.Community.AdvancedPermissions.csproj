@@ -58,6 +58,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Lets the tests reach internal types without making them part of the public API. -->
+    <InternalsVisibleTo Include="Umbraco.Community.AdvancedPermissions.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="MinVer" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
     <PackageReference Include="Umbraco.Cms.Core" />

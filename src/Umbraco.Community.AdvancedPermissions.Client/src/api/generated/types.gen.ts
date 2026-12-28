@@ -1146,6 +1146,17 @@ export type ElementResponseModel = {
     variants: Array<ElementVariantResponseModel>;
 };
 
+export type ElementRuleTreeNodeResponseModel = {
+    key: string;
+    name: string;
+    icon: null | string;
+    hasChildren: boolean;
+    isFolder: boolean;
+    parentKey: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+    stamp: string;
+};
+
 export type ElementTreeItemResponseModel = {
     createDate: string;
     documentType?: null | DocumentTypeReferenceResponseModel;
@@ -2687,6 +2698,21 @@ export type RoleResponseModel = {
     alias: string;
     name: string;
     isEveryone: boolean;
+};
+
+export type RuleTreeNodeResponseModel = {
+    key: string;
+    name: string;
+    icon: null | string;
+    hasChildren: boolean;
+    parentKey: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+    stamp: string;
+};
+
+export type RuleTreeRequestModel = {
+    roleAlias: string;
+    includeNodeKeys?: null | Array<string>;
 };
 
 export type RuntimeLevelModel = 'Unknown' | 'Boot' | 'Install' | 'Upgrade' | 'Upgrading' | 'Run' | 'BootFailed';
@@ -4337,6 +4363,33 @@ export type GetElementRootResponses = {
 
 export type GetElementRootResponse = GetElementRootResponses[keyof GetElementRootResponses];
 
+export type PostGetElementNodesWithRulesData = {
+    body: RuleTreeRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/element/tree/with-rules';
+};
+
+export type PostGetElementNodesWithRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostGetElementNodesWithRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ElementRuleTreeNodeResponseModel>;
+};
+
+export type PostGetElementNodesWithRulesResponse = PostGetElementNodesWithRulesResponses[keyof PostGetElementNodesWithRulesResponses];
+
 export type GetElementVerbsData = {
     body?: never;
     path?: never;
@@ -4709,6 +4762,33 @@ export type GetRootResponses = {
 };
 
 export type GetRootResponse = GetRootResponses[keyof GetRootResponses];
+
+export type PostGetNodesWithRulesData = {
+    body: RuleTreeRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/tree/with-rules';
+};
+
+export type PostGetNodesWithRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostGetNodesWithRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<RuleTreeNodeResponseModel>;
+};
+
+export type PostGetNodesWithRulesResponse = PostGetNodesWithRulesResponses[keyof PostGetNodesWithRulesResponses];
 
 export type GetVerbsData = {
     body?: never;

@@ -64,3 +64,20 @@ export function findNode<T extends AnyTreeNode>(nodes: T[], key: string): T | nu
   }
   return null;
 }
+
+/**
+ * Finds the way to a node.
+ *
+ * @template T A tree node type extending {@link AnyTreeNode}.
+ * @param nodes The tree to search.
+ * @param key The key of the node to find.
+ * @returns The nodes from the top down to and including the one asked for, or `null` if it is not there.
+ */
+export function findPath<T extends AnyTreeNode>(nodes: T[], key: string): T[] | null {
+  for (const node of nodes) {
+    if (node.key === key) return [node];
+    const below = node.children ? findPath(node.children as T[], key) : null;
+    if (below) return [node, ...below];
+  }
+  return null;
+}

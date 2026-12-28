@@ -1,10 +1,10 @@
-# Access Viewer
+# Content Access Viewer
 
 Answer the question "what can this user or group actually do here?" — with a full explanation.
 
 ## What it's for
 
-The Access Viewer shows the **effective** (fully resolved) permission for any user or user group at any content node, and explains exactly how each result was reached.
+This viewer shows the **effective** (fully resolved) permission for any user or user group at any content node, and explains exactly how each result was reached.
 
 ## How to use it
 

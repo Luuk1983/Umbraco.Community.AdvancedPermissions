@@ -1,4 +1,4 @@
-# Library Permissions Editor
+# Library-machtigingeneditor
 
 Beheer Toestaan/Weigeren-machtigingen per gebruikersgroep over de Library-boom.
 
@@ -11,13 +11,17 @@ Hij werkt precies als de Inhoudsmachtigingen-editor: dezelfde Toestaan/Weigeren-
 ## Hoe je het gebruikt
 
 1. **Kies een gebruikersgroep** in de werkbalk.
-2. **Blader door de Library-boom.** De rij Standaardmachtigingen bovenaan stelt een basislijn in voor alles; de rijen eronder zijn je mappen en items.
-3. **Klik op een cel** (een item × machtiging) om het bereikdialoogvenster te openen.
-4. **Kies Toestaan, Weigeren of Niet ingesteld** voor dit item — en een aparte status voor de items erin als die moeten afwijken. Markeer eventueel Prioriteitsoverschrijving.
-5. **Sla** je wijzigingen op.
+2. **Bekijk de twee vakken.** De **Standaardmachtigingen** vormen de basis voor alles. De **Specifieke machtigingen** tonen de Library-boom, met wat er op elke map en elk item is ingesteld.
+3. **Klik op een map of een item** om alle machtigingen ervan in een zijpaneel te openen. Klik op een cel om direct bij die machtiging uit te komen.
+4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging. Bij een map staat "Items erin" op "Zelfde als dit item"; kies daar alleen iets als het moet afwijken. Het vlaggetje naast een keuze maakt er een Prioriteitsoverschrijving van.
+5. **Controleer het resultaat.** Bij elke machtiging zie je het blokje dat straks in de tabel staat, en een zin die zegt wat je keuze doet.
+6. Klik op **Toepassen**, en **sla op** als je klaar bent met alle items.
 
 ## Goed om te weten
 
+- **Het vraagteken** naast een machtiging legt uit wat iemand ermee mag.
+- **Een streepje** betekent dat daar niets is ingesteld. Het item volgt de mappen erboven, en uiteindelijk de Standaardmachtigingen. Klik erop om de machtiging op dit item in te stellen.
+- **Alleen items met regels** beperkt de boom tot de items waar iets is ingesteld. De grijze mappen laten alleen zien waar die staan; klik erop om ook daar machtigingen in te stellen. Met **Regel toevoegen** kies je een andere map of een ander item.
 - Een gearceerde **N/A**-cel betekent dat de machtiging niet van toepassing is op dat soort item. "Aanmaken" heeft geen betekenis op een los item (het kan geen andere items bevatten), en item-specifieke acties (Publiceren, Depubliceren, Dupliceren, Terugdraaien) gelden niet voor een map zelf — alleen voor de items erin.
 
-Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de rij Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.
+Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.

@@ -31,8 +31,8 @@
       "Caption": "Permissions Editor: browse the content tree and manage permission entries per user group."
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permission_editor.jpg",
-      "Caption": "Set Allow or Deny for each verb, with a configurable scope (This Node Only, This Node and Descendants, or Descendants Only)."
+      "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg",
+      "Caption": "Set all permissions of a page in one place: Allow, Deny or Not set, for the page itself, the pages below it, or both."
     },
     {
       "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/access_viewer.jpg",

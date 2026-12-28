@@ -11,17 +11,18 @@ Creating is allowed by default (wherever Umbraco's own allowed-child-types permi
 ## How to use it
 
 1. **Pick a user group** and **pick a document type** from the toolbar. Both are required before the table loads.
-2. **Browse the content tree.** The Default permissions row at the top sets a baseline for the whole site; the rows below are your content nodes.
+2. **Look at the two boxes.** The **Default permissions** set a baseline for the whole site. The **Granular permissions** show the content tree, with what is set on each page.
 3. **Click a cell** in the Insert column to open the scope dialog.
 4. **Choose Allow, Deny, or Not set** for this node — and, if descendants should differ, set a separate state for them. Optionally flag Priority Override.
 5. **Save** your changes.
 
 ## Good to know
 
-- A dimmed or N/A cell means the document type isn't an allowed child type on that node in the first place. The rule still resolves, but Umbraco wouldn't offer the type there.
-- Because creating is allowed by default, you usually add **Deny** to lock specific types down, or **Allow** to re-enable a type that a broader Deny removed.
+- **A dash** means nothing is set on that page: it follows the pages above it, and finally the Default permissions.
+- This editor doesn't show whether Umbraco itself allows the document type below a page. The **Insert Options Viewer** does.
+- Because creating is allowed by default, you usually add **Deny** to lock specific types down. An **Allow** only ever keeps (or, with Priority Override, wins back) a type Umbraco already allows there — it can't add a type that isn't a valid child in the first place.
 
-See the **Concepts** tab for Allow/Deny, scope, the Default permissions row, the All Users Group, and Priority Override.
+See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All Users Group, and Priority Override.
 
 ## Real-time updates
 

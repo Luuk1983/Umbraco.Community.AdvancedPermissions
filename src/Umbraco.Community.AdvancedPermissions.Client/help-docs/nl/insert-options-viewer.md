@@ -1,4 +1,4 @@
-# Insert Options Viewer
+# Invoegopties-weergave
 
 Controleer of een gebruiker of gebruikersgroep een bepaald documenttype op elk punt in de contentboom mag aanmaken — en waarom.
 

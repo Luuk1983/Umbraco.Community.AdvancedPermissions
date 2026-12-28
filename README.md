@@ -20,7 +20,7 @@ Umbraco's built-in permissions cover the everyday cases well: you grant a user g
 
 - **Set a rule for everyone at once.** The All Users Group is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny and you can lock a critical node down across the board with one entry.
 
-- **Decide which group wins, on purpose.** When a user belongs to several groups, those groups can disagree, and the normal priority order does not always land where you want. Priority Override is the deliberate escape hatch: flag the entry that should win, and it does, with no group restructuring required.
+- **Decide which group wins, on purpose.** When a user belongs to several groups, those groups can disagree, and the normal priority order does not always land where you want. Priority Override is the deliberate escape hatch: flag the entry that should win, and it goes before the entries of the user's other groups at the same level, with no group restructuring required.
 
 - **Control what can be created, and where.** Beyond Umbraco's static "allowed child types", you can decide per group which document types may be created at which nodes. The package filters the insert options users actually see, so editors only get the choices they are meant to have.
 
@@ -62,20 +62,20 @@ No further configuration is required. The package works out of the box, using th
 
 The first time the package boots, it imports the permissions from your existing user groups so nothing has to be set up from scratch:
 
-- User Group-level defaults become entries on the Default permissions row (the virtual root that applies to all content).
+- User Group-level defaults become entries in the Default permissions (the virtual root that applies to all content).
 - Per-node granular permissions become node-level entries, with matching Deny entries for any defaults that the granular set was overriding.
 
 Your existing permissions carry over, so nothing needs reconfiguring after install. From this point on, document permissions are managed in Advanced Permissions, and any new user group you create in Umbraco is imported into it automatically.
 
 ### Content Permissions Editor
 
-Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions row at the top sets a baseline for all content, and the tree shows at a glance which nodes have entries defined. The row also decides what a group may do at the top of the content tree and in the recycle bin, where there is no node to set an entry on: creating, moving, copying, publishing or sorting at the top level needs that permission on the row, emptying the bin or deleting from it permanently needs Delete, and restoring needs Move.
+Pick a user group, browse the content tree, and manage all of its permission entries in one place. For each node and permission you can set Allow, Deny, or leave it unset (inherit). The Default permissions set a baseline for all content, and the Granular permissions show the content tree, with at a glance what is set on each page. The Default permissions also decide what a group may do at the top of the content tree and in its recycle bin, where there is no node to set an entry on: creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions, emptying the bin or deleting from it permanently needs Delete, and restoring needs Move.
 
-![Content Permissions Editor: content tree with permission entries per user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
+![Content Permissions Editor: the default and granular permissions of a user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
-Clicking a cell opens the scope dialog. There you choose the state for this node and, if it should differ, a separate state for descendants. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission.
+Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. Every permission is explained, and a sentence says what your choice does. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. A dash means nothing is set on that page, so it follows the pages above it. The "Only pages with rules" switch narrows the tree down to the pages where something is set.
 
-![Editing a permission entry: set Allow or Deny for this node and, if different, for descendants](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
+![The sidebar with all permissions of a page: Allow, Deny or Not set for this page and, if different, for the pages below](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
 
 ### Access Viewer
 
@@ -97,7 +97,7 @@ It works by filtering those insert options rather than replacing them. Umbraco s
 
 For example, suppose your Blog folder allows both Blog Post and Landing Page as children. You want the Authors group to add blog posts there but never landing pages, while editors keep both. Deny Landing Page for Authors on the Blog folder: authors then see only Blog Post in the Create menu there, and editors are unaffected.
 
-A document type defaults to Allow, the opposite of content permissions: it stays creatable everywhere Umbraco allows it until you narrow it with a Deny. The Default (applies everywhere) row sets that baseline.
+A document type defaults to Allow, the opposite of content permissions: it stays creatable everywhere Umbraco allows it until you narrow it with a Deny. The Default permissions set that baseline.
 
 ![Document Type Permissions Editor: choose a user group and document type, then set where it can be created](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/doc_type_permissions_editor.jpg)
 
@@ -146,9 +146,9 @@ The "Editors" group has Allow for Publish on the Home node with scope "This Node
 
 There is one deliberate exception to the order above. When a user belongs to several user groups, those groups can give conflicting answers for the same node and permission, and the default order does not always land where you want. Priority Override lets you step in and decide which entry wins.
 
-You set it as a checkbox in the scope dialog of both editors, alongside the Allow/Deny choice. When an entry is flagged, it takes precedence over the normal order for that node and permission, so the setting you choose here almost always becomes the result, regardless of the user's other groups. Use it sparingly: it is an escape hatch, not an everyday tool.
+You set it next to the Allow/Deny choice in every editor. When an entry is flagged, it goes before the entries of the user's other groups for that node and permission. It only does so among entries at the same level: an entry set on the node itself still goes before an inherited one, flagged or not. Use it sparingly: it is an escape hatch, not an everyday tool.
 
-![Priority Override: flag an entry so it wins over the normal resolution order](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/priority_override.jpg)
+![Priority Override: click the flag next to a choice, here Deny for Publish](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/priority_override.jpg)
 
 The Access Viewer makes overrides visible. When one changed the outcome, the reasoning chain says "Priority override changed the result" and shows what the result would have been without it.
 
@@ -162,8 +162,7 @@ These are planned directions, not commitments and in no particular order. Feedba
 - **Delete and move permissions for document types**: extend type-based control beyond creation, so a user group can be allowed or denied deleting or moving content of a given document type.
 - **Insert options for blocks**: bring the same per-group control to block editors, deciding which block types a group can add in Block List and Block Grid properties.
 - **A full-access "god" group**: an optional user or user group that bypasses the permission system entirely and is always allowed, even over an effective Deny, for trusted administrators.
-- **Translations for every backoffice language**: expand the built-in localization beyond English, Dutch, and German to cover all languages the Umbraco backoffice supports.
-- **Performance improvements**: extendclient-side caching of resolved permissions, kept fresh through live updates such as webhooks or SignalR.
+- **Performance improvements**: extend client-side caching of resolved permissions, kept fresh through live updates such as webhooks or SignalR.
 - **Build on Umbraco core changes**: adopt improvements made to Umbraco itself, based on feedback from this project, to simplify the integration once they ship.
 
 Have an idea? [Open an issue](https://github.com/Luuk1983/Umbraco.Community.AdvancedPermissions/issues) and let's talk about it.

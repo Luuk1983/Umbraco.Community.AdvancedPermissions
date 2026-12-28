@@ -27,6 +27,8 @@ import { UapSecurityEventsController } from '../live/security-events.controller.
 import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import type { UapRefreshPhase } from '../live/refresh-phase.js';
 import '../live/uap-live-refresh.element.js';
+import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
+import { treeCellStyles } from '../shared/styles/tree-cell.styles.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-reasoning-dialog.element.js';
 import '../start-nodes/uap-start-node-badge.element.js';
@@ -632,13 +634,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       <tr>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${node.hasChildren || node.children
-              ? html`<uui-button compact look="default"
-                  label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                  @click=${() => void this.#toggleExpand(node)}>
-                  ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                </uui-button>`
-              : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            ${renderTreeExpander(node, (key) => this.#localize.term(key), () => void this.#toggleExpand(node))}
             <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
             <span class="node-name ${node.startNodeAccess === 'NotVisible' ? 'muted' : ''}">${node.name}</span>
             <uap-start-node-badge .badge=${rowBadge(node.key, node.startNodeAccess, this.#startNodes.data)}></uap-start-node-badge>
@@ -776,7 +772,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     this._dialogShowStars = false;
   };
 
-  static override styles = css`
+  static override styles = [treeCellStyles, css`
     :host {
       display: block;
       height: 100%;
@@ -826,7 +822,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     th.node-header {
       width: 40%;
       text-align: left;
-      padding-left: 8px;
+      padding-left: 0;
       position: sticky;
       left: 0;
       z-index: 3;
@@ -851,31 +847,6 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       vertical-align: middle;
     }
 
-    .node-inner {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 8px 0 calc(var(--depth, 0) * 18px + 8px);
-      height: 32px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-
-    /* Invisible clone of the expand toggle: leaf rows reserve the exact same width as expandable
-       rows, so the node icon and label stay aligned whether or not a row has an expander. */
-    .expand-spacer {
-      visibility: hidden;
-    }
-
-    .node-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .node-name.muted {
-      color: var(--uui-color-text-alt, #888);
-    }
-
     /* ── Permission blocks ────────────────────────────────────── */
     .perm-td {
       padding: 3px;
@@ -884,7 +855,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       cursor: pointer;
     }
 
-  `;
+  `];
 }
 
 export default UapAccessViewerRootElement;

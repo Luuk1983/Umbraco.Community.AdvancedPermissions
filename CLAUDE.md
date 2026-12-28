@@ -59,6 +59,7 @@ Base: `GET|PUT /umbraco/management/api/v1/advanced-permissions/`
 | GET | `/verbs` | All permission verbs with display names |
 | GET | `/tree/root?roleAlias=` | Root content nodes with permission entries |
 | GET | `/tree/children?parentKey=&roleAlias=` | Children of a node |
+| POST | `/tree/with-rules` | The nodes that have entries for a role, with the nodes above them |
 | GET | `/permissions?nodeKey=&roleAlias=` | Stored entries for a node+role |
 | PUT | `/permissions` | Save (replace) entries for a node+role |
 | GET | `/effective?userKey=&nodeKey=` | Effective permissions for a user at a node (response carries `startNodeAccess`) |
@@ -75,7 +76,7 @@ All endpoints require backoffice authentication and return 401 without it. **No 
 - **Scope**: `ThisNodeOnly`, `ThisNodeAndDescendants`, `DescendantsOnly`
 - **Roles**: any user group alias, plus the special `$everyone` role
 - **Resolution priority**: explicit entry on current node > inherited from nearest ancestor > default (deny)
-- **`$everyone`** is evaluated first; explicit role entries can override it
+- **`$everyone`** counts as one of the user's roles: its Deny on the node itself beats every other role (except an entry with Priority Override on that same node), while an inherited or default Deny gives way to another role's Allow on the node itself
 
 ## NuGet Packaging
 
@@ -90,7 +91,7 @@ dotnet pack src/Umbraco.Community.AdvancedPermissions/  # Create NuGet package
 ### Backend
 ```bash
 dotnet build                                      # Build all projects
-dotnet test                                       # Run all 437 tests (115 Core unit + 221 main package + 101 Data integration)
+dotnet test                                       # Run all backend tests
 dotnet pack src/Umbraco.Community.AdvancedPermissions/   # Create NuGet package
 ```
 

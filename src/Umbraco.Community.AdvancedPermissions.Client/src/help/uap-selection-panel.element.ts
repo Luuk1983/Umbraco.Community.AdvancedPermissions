@@ -50,6 +50,12 @@ export class UapSelectionPanelElement extends UmbLitElement {
   /** Localized label for the clear-selection button. */
   @property() clearLabel = '';
 
+  /**
+   * When true, the results are placed below the box with the selection instead of in it, for results that
+   * come in boxes of their own.
+   */
+  @property({ type: Boolean }) detached = false;
+
   /** True when every group has a selected option. */
   get #complete(): boolean {
     return this.groups.length > 0 && this.groups.every((g) => g.options.some((o) => !!o.selectedName));
@@ -135,7 +141,7 @@ export class UapSelectionPanelElement extends UmbLitElement {
       `;
     }
     return html`
-      <uui-box>
+      <uui-box class=${this.detached ? 'detached' : ''}>
         <div class="bar">
           <div class="pills">
             ${this.groups.map((g) => this.#groupControls(g))}
@@ -145,8 +151,9 @@ export class UapSelectionPanelElement extends UmbLitElement {
             <slot name="actions"></slot>
           </div>
         </div>
-        <slot></slot>
+        ${this.detached ? nothing : html`<slot></slot>`}
       </uui-box>
+      ${this.detached ? html`<div class="results"><slot></slot></div>` : nothing}
     `;
   }
 
@@ -188,6 +195,9 @@ export class UapSelectionPanelElement extends UmbLitElement {
       padding-bottom: var(--uui-size-space-3, 9px);
       border-bottom: 1px solid var(--uui-color-divider);
     }
+    .detached { --uui-box-default-padding: var(--uui-size-space-4, 12px) var(--uui-size-space-5, 18px); }
+    .detached .bar { margin: 0; padding: 0; border: none; }
+    .results { margin-top: var(--uui-size-space-5, 18px); }
     .pills { display: flex; align-items: center; gap: var(--uui-size-space-2, 6px); flex-wrap: wrap; }
     .actions { display: flex; gap: var(--uui-size-space-2, 6px); }
     .pill-name { margin: 0 2px; }

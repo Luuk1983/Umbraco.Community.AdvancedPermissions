@@ -1,4 +1,4 @@
-# Insert Options Viewer
+# Document Type Access Viewer
 
 Check whether a user or user group can create a given document type at each point in the content tree — and why.
 

@@ -1,10 +1,10 @@
-# Access Viewer
+# Content Access Viewer
 
 Answer the question "what can this user or group actually do here?" — with a full explanation.
 
 ## What it's for
 
-The Access Viewer shows the **effective** (fully resolved) permission for any user or user group at any content node, and explains exactly how each result was reached.
+This viewer shows the **effective** (fully resolved) permission for any user or user group at any content node, and explains exactly how each result was reached.
 
 ## How to use it
 
@@ -28,7 +28,7 @@ The viewer also takes the subject's **start nodes** into account, because Umbrac
 
 Creating a Document Blueprint from a document needs two things: the **Create Document Blueprint** permission on the document, and **Document Blueprint access** through a Document Blueprint start node. Advanced Permissions only manages the first.
 
-- When Create Document Blueprint is allowed but the subject has no Document Blueprint access, the cell is shown **dimmed**, as in the Insert Options Viewer: it still shows the allowed permission, but the action won't appear in the backoffice. Click it to see why.
+- When Create Document Blueprint is allowed but the subject has no Document Blueprint access, the cell is shown **dimmed**, as in the Document Type Access Viewer: it still shows the allowed permission, but the action won't appear in the backoffice. Click it to see why.
 - Click the cell: the reasoning says whether the subject has Document Blueprint access.
 - With a user group selected, the viewer uses that group's own Document Blueprint start node. Pick a user to see the combined result of all their groups.
 

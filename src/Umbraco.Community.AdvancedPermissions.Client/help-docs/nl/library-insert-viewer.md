@@ -1,10 +1,10 @@
-# Library Insert Viewer
+# Library-elementtype-toegangsweergave
 
 Controleer welke elementtypen een gebruiker of gebruikersgroep in de Library mag aanmaken — en waarom.
 
 ## Waarvoor het dient
 
-Dit is de alleen-lezen tegenhanger van de Library Element Type Permissions-editor. Kies een onderwerp en hij toont elk elementtype met of dat onderwerp het in de Library mag aanmaken, opgelost over al hun groepen. Klik op een rij om de onderbouwing te zien.
+Dit is de alleen-lezen tegenhanger van de Library-elementtype-machtigingeneditor. Kies een onderwerp en hij toont elk elementtype met of dat onderwerp het in de Library mag aanmaken, opgelost over al hun groepen. Klik op een rij om de onderbouwing te zien.
 
 ## Hoe je het gebruikt
 

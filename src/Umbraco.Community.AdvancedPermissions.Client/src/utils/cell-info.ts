@@ -1,5 +1,6 @@
 import type { PermissionState, PermissionScope } from '../models/permission.models.js';
 import { decomposeEntries } from './decompose-entries.js';
+import { entriesFromScopeState, isSingleChoice, type ScopeLayout, type ScopeState } from './scope-dialog-state.js';
 
 /**
  * Visual layout description for a permission cell.
@@ -59,4 +60,21 @@ export function getCellInfo(
     nodeOverride: d.nodeIsPriorityOverride,
     descOverride: d.descIsPriorityOverride,
   };
+}
+
+/**
+ * Computes the cell rendering shape for a choice that is not stored yet, so that a dialog can show what
+ * the grid is going to show.
+ * @param state The choice.
+ * @param layout Which sides the cell has.
+ * @returns The shape.
+ */
+export function scopeStateInfo(state: ScopeState, layout: ScopeLayout): CellInfo {
+  if (layout.isVirtualRoot || !isSingleChoice(layout)) return getCellInfo(entriesFromScopeState(state, layout));
+
+  const { nodeState } = state;
+  const override = nodeState !== 'inherit' && state.nodeOverride;
+  return layout.nodeApplicable
+    ? { split: false, nodeClass: nodeState, descClass: nodeState, nodeOverride: override, descOverride: override }
+    : { split: true, nodeNa: true, nodeClass: 'inherit', descClass: nodeState, descOverride: override };
 }

@@ -74,6 +74,12 @@ export interface ElementTreeNode extends TreeNode {
   isFolder: boolean;
 }
 
+/** An {@link ElementTreeNode} in the tree narrowed down to the nodes a role has permission entries on. */
+export interface ElementRuleTreeNode extends ElementTreeNode {
+  /** The key of the folder above it in the same list, or null at the top. */
+  parentKey: string | null;
+}
+
 /** An {@link ElementTreeNode} augmented with client-side expand/load state. */
 export interface ElementTreeNodeState extends TreeNodeState {
   isFolder: boolean;

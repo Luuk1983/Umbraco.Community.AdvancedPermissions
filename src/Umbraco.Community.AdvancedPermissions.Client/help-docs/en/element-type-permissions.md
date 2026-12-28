@@ -1,4 +1,4 @@
-# Library Element Type Permissions
+# Library Element Type Permissions Editor
 
 Control which element types a user group may create in the Library.
 

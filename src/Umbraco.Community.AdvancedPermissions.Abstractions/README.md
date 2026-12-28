@@ -28,7 +28,7 @@ The package has **no runtime dependencies** — it is a small, stable contract s
 
 ## Requirements
 
-- .NET 10
+- .NET 11
 
 ## License
 

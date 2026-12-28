@@ -1,10 +1,10 @@
-# Library Access Viewer
+# Library-toegangsweergave
 
 Bekijk de effectieve Library-machtigingen van een gebruiker of gebruikersgroep op elk item — met volledige onderbouwing.
 
 ## Waarvoor het dient
 
-Dit is de alleen-lezen tegenhanger van de Library Permissions Editor. Hij toont de volledig opgeloste machtiging voor elke gebruiker of gebruikersgroep op elk library-item, gecombineerd over alle groepen waartoe ze behoren, en legt uit hoe elk resultaat tot stand kwam.
+Dit is de alleen-lezen tegenhanger van de Library-machtigingeneditor. Hij toont de volledig opgeloste machtiging voor elke gebruiker of gebruikersgroep op elk library-item, gecombineerd over alle groepen waartoe ze behoren, en legt uit hoe elk resultaat tot stand kwam.
 
 ## Hoe je het gebruikt
 
@@ -18,7 +18,7 @@ Dit is de alleen-lezen tegenhanger van de Library Permissions Editor. Hij toont 
 
 ## Elementstartnodes
 
-De viewer houdt ook rekening met de **elementstartnodes** van het onderwerp, omdat Umbraco elke Library-map en elk item daarbuiten blokkeert voordat er naar machtigingen wordt gekeken.
+De weergave houdt ook rekening met de **elementstartnodes** van het onderwerp, omdat Umbraco elke Library-map en elk item daarbuiten blokkeert voordat er naar machtigingen wordt gekeken.
 
 - De **startnodekaart** onder de kiezer zegt of elementstartnodes het onderwerp beperken, en toont de geldende elementstartnodes met wie elke startnode heeft ingesteld.
 - Een map of item dat het onderwerp niet kan bereiken, toont **geblokkeerde** cellen (grijs, gearceerd, met een slotje) in plaats van toestaan of weigeren: **Alleen navigeren (startnodes)** voor een map boven een startnode, **Niet zichtbaar (startnodes)** voor alles daarbuiten. Machtigingen die nooit voor een map of item gelden, blijven **N/A**.

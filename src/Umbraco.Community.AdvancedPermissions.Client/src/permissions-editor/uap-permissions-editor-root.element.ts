@@ -330,12 +330,17 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   // ── Data loading ────────────────────────────────────────────────────────
 
-  /** Loads the verb list that defines the grid's columns. */
-  async #loadMeta(): Promise<void> {
+  /**
+   * Loads the verb list that defines the grid's columns.
+   * @returns `false` when that failed; the reason is in `_error`.
+   */
+  async #loadMeta(): Promise<boolean> {
     try {
       this._verbs = await getVerbs();
+      return true;
     } catch (err) {
       this._error = describeError(err);
+      return false;
     }
   }
 
@@ -580,8 +585,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     this._switching = true;
     this._wantsOnlyWithRules = onlyWithRules;
     await this.#liveEvents.refresh();
-    // Still the old view if the read failed. What went wrong is on screen through `_error`.
-    this._wantsOnlyWithRules = this._onlyWithRules;
+    // Still the old view if the read failed. What went wrong is on screen through `_error`. Not when another
+    // user group is being loaded meanwhile: that load fetches the view asked for here.
+    if (!this._loading) this._wantsOnlyWithRules = this._onlyWithRules;
     this._switching = false;
     this.#rememberSelection();
   }
@@ -671,19 +677,23 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     const key = picked?.selection?.[0];
     if (!key) return;
 
+    const roleAlias = this._selectedRole?.alias;
     this.#openNodeKey = key;
     await this.#liveEvents.refresh();
     // The grid stayed usable meanwhile, and another page was opened. That one goes first.
     if (this.#openNodeKey !== key) return;
 
+    // What is known about the page only counts if that read landed, for the user group it was asked for. After
+    // a failed one the tree may still hold another group's permissions for it.
+    const isCurrent = this._selectedRole?.alias === roleAlias && this._refreshPhase !== 'failed'
+      && !this._saving && !this._loading;
     const node = this.#findNode(key);
-    if (node && !this._saving) {
+    if (node && isCurrent) {
       this.#openRules(node, null);
       return;
     }
     this.#openNodeKey = null;
-    // Not after a failed read, which says nothing about the page and is on screen already.
-    if (!node && this._refreshPhase !== 'failed') {
+    if (!node && isCurrent) {
       this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
     }
   }
@@ -763,6 +773,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
+    // Without the list of permissions there are no columns. If it failed to load, refreshing tries again.
+    if (this._verbs.length === 0 && !(await this.#loadMeta())) throw new Error(this._error ?? undefined);
     if (!this._selectedRole) return;
     // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
     // otherwise: the last load failed, and refreshing is how to get out of that.

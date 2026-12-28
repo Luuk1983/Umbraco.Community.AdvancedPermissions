@@ -484,8 +484,9 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     this._switching = true;
     this._wantsOnlyWithRules = onlyWithRules;
     await this.#liveEvents.refresh();
-    // Still the old view if the read failed. What went wrong is on screen through `_error`.
-    this._wantsOnlyWithRules = this._onlyWithRules;
+    // Still the old view if the read failed. What went wrong is on screen through `_error`. Not when another
+    // user group is being loaded meanwhile: that load fetches the view asked for here.
+    if (!this._loading) this._wantsOnlyWithRules = this._onlyWithRules;
     this._switching = false;
     this.#rememberSelection();
   }
@@ -1081,19 +1082,23 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const key = picked?.selection?.[0];
     if (!key) return;
 
+    const roleAlias = this._selectedRole?.alias;
     this.#openNodeKey = key;
     await this.#liveEvents.refresh();
     // The grid stayed usable meanwhile, and another item was opened. That one goes first.
     if (this.#openNodeKey !== key) return;
 
+    // What is known about the item only counts if that read landed, for the user group it was asked for. After
+    // a failed one the tree may still hold another group's permissions for it.
+    const isCurrent = this._selectedRole?.alias === roleAlias && this._refreshPhase !== 'failed'
+      && !this._saving && !this._loading;
     const node = this.#findNode(key);
-    if (node && !this._saving) {
+    if (node && isCurrent) {
       this.#openRules(node, null);
       return;
     }
     this.#openNodeKey = null;
-    // Not after a failed read, which says nothing about the item and is on screen already.
-    if (!node && this._refreshPhase !== 'failed') {
+    if (!node && isCurrent) {
       this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
     }
   }

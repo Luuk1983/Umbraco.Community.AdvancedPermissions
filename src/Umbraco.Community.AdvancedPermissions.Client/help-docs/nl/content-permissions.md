@@ -11,7 +11,7 @@ Bepaal precies wat elke gebruikersgroep op elk contentknooppunt mag — en hoe v
 1. **Kies een gebruikersgroep** in de werkbalk.
 2. **Bekijk de twee vakken.** De **Standaardmachtigingen** vormen de basis voor alle content. De **Specifieke machtigingen** tonen de contentboom, met wat er op elke pagina is ingesteld.
 3. **Klik op een pagina** om al haar machtigingen in een zijpaneel te openen. Klik op een cel om direct bij die machtiging uit te komen.
-4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging onder "Deze pagina". "Pagina’s eronder" staat op "Zelfde als deze pagina"; kies daar alleen iets als het moet afwijken. Met de knop **Prioriteitsoverschrijving** onder een keuze gaat die vóór de andere groepen van de gebruiker.
+4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging onder "Deze pagina". "Onderliggende pagina’s" gaat over alles wat eronder hangt, en staat op "Zelfde als deze pagina"; kies daar alleen iets als het moet afwijken. Met de knop **Prioriteitsoverschrijving** onder een keuze gaat die vóór de andere groepen van de gebruiker.
 5. **Controleer het resultaat** in de lijst bovenaan het zijpaneel. Die toont dezelfde blokjes als de tabel, en verandert mee met je keuzes.
 6. Klik op **Toepassen**, en **sla op** als je klaar bent met alle pagina’s.
 
@@ -25,7 +25,7 @@ Een regel geldt normaal voor alle paginatypes. Je kunt ook een regel maken voor 
 
 In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt voor** zie je welke regel voor "Alle paginatypes" is en welke voor "Alleen Nieuwsitem". De linkerhelft van de cellen toont N.v.t., omdat de regel niet voor de pagina zelf geldt.
 
-- **Het gaat om de pagina’s eronder.** Een typeregel op Nieuws geldt voor elk Nieuwsitem daaronder, hoe diep ook, en voor nieuwe. Hij geldt nooit voor Nieuws zelf, ook niet als dat zelf een Nieuwsitem is. In de Standaardmachtigingen geldt hij voor elke pagina van dat type.
+- **Het gaat om de onderliggende pagina’s.** Een typeregel op Nieuws geldt voor elk Nieuwsitem daaronder, hoe diep ook, en voor nieuwe. Hij geldt nooit voor Nieuws zelf, ook niet als dat zelf een Nieuwsitem is. In de Standaardmachtigingen geldt hij voor elke pagina van dat type.
 - **Binnen één groep gaat de dichtstbijzijnde regel voor,** zoals altijd. Heeft één pagina allebei, dan gaat de regel voor het paginatype vóór de regel voor alle paginatypes. Een regel voor alle paginatypes op een pagina ertussen gaat dus vóór een typeregel hogerop.
 - **Een regel op een pagina zelf gaat altijd vóór een typeregel,** ook als de typeregel Prioriteitsoverschrijving heeft. Zie het voorbeeld van de Homepage hieronder.
 - **"Niet ingesteld" in een typeregel** betekent dat hier geen regel voor dat type is: die pagina’s volgen de regel voor alle paginatypes.
@@ -43,9 +43,9 @@ Houd hier rekening mee, door de manier waarop Umbraco machtigingen controleert:
 ## Goed om te weten
 
 - **Het vraagteken** naast een machtiging legt uit wat iemand ermee mag.
-- **Een streepje** betekent dat daar niets is ingesteld. De pagina volgt de pagina’s erboven, en uiteindelijk de Standaardmachtigingen. Klik erop om de machtiging op deze pagina in te stellen.
+- **Een streepje** betekent dat daar niets is ingesteld. De pagina volgt de bovenliggende pagina’s, en uiteindelijk de Standaardmachtigingen. Klik erop om de machtiging op deze pagina in te stellen.
 - **Alleen pagina’s met regels** beperkt de boom tot de pagina’s waar iets is ingesteld. De grijze pagina’s laten alleen zien waar die staan; klik erop om ook daar machtigingen in te stellen. Met **Regel toevoegen** kies je een andere pagina.
-- **Alle machtigingen van deze pagina verwijderen**, onderaan het zijpaneel, haalt alles weg wat op die pagina is ingesteld. De pagina volgt dan weer de pagina’s erboven. Bij de Standaardmachtigingen ontbreekt deze knop: zet een machtiging daar op "Niet ingesteld".
+- **Alle machtigingen van deze pagina verwijderen**, onderaan het zijpaneel, haalt alles weg wat op die pagina is ingesteld. De pagina volgt dan weer de bovenliggende pagina’s. Bij de Standaardmachtigingen ontbreekt deze knop: zet een machtiging daar op "Niet ingesteld".
 
 Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.
 
@@ -55,9 +55,9 @@ Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachti
 
 Het wijkt voor een Toestaan voor Verwijderen dat een groep op een homepage zelf heeft. Dat komt vaak voor op sites met meerdere homepages. Je kunt dat op twee manieren dichten:
 
-- Zet het Toestaan van die groep op die homepage alleen op "Pagina’s eronder": "Deze pagina" op Niet ingesteld, "Pagina’s eronder" op Toestaan.
+- Zet het Toestaan van die groep op die homepage alleen op "Onderliggende pagina’s": "Deze pagina" op Niet ingesteld, "Onderliggende pagina’s" op Toestaan.
 - Of zet op die homepage zelf Verwijderen op Weigeren met Prioriteitsoverschrijving, voor de groep Alle gebruikers. Dat moet je op elke homepage doen.
 
-**Een knooppunt vergrendelen tegen verwijderen.** Kies de groep Alle gebruikers, open de pagina, en zet Verwijderen op Weigeren onder "Deze pagina" en op Niet ingesteld onder "Pagina’s eronder". Het Weigeren wint voor iedereen, ongeacht hun groepen. Alleen een Prioriteitsoverschrijving op dezelfde pagina kan het opheffen.
+**Een knooppunt vergrendelen tegen verwijderen.** Kies de groep Alle gebruikers, open de pagina, en zet Verwijderen op Weigeren onder "Deze pagina" en op Niet ingesteld onder "Onderliggende pagina’s". Het Weigeren wint voor iedereen, ongeacht hun groepen. Alleen een Prioriteitsoverschrijving op dezelfde pagina kan het opheffen.
 
-**Een uitzondering maken op een breed Toestaan.** Editors hebben Toestaan voor Publiceren op Home, en de pagina’s eronder hebben hetzelfde. Om publiceren in de tak Persberichten te stoppen terwijl elke andere machtiging behouden blijft, zet je alleen Publiceren op Weigeren bij Persberichten.
+**Een uitzondering maken op een breed Toestaan.** Editors hebben Toestaan voor Publiceren op Home, en de onderliggende pagina’s hebben hetzelfde. Om publiceren in de tak Persberichten te stoppen terwijl elke andere machtiging behouden blijft, zet je alleen Publiceren op Weigeren bij Persberichten.

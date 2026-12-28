@@ -1005,7 +1005,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
       label: this.#localize.term(isItem ? 'uap_library_rulesThisNode' : 'uap_library_rulesAllTypes'),
       icon: isItem ? this.#iconOf(node) : 'icon-documents',
       text: text ? this.#localize.term(text) : '',
-      surface: isVirtualRoot ? 'defaults' : node.isFolder ? 'folder' : 'item',
+      surface: isVirtualRoot || node.isFolder ? 'node' : 'item',
       nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_library_rulesEverywhere' : 'uap_library_rulesThisNode'),
       nodeHelp: this.#localize.term('uap_rulesMeans', this.#localize.term('uap_rulesNotSet'), notSetText),
       belowLabel: this.#localize.term('uap_library_rulesBelow'),

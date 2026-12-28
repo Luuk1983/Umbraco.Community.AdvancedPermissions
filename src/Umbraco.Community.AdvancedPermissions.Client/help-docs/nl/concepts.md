@@ -22,14 +22,14 @@ Elke invoer heeft een **bereik** dat bepaalt hoe ver de regel reikt:
 - **Dit knooppunt en onderliggende** — geldt voor het knooppunt en alles eronder.
 - **Alleen onderliggende** — geldt voor de onderliggende, maar niet voor het knooppunt zelf.
 
-In de editors voor contentmachtigingen en Library-machtigingen stel je dit in met twee kolommen: **Deze pagina** en **Pagina’s eronder** (in de Library: **Dit item** en **Items erin**). "Zelfde als deze pagina" is één invoer voor allebei. Wijken ze af, dan krijgt elke kant een eigen invoer.
+In de editors voor contentmachtigingen en Library-machtigingen stel je dit in met twee kolommen: **Deze pagina** en **Onderliggende pagina’s** (in de Library: **Dit item** en **Onderliggende items**). "Zelfde als deze pagina" is één invoer voor allebei. Wijken ze af, dan krijgt elke kant een eigen invoer.
 
 Hiermee druk je patronen uit als "vergrendel de takwortel, maar laat alles eronder open".
 
 <a id="page-types"></a>
 ## Regels voor één paginatype
 
-In de editor voor contentmachtigingen kun je een regel ook beperken tot één **paginatype**, dat Umbraco een documenttype noemt. Zo’n regel gaat over de pagina’s van dat type *onder* de pagina waarop hij is ingesteld, of op de hele site als hij in de Standaardmachtigingen staat. Hij geldt nooit voor de pagina waarop hij is ingesteld.
+In de editor voor contentmachtigingen kun je een regel ook beperken tot één **paginatype**, dat Umbraco een documenttype noemt. Zo’n regel gaat over de onderliggende pagina’s van dat type, hoe diep ook, of over de hele site als hij in de Standaardmachtigingen staat. Hij geldt nooit voor de pagina waarop hij is ingesteld.
 
 Voor de pagina die hij bereikt is het een **overgeërfde** invoer zoals elke andere. De dichtstbijzijnde invoer van een groep telt, en op dezelfde pagina gaat de regel voor het paginatype vóór de regel voor alle paginatypes.
 

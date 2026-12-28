@@ -60,7 +60,7 @@ const TERMS: ReadonlyArray<string> = [
 /** The terms that name something, and so need the placeholder for it. */
 const WITH_PLACEHOLDER: ReadonlyArray<string> = [
   'rulesHeadline', 'rulesEdit', 'rulesNone', 'library_rulesNone', 'rulesMeaning', 'rulesHelp',
-  ...TERMS.filter((key) => /rulesResult(Both|Here|Below|Split|Item)$/.test(key)),
+  ...TERMS.filter((key) => /rulesResultItem$/.test(key)),
 ];
 
 /** The explanations name the columns of the table below them. */
@@ -70,6 +70,13 @@ const NAMES_COLUMNS: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 describe('rules screen terms in every language', () => {
+  it('names the place of a rule in the tree as the older dialogs do', () => {
+    expect([english['rulesThisNode'], english['rulesBelow']]).toEqual(['This node', 'Descendants']);
+    for (const key of Object.keys(english).filter((k) => /^(library_)?rules/.test(k) && k !== 'rulesTypeCreateText')) {
+      expect(english[key], key).not.toMatch(/this (page|item|folder)|(pages|items) (below|inside)/i);
+    }
+  });
+
   it('covers all 28 languages', () => {
     expect(languages.length).toBe(28);
   });
@@ -88,8 +95,7 @@ describe('rules screen terms in every language', () => {
     it(`${path} keeps the placeholders`, () => {
       for (const key of TERMS) {
         expect(terms[key]!.includes('%0%'), `${path} ${key}`).toBe(WITH_PLACEHOLDER.includes(key));
-        // Only the split sentence names two choices.
-        expect(terms[key]!.includes('%1%'), `${path} ${key}`).toBe(key.endsWith('rulesResultSplit'));
+        expect(terms[key]!.includes('%1%'), `${path} ${key}`).toBe(false);
       }
     });
 

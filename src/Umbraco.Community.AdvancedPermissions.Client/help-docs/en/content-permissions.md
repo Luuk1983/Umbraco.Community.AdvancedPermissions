@@ -32,6 +32,7 @@ In the table the rule has its own row below the page. The column **Applies to** 
 - **Create** means: create new pages *below* a page of that type. Which types somebody may create is set in the Document Type Permissions Editor.
 - **Sort** can't be limited to a page type. Umbraco checks it for all pages being sorted and for the page above them.
 - **An Allow for a type adds nothing** if the group already has that permission for all page types.
+- **To remove a type rule,** open it and use the button at the bottom of the sidebar, such as "Remove the rule for News item". On a page with type rules, "Remove the rule for all page types" only removes the general rule.
 
 What to keep in mind, because of how Umbraco checks permissions:
 

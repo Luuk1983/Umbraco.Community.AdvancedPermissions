@@ -32,6 +32,7 @@ In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt v
 - **Aanmaken** betekent: nieuwe pagina’s maken *onder* een pagina van dat type. Welke types iemand mag aanmaken, stel je in bij de editor voor documenttype-machtigingen.
 - **Sorteren** kan niet per paginatype. Umbraco controleert het voor alle pagina’s die worden gesorteerd en voor de pagina erboven.
 - **Een Toestaan voor een type voegt niets toe** als de groep die machtiging al voor alle paginatypes heeft.
+- **Een typeregel verwijderen** doe je met de knop onderaan het zijpaneel als je hem hebt geopend, zoals "De regel voor Nieuwsitem verwijderen". Op een pagina met typeregels haalt "De regel voor alle paginatypes verwijderen" alleen de algemene regel weg.
 
 Houd hier rekening mee, door de manier waarop Umbraco machtigingen controleert:
 

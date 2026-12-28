@@ -4,6 +4,7 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import { UMB_DOCUMENT_PICKER_MODAL } from '@umbraco-cms/backoffice/document';
+import { UMB_DOCUMENT_TYPE_PICKER_MODAL } from '@umbraco-cms/backoffice/document-type';
 import { UMB_MODAL_MANAGER_CONTEXT, umbOpenModal } from '@umbraco-cms/backoffice/modal';
 import type {
   VerbInfo,
@@ -27,16 +28,28 @@ import {
   getContentTypeRules,
   saveRules,
 } from '../api/advanced-permissions.api.js';
+import { getDocTypes } from '../api/doc-type-permissions.api.js';
 import { clearEffectivePermissionCache } from '../conditions/document-user-permission.condition.js';
 import { UAP_ROLE_PICKER_MODAL } from '../access-viewer/role-picker-modal.token.js';
 import { decomposeEntries } from '../utils/decompose-entries.js';
 import { type PendingVerbEntries } from '../utils/compose-entries.js';
-import { getCellInfo } from '../utils/cell-info.js';
+import { getCellInfo, scopeStateInfo, type CellInfo } from '../utils/cell-info.js';
+import { describeScopeState } from '../utils/describe-scope-state.js';
+import { wordedFor } from '../utils/rule-wording.js';
 import { updateNode, findNode, findPath } from '../utils/tree-ops.js';
 import { buildRuleRows, keepHeld, retainNodes } from '../utils/rule-rows.js';
-import { adoptTypeRules, parseTargetKey, targetKey, typeRulesOf, type TypeRule } from '../utils/rule-targets.js';
+import {
+  adoptTypeRules,
+  canLimitToType,
+  includeTypeRule,
+  newTypeRule,
+  parseTargetKey,
+  targetKey,
+  typeRulesOf,
+  type TypeRule,
+} from '../utils/rule-targets.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
-import type { ScopeLayout } from '../utils/scope-dialog-state.js';
+import { scopeStateFromEntries, type ScopeLayout } from '../utils/scope-dialog-state.js';
 import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
 import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
 import { UapUnsavedChangesGuard, confirmDiscardUnsavedChanges } from '../live/unsaved-changes-guard.js';
@@ -47,7 +60,7 @@ import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
 import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import { renderPathRow } from '../shared/rendering/path-row.js';
-import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { appliesToStyles, permissionTableStyles } from '../shared/styles/permission-table.styles.js';
 import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-permission-blocks.element.js';
@@ -57,7 +70,12 @@ import '../live/uap-conflict-dialog.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionRulesSidebarElement, UapRulesApplyDetail } from '../shared/components/uap-permission-rules-sidebar.element.js';
+import type {
+  RuleTarget,
+  UapPermissionRulesSidebarElement,
+  UapRulesAddDetail,
+  UapRulesApplyDetail,
+} from '../shared/components/uap-permission-rules-sidebar.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
 import { describeError } from '../utils/describe-error.js';
 
@@ -79,6 +97,15 @@ interface FreshTree {
 
 /** A page has a choice for itself and one for the pages below it. */
 const PAGE_LAYOUT: ScopeLayout = { isVirtualRoot: false, nodeApplicable: true, descApplicable: true };
+
+/** The icon of a rule for every document type. */
+const ALL_TYPES_ICON = 'icon-documents';
+
+/** The icon of a rule for a document type without one of its own. */
+const TYPE_ICON = 'icon-document';
+
+/** The permission whose meaning changes when it is limited to a type: Umbraco checks it on the page above. */
+const CREATE_VERB = 'Umb.Document.Create';
 
 /** Stable identifier used to key this surface's remembered selection (issue #46). */
 const SURFACE_ID = 'permissions-editor';
@@ -177,6 +204,12 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   /** The key of the page that is open in the sidebar, or about to be. Null when none is. */
   #openNodeKey: string | null = null;
+
+  /**
+   * The rules for a document type that the open sidebar shows, by target. More than the page has: a new one, or
+   * one that somebody else removed meanwhile, is only added to the page once something is set in it.
+   */
+  #sidebarRules = new Map<string, TypeRule>();
 
   /** The alias of the user group whose entries the loaded nodes hold, or null when they hold none. */
   #valuesOf: string | null = null;
@@ -648,15 +681,17 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
   // ── Permissions of one page ─────────────────────────────────────────────
 
   /**
-   * Opens the sidebar with all permissions of a page, each starting from its unsaved value if it has one and
-   * its stored value otherwise.
+   * Opens the sidebar with all rules of a page, each permission starting from its unsaved value if it has one
+   * and its stored value otherwise.
    *
    * What is stored goes along, so that the sidebar can tell when somebody else changes it. For a flagged
    * cell it is left out: the entries held here are from before the other person's write.
    * @param node The page.
    * @param verb The permission to start at, or null for the first one.
+   * @param target The rule to start with; the general one unless said otherwise.
+   * @param added A rule that is only being added now, and so is not among those of the page yet.
    */
-  #openRules(node: TreeNode, verb: string | null): void {
+  #openRules(node: TreeNode, verb: string | null, target = node.key, added: TypeRule | null = null): void {
     // A save in flight is about to replace what is stored with the user's own edits. A sidebar open at that
     // moment would report them as somebody else's change, and an edit made in it would be thrown away when
     // the save clears the pending ones.
@@ -664,31 +699,189 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     this.#openNodeKey = node.key;
     const isVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
-    const pending = this._pendingChanges.get(node.key);
+    const typeRules = typeRulesOf([...this.#shownTypeRules(node.key), ...(added ? [added] : [])], node.key);
+    this.#sidebarRules = new Map(typeRules.map((rule) => [rule.target, rule]));
 
     this._sidebar.open({
-      surface: isVirtualRoot ? 'defaults' : 'page',
       headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
       nodeName: isVirtualRoot ? this.#localize.term('uap_contentRoot') : node.name,
       nodePath: this.#namesAbove(node.key),
       icon: node.icon ?? 'icon-document',
-      text: this.#localize.term(isVirtualRoot ? 'uap_defaultsText' : 'uap_rulesText'),
-      nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_rulesEverywhere' : 'uap_rulesThisNode'),
-      belowLabel: this.#localize.term('uap_rulesBelow'),
-      sameLabel: this.#localize.term('uap_rulesSame'),
-      notSetText: this.#localize.term(isVirtualRoot ? 'uap_rulesNotSetDefaultText' : 'uap_rulesNotSetText'),
-      splitText: this.#localize.term('uap_rulesSplitText'),
-      removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_rulesRemove'),
+      listTitle: isVirtualRoot
+        ? this.#localize.term('uap_rulesForEveryPage')
+        : this.#localize.term('uap_rulesOnPage', node.name),
+      addLabel: this.#localize.term('uap_rulesAddType'),
       verbs: this._verbs,
-      seeds: this._verbs.map((v) => ({
-        verb: v.verb,
-        layout: { ...PAGE_LAYOUT, isVirtualRoot },
-        current: this.#getCellEntries(node, v.verb),
-        stored: this._conflicts.has(`${node.key}|${v.verb}`) ? undefined : this.#cellOf(node.entries, v.verb),
-        pending: pending?.has(v.verb) ?? false,
-      })),
+      targets: [
+        this.#generalTarget(node),
+        ...typeRules.map((rule) => this.#typeTarget(node, rule)),
+      ],
+      startTarget: target,
       focusVerb: verb,
     });
+  }
+
+  /**
+   * Describes the general rule of a page for the sidebar.
+   * @param node The page, or the default row.
+   * @returns The rule.
+   */
+  #generalTarget(node: TreeNode): RuleTarget {
+    const isVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
+    const notSetText = this.#localize.term(isVirtualRoot ? 'uap_rulesNotSetDefaultText' : 'uap_rulesNotSetText');
+    return {
+      target: node.key,
+      label: this.#localize.term('uap_rulesAllTypes'),
+      icon: ALL_TYPES_ICON,
+      text: this.#localize.term(isVirtualRoot ? 'uap_defaultsText' : 'uap_rulesText'),
+      surface: isVirtualRoot ? 'defaults' : 'page',
+      nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_rulesEverywhere' : 'uap_rulesThisNode'),
+      nodeHelp: this.#localize.term('uap_rulesMeans', this.#localize.term('uap_rulesNotSet'), notSetText),
+      belowLabel: this.#localize.term('uap_rulesBelow'),
+      belowHelp: this.#localize.term('uap_rulesSameText'),
+      sameLabel: this.#localize.term('uap_rulesSame'),
+      removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_rulesRemove'),
+      removeAmongLabel: isVirtualRoot ? '' : this.#localize.term('uap_rulesRemoveAllTypes'),
+      seeds: this.#seedsOf(node.key, node.entries, { ...PAGE_LAYOUT, isVirtualRoot }),
+    };
+  }
+
+  /**
+   * Describes a rule for one document type for the sidebar.
+   * @param node The page it is on, or the default row.
+   * @param rule The rule.
+   * @returns The rule.
+   */
+  #typeTarget(node: TreeNode, rule: TypeRule): RuleTarget {
+    const isVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
+    return {
+      target: rule.target,
+      label: this.#localize.term('uap_rulesOnlyType', rule.name),
+      icon: rule.icon ?? TYPE_ICON,
+      text: isVirtualRoot
+        ? this.#localize.term('uap_rulesTypeDefaultText', rule.name)
+        : this.#localize.term('uap_rulesTypeText', rule.name, node.name),
+      surface: 'type',
+      nodeLabel: this.#localize.term('uap_rulesPagesOfType', rule.name),
+      nodeHelp: this.#localize.term('uap_rulesTypeNotSetText', rule.name),
+      belowLabel: '',
+      belowHelp: '',
+      sameLabel: '',
+      removeLabel: this.#localize.term('uap_rulesRemoveType', rule.name),
+      seeds: this.#seedsOf(rule.target, rule.entries, this.#typeLayout(node.key)),
+      verbHelp: { [CREATE_VERB]: this.#localize.term('uap_rulesTypeCreateText', rule.name) },
+      notApplicableHelp: Object.fromEntries(
+        this._verbs
+          .filter((v) => !canLimitToType(v.verb))
+          .map((v) => [v.verb, this.#localize.term('uap_rulesTypeSortText')]),
+      ),
+    };
+  }
+
+  /**
+   * A rule for one document type never covers the page it is on, so there is nothing to choose for that.
+   * @param nodeKey The local key of the page.
+   * @returns The layout of its cells.
+   */
+  #typeLayout(nodeKey: string): ScopeLayout {
+    return { isVirtualRoot: nodeKey === VIRTUAL_ROOT_LOCAL_KEY, nodeApplicable: false, descApplicable: true };
+  }
+
+  /**
+   * What the sidebar starts from for the permissions of one rule.
+   * @param target What the rule is about.
+   * @param entries The entries the editor holds as stored.
+   * @param layout Which sides the permissions have.
+   * @returns One seed per permission that applies.
+   */
+  #seedsOf(target: string, entries: PermissionEntry[], layout: ScopeLayout): RuleTarget['seeds'] {
+    const pending = this._pendingChanges.get(target);
+    const isGeneral = parseTargetKey(target).contentTypeKey === null;
+    return this._verbs
+      .filter((v) => isGeneral || canLimitToType(v.verb))
+      .map((v) => ({
+        verb: v.verb,
+        layout,
+        current: this.#getCellEntries(target, entries, v.verb),
+        stored: this._conflicts.has(`${target}|${v.verb}`) ? undefined : this.#cellOf(entries, v.verb),
+        pending: pending?.has(v.verb) ?? false,
+      }));
+  }
+
+  /**
+   * Tells the open sidebar what is stored now for every rule of its page. A rule somebody else added appears in
+   * its list, and one they removed is reported as having nothing set.
+   * @param fresh What was just read.
+   */
+  #updateSidebar(fresh: FreshTree): void {
+    const nodeKey = this.#openNodeKey;
+    const node = nodeKey === null ? null : this.#findNode(nodeKey);
+    const general = nodeKey === null ? undefined : fresh.nodes.get(nodeKey);
+    // Not read: the sidebar is closed, or the page is gone.
+    if (nodeKey === null || !node || !general) return;
+
+    const cells = (entries: PermissionEntry[]): Map<string, CellEntry[]> =>
+      new Map(this._verbs.map((v) => [v.verb, this.#cellOf(entries, v.verb)]));
+    const typeRules = typeRulesOf(fresh.typeRules, nodeKey);
+    for (const rule of typeRules) this.#sidebarRules.set(rule.target, rule);
+    this._sidebar.updateStored(
+      new Map([[nodeKey, cells(general.entries)], ...typeRules.map((rule) => [rule.target, cells(rule.entries)] as const)]),
+      typeRules.map((rule) => this.#typeTarget(node, rule)),
+    );
+  }
+
+  /**
+   * Lets the user pick a document type for a new rule, with Umbraco's own picker.
+   * @param nodeKey The local key of the page the rule is for.
+   * @param taken The targets that have a rule there already; their types can't be picked.
+   * @returns The rule, with nothing set unless it turns out to be stored; null when nothing was picked.
+   */
+  async #pickTypeRule(nodeKey: string, taken: ReadonlyArray<string>): Promise<TypeRule | null> {
+    const picked = await umbOpenModal(this, UMB_DOCUMENT_TYPE_PICKER_MODAL, {
+      data: {
+        hideTreeRoot: true,
+        pickableFilter: (item) => !item.isFolder && item.isElement === false && !taken.includes(targetKey(nodeKey, item.unique)),
+      },
+    }).catch(() => undefined);
+    const key = picked?.selection?.[0];
+    if (!key) return null;
+
+    const target = targetKey(nodeKey, key);
+    const known = this._typeRules.find((rule) => rule.target === target);
+    if (known) return known;
+    try {
+      const type = (await getDocTypes()).find((t) => t.key.toLowerCase() === key.toLowerCase());
+      return type ? newTypeRule(nodeKey, type) : null;
+    } catch (err) {
+      this.#notificationContext?.peek('danger', { data: { message: describeError(err) } });
+      return null;
+    }
+  }
+
+  /**
+   * Adds a rule for a document type to the page that is open in the sidebar.
+   * @param e The event, with the rules that are there already.
+   */
+  async #addTypeRule(e: CustomEvent<UapRulesAddDetail>): Promise<void> {
+    const nodeKey = this.#openNodeKey;
+    if (nodeKey === null) return;
+    const rule = await this.#pickTypeRule(nodeKey, e.detail.targets);
+    const node = this.#findNode(nodeKey);
+    // Closed meanwhile.
+    if (!rule || !node || this.#openNodeKey !== nodeKey) return;
+    this.#sidebarRules.set(rule.target, rule);
+    this._sidebar.addTarget(this.#typeTarget(node, rule));
+  }
+
+  /** Adds a rule for a document type to the default permissions: first the type, then the sidebar. */
+  async #addDefaultTypeRule(): Promise<void> {
+    if (this._saving) return;
+    const roleAlias = this._selectedRole?.alias;
+    const taken = this.#shownTypeRules(VIRTUAL_ROOT_LOCAL_KEY).map((rule) => rule.target);
+    const rule = await this.#pickTypeRule(VIRTUAL_ROOT_LOCAL_KEY, taken);
+    const node = this.#findNode(VIRTUAL_ROOT_LOCAL_KEY);
+    if (!rule || !node || this._selectedRole?.alias !== roleAlias) return;
+    this.#openRules(node, null, rule.target, rule);
   }
 
   /**
@@ -753,37 +946,43 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   /**
    * Handles `uap-rules-apply` from the sidebar: records every changed permission of the open page as a
-   * pending change, unless it is what is already stored. See {@link judgeApply} for why such a no-op must
-   * not be recorded.
-   * @param e The apply event carrying, per permission, the composed entries and what the sidebar knew to be
-   * stored.
+   * pending change of its rule, unless it is what is already stored. See {@link judgeApply} for why such a no-op
+   * must not be recorded.
+   * @param e The apply event carrying, per rule and permission, the composed entries and what the sidebar knew
+   * to be stored.
    */
   #handleRulesApply(e: CustomEvent<UapRulesApplyDetail>): void {
-    const nodeKey = this.#openNodeKey;
-    if (!nodeKey) return;
-    // Looked up afresh rather than remembered from when the sidebar opened, which may be outdated.
-    const storedEntries = this.#findNode(nodeKey)?.entries ?? [];
-    const nodeChanges: PendingRuleChanges = new Map(this._pendingChanges.get(nodeKey) ?? []);
+    const next = new Map(this._pendingChanges);
     const settled: string[] = [];
 
-    for (const { verb, entries, stored } of e.detail.changes) {
-      const cell = `${nodeKey}|${verb}`;
-      const verdict = judgeApply({
-        applied: entries,
-        baseline: this.#cellOf(storedEntries, verb),
-        stored,
-        flagged: this._conflicts.has(cell),
-      });
-      if (verdict === 'record') nodeChanges.set(verb, entries);
-      else nodeChanges.delete(verb);
-      if (verdict === 'resolve') settled.push(cell);
+    for (const { target, changes } of e.detail.rules) {
+      // Looked up afresh rather than remembered from when the sidebar opened, which may be outdated.
+      const storedEntries = this.#findRule(target)?.entries ?? [];
+      const ruleChanges: PendingRuleChanges = new Map(next.get(target) ?? []);
+
+      for (const { verb, entries, stored } of changes) {
+        const cell = `${target}|${verb}`;
+        const verdict = judgeApply({
+          applied: entries,
+          baseline: this.#cellOf(storedEntries, verb),
+          stored,
+          flagged: this._conflicts.has(cell),
+        });
+        if (verdict === 'record') ruleChanges.set(verb, entries);
+        else ruleChanges.delete(verb);
+        if (verdict === 'resolve') settled.push(cell);
+      }
+
+      if (ruleChanges.size === 0) {
+        next.delete(target);
+        continue;
+      }
+      next.set(target, ruleChanges);
+      const typeRule = this.#sidebarRules.get(target);
+      if (typeRule) this._typeRules = includeTypeRule(this._typeRules, typeRule);
     }
 
-    const next = new Map(this._pendingChanges);
-    if (nodeChanges.size === 0) next.delete(nodeKey);
-    else next.set(nodeKey, nodeChanges);
     this._pendingChanges = next;
-
     if (settled.length > 0) this.#resolveFlags(settled);
   }
 
@@ -862,6 +1061,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       if (fresh.ruleNodes) this._ruleNodes = this.#adoptRuleNodes(fresh.ruleNodes);
       this._onlyWithRules = fresh.ruleNodes !== null;
 
+      // The open sidebar has to hear about changes to its own page: the baselines adopted below would
+      // otherwise make overwriting one look like an ordinary edit.
+      this.#updateSidebar(fresh);
       this._typeRules = adoptTypeRules(fresh.typeRules, this._typeRules, (target) => this.#holdsWork(target));
 
       for (const node of this.#loadedNodes()) {
@@ -923,10 +1125,6 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       base.set(verbInfo.verb, this.#cellOf(held, verbInfo.verb));
       theirs.set(verbInfo.verb, this.#cellOf(stored.entries, verbInfo.verb));
     }
-    // The open sidebar has to hear about changes to its own page: the baseline adopted below would
-    // otherwise make overwriting one look like an ordinary edit.
-    if (target === this.#openNodeKey) this._sidebar.updateStored(theirs);
-
     const pending = pendingForRule
       ? new Map<string, ReadonlyArray<CellEntry>>(
           [...pendingForRule].map(([verb, entries]) => [
@@ -1341,7 +1539,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       if (!pending) continue;
 
       const describe = (entries: ReadonlyArray<CellEntry>): string =>
-        (conflict.contentTypeKey === null ? this.#describeCell(entries, isVirtualRoot) : this.#describeTypeCell(entries));
+        (conflict.contentTypeKey === null ? this.#describeCell(entries, isVirtualRoot) : this.#describeTypeCell(entries, nodeKey));
       for (const [verb, pendingEntries] of pending) {
         flagged.add(`${target}|${verb}`);
         const verbName = this._verbs.find((v) => v.verb === verb)?.displayName ?? verb;
@@ -1413,13 +1611,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
   /**
    * The same for a rule for one document type, which has a single choice.
    * @param entries The cell's entries.
+   * @param nodeKey The local key of the page the rule is on.
    * @returns The localized choice.
    */
-  #describeTypeCell(entries: ReadonlyArray<CellEntry>): string {
-    const [entry] = entries;
-    if (!entry) return this.#localize.term('uap_rulesNotSet');
-    const state = this.#localize.term(entry.state === 'Allow' ? 'uap_allow' : 'uap_deny');
-    return entry.isPriorityOverride ? `${state} (${this.#localize.term('uap_priorityOverride')})` : state;
+  #describeTypeCell(entries: ReadonlyArray<CellEntry>, nodeKey: string): string {
+    const layout = this.#typeLayout(nodeKey);
+    return describeScopeState(
+      scopeStateFromEntries(entries, layout),
+      layout,
+      wordedFor('type', (key, ...args) => this.#localize.term(key, ...args)),
+    );
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -1436,14 +1637,13 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
   /**
    * The entries a cell should currently display: its pending value if it has one, otherwise what
    * is stored.
-   * @param node The node the cell belongs to.
+   * @param target What the cell's rule is about.
+   * @param entries The entries the editor holds as stored for that rule.
    * @param verb The verb the cell is for.
    * @returns The pending entries, or the stored entries for that verb.
    */
-  #getCellEntries(node: TreeNode, verb: string): PendingVerbEntries | PermissionEntry[] {
-    const pending = this._pendingChanges.get(node.key);
-    if (pending?.has(verb)) return pending.get(verb)!;
-    return node.entries.filter((e) => e.verb === verb);
+  #getCellEntries(target: string, entries: PermissionEntry[], verb: string): PendingVerbEntries | PermissionEntry[] {
+    return this._pendingChanges.get(target)?.get(verb) ?? entries.filter((e) => e.verb === verb);
   }
 
   /**
@@ -1507,39 +1707,86 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    */
   #renderRows(nodes: TreeNodeState[], depth: number): TemplateResult[] {
     return nodes.flatMap((node) => [
-      this.#renderRow(node, depth),
+      ...this.#renderRow(node, depth),
       ...(node.expanded && node.children ? this.#renderRows(node.children, depth + 1) : []),
     ]);
   }
 
   /**
-   * Renders one node's row: its expander, icon and name, then one permission cell per verb. Without a rule
-   * every cell shows a dash.
+   * Renders a page: a row for its general rule, with its expander, icon and name, and below it one for every
+   * rule for a document type. Each has one permission cell per verb.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
    * @param expander Whether the row makes room for an expander.
-   * @returns The table row.
+   * @returns The table rows.
    */
-  #renderRow(node: TreeNode & Partial<TreeNodeState>, depth: number, expander = true): TemplateResult {
+  #renderRow(node: TreeNode & Partial<TreeNodeState>, depth: number, expander = true): TemplateResult[] {
     const hasPending = this._pendingChanges.has(node.key);
     const hasRule = this.#hasRule(node);
+    const appliesToAll = hasRule || node.key === VIRTUAL_ROOT_LOCAL_KEY;
+    const typeRules = this.#shownTypeRules(node.key);
+    const allTypes = this.#localize.term('uap_rulesAllTypes');
     const toggle = (e: Event): void => {
       // The row itself opens the page.
       e.stopPropagation();
       void this.#toggleExpand(node as TreeNodeState);
     };
+    return [
+      html`
+        <tr
+          class="row-open ${hasPending ? 'row-pending' : ''} ${typeRules.length > 0 ? 'more-rules' : ''}"
+          @click=${() => this.#openRules(node, null)}>
+          <td class="node-cell">
+            <div class="node-inner" style="--depth: ${depth}">
+              ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), toggle) : nothing}
+              <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', node.name)} title=${node.name}>
+                <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
+                <span class="node-name">${node.name}</span>
+              </button>
+            </div>
+          </td>
+          <td class="for-cell">
+            ${appliesToAll
+              ? html`<div class="for-name" title=${allTypes}>
+                  <umb-icon name=${ALL_TYPES_ICON}></umb-icon>
+                  <span class="node-name">${allTypes}</span>
+                </div>`
+              : nothing}
+          </td>
+          ${this._verbs.map((v) => this.#renderCell(node, v.verb, hasRule))}
+        </tr>
+      `,
+      ...typeRules.map((rule, i) => this.#renderTypeRow(node, rule, i < typeRules.length - 1)),
+    ];
+  }
+
+  /**
+   * Renders the row of a rule for one document type. It has nothing in the page column, so that it can't be
+   * taken for a page.
+   * @param node The page the rule is on.
+   * @param rule The rule.
+   * @param hasMore Whether another rule of the same page follows.
+   * @returns The table row.
+   */
+  #renderTypeRow(node: TreeNode, rule: TypeRule, hasMore: boolean): TemplateResult {
+    const label = this.#localize.term('uap_rulesOnlyType', rule.name);
+    const hint = node.key === VIRTUAL_ROOT_LOCAL_KEY
+      ? this.#localize.term('uap_rulesTypeDefaultHint', rule.name)
+      : this.#localize.term('uap_rulesTypeHint', rule.name, node.name);
     return html`
-      <tr class="row-open ${hasPending ? 'row-pending' : ''}" @click=${() => this.#openRules(node, null)}>
-        <td class="node-cell">
-          <div class="node-inner" style="--depth: ${depth}">
-            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), toggle) : nothing}
-            <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', node.name)} title=${node.name}>
-              <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
-              <span class="node-name">${node.name}</span>
+      <tr
+        class="row-open ${this._pendingChanges.has(rule.target) ? 'row-pending' : ''} ${hasMore ? 'more-rules' : ''}"
+        @click=${() => this.#openRules(node, null, rule.target)}>
+        <td class="node-cell"></td>
+        <td class="for-cell">
+          <div class="for-name">
+            <button type="button" class="node-button" aria-label=${this.#localize.term('uap_rulesEdit', hint)} title=${hint}>
+              <umb-icon name=${rule.icon ?? TYPE_ICON}></umb-icon>
+              <span class="node-name">${label}</span>
             </button>
           </div>
         </td>
-        ${this._verbs.map((v) => this.#renderCell(node, v.verb, hasRule))}
+        ${this._verbs.map((v) => this.#renderTypeCell(node, rule, v.verb))}
       </tr>
     `;
   }
@@ -1552,24 +1799,50 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * @returns The table cell.
    */
   #renderCell(node: TreeNode, verb: string, hasRule: boolean): TemplateResult {
-    const entries = this.#getCellEntries(node, verb);
-    const isPending = this._pendingChanges.get(node.key)?.has(verb) ?? false;
     // getCellInfo carries per-side priority-override flags, so the gold theme is applied
     // automatically by uap-perm-block (per half in split cells).
-    const info = getCellInfo(entries);
+    const info = getCellInfo(this.#getCellEntries(node.key, node.entries, verb));
+    return this.#renderBlock(node, node.key, verb, info, hasRule ? verb : this.#localize.term('uap_rulesNoneSet'));
+  }
+
+  /**
+   * Renders one permission cell of a rule for one document type.
+   * @param node The page the rule is on.
+   * @param rule The rule.
+   * @param verb The verb the cell is for.
+   * @returns The table cell.
+   */
+  #renderTypeCell(node: TreeNode, rule: TypeRule, verb: string): TemplateResult {
+    if (!canLimitToType(verb)) {
+      return html`<td class="perm-td" title=${this.#localize.term('uap_rulesTypeSortText')}><uap-perm-block na></uap-perm-block></td>`;
+    }
+    const layout = this.#typeLayout(node.key);
+    const info = scopeStateInfo(scopeStateFromEntries(this.#getCellEntries(rule.target, rule.entries, verb), layout), layout);
+    return this.#renderBlock(node, rule.target, verb, info, verb);
+  }
+
+  /**
+   * Renders the cell both kinds of rules share.
+   * @param node The page.
+   * @param target What the rule is about.
+   * @param verb The verb the cell is for.
+   * @param info What the block looks like.
+   * @param title The text to show on hover.
+   * @returns The table cell.
+   */
+  #renderBlock(node: TreeNode, target: string, verb: string, info: CellInfo, title: string): TemplateResult {
     const open = (e: Event): void => {
       e.stopPropagation();
-      this.#openRules(node, verb);
+      this.#openRules(node, verb, target);
     };
-
     return html`
       <td
-        class="perm-td ${this._conflicts.has(`${node.key}|${verb}`) ? 'conflicted' : ''}"
-        title=${hasRule ? verb : this.#localize.term('uap_rulesNoneSet')}
+        class="perm-td ${this._conflicts.has(`${target}|${verb}`) ? 'conflicted' : ''}"
+        title=${title}
         @click=${open}>
         <uap-perm-block
           .info=${info}
-          ?pending=${isPending}
+          ?pending=${this._pendingChanges.get(target)?.has(verb) ?? false}
           priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
       </td>
     `;
@@ -1580,16 +1853,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * @returns The rows.
    */
   #renderRuleRows(): TemplateResult[] {
-    return buildRuleRows(this._ruleNodes, (n) => this.#hasRule(n)).map((row) =>
+    return buildRuleRows(this._ruleNodes, (n) => this.#hasRule(n)).flatMap((row) =>
       (row.kind === 'node'
         ? this.#renderRow(row.node, row.depth, false)
-        : renderPathRow(
+        : [renderPathRow(
             row.nodes,
             row.depth,
-            this._verbs.length + 1,
+            this._verbs.length + 2,
             (name) => this.#localize.term('uap_rulesEdit', name),
             (key) => this.#openRulesByKey(key),
-          )));
+          )]));
   }
 
   /**
@@ -1602,6 +1875,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       <thead>
         <tr>
           <th class="node-header">${nameHeader}</th>
+          <th class="for-header">${this.#localize.term('uap_rulesAppliesTo')}</th>
           ${this._verbs.map((v) => html`<th class="verb-header" title=${v.verb}>${v.displayName}</th>`)}
         </tr>
       </thead>
@@ -1620,6 +1894,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     const treeTitle = pages.length > 0 ? this.#localize.term('uap_permissionsPerPage') : '';
     const rows = this._onlyWithRules ? this.#renderRuleRows() : this.#renderRows(pages, 0);
     const addRule = this.#localize.term('uap_rulesAdd');
+    const addType = this.#localize.term('uap_rulesAddType');
 
     return html`
       <uap-permission-blocks
@@ -1633,6 +1908,13 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
             ${this.#renderRow(defaultRow, 0, false)}
           </tbody>
         </table>
+        <uui-button
+          slot="defaults-footer"
+          class="add-rule"
+          look="placeholder"
+          label=${addType}
+          ?disabled=${this._saving}
+          @click=${() => void this.#addDefaultTypeRule()}></uui-button>
         ${treeTitle
           ? html`<uui-toggle
               slot="tree-actions"
@@ -1705,6 +1987,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       <!-- Permissions of one page — rendered outside umb-body-layout so it always layers on top -->
       <uap-permission-rules-sidebar
         @uap-rules-apply=${(e: CustomEvent<UapRulesApplyDetail>) => this.#handleRulesApply(e)}
+        @uap-rules-add=${(e: CustomEvent<UapRulesAddDetail>) => void this.#addTypeRule(e)}
         @uap-rules-closed=${() => { this.#openNodeKey = null; }}>
       </uap-permission-rules-sidebar>
 
@@ -1719,6 +2002,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   static override styles = [
     permissionTableStyles,
+    appliesToStyles,
     css`
       :host {
         display: block;

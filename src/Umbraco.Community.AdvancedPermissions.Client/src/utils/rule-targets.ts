@@ -29,6 +29,16 @@ export function parseTargetKey(target: string): { nodeKey: string; contentTypeKe
   return { nodeKey, contentTypeKey };
 }
 
+/**
+ * Whether a permission can be set for one document type. Umbraco checks Sort on the page above and on every page
+ * that is sorted, so a rule for one type would fail as soon as another type is among them.
+ * @param verb The permission.
+ * @returns `false` for Sort.
+ */
+export function canLimitToType(verb: string): boolean {
+  return verb !== 'Umb.Document.Sort';
+}
+
 /** A rule for one document type, with what is stored for it. */
 export interface TypeRule {
   /** What it is about; see {@link targetKey}. */
@@ -76,6 +86,18 @@ export function newTypeRule(nodeKey: string, type: { key: string; name: string; 
     entries: [],
     stamp: EMPTY_SET_STAMP,
   };
+}
+
+/**
+ * Makes sure the editor has a rule in which the user set something. It may not: the rule is new, or somebody else
+ * removed it while the user was working on it. In both cases nothing is stored for it now.
+ * @param rules The rules the editor has.
+ * @param rule The rule as the user saw it.
+ * @returns The rules with it, or the same ones when it was there.
+ */
+export function includeTypeRule(rules: ReadonlyArray<TypeRule>, rule: TypeRule): ReadonlyArray<TypeRule> {
+  if (rules.some((r) => r.target === rule.target)) return rules;
+  return [...rules, { ...rule, entries: [], stamp: EMPTY_SET_STAMP }];
 }
 
 /**

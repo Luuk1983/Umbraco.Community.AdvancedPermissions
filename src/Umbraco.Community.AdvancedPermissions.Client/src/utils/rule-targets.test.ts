@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionEntry } from '../models/permission.models.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
-import { adoptTypeRules, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, type TypeRule } from './rule-targets.js';
+import { adoptTypeRules, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, type TypeRule } from './rule-targets.js';
 
 const entry = (verb: string): PermissionEntry => ({
   id: verb, nodeKey: 'news', roleAlias: 'writers', verb, state: 'Allow', scope: 'DescendantsOnly', isPriorityOverride: false,
@@ -58,6 +58,18 @@ describe('newTypeRule', () => {
       entries: [],
       stamp: EMPTY_SET_STAMP,
     });
+  });
+});
+
+describe('includeTypeRule', () => {
+  it('leaves a rule the editor has alone, whatever it was when the sidebar opened', () => {
+    const rules = [rule('news', 'blog', { stamp: 'new' })];
+    expect(includeTypeRule(rules, rule('news', 'blog', { stamp: 'old' }))).toBe(rules);
+  });
+
+  it('brings back a rule somebody else removed meanwhile, with nothing stored', () => {
+    const removed = rule('news', 'blog', { name: 'Blogpost', icon: 'icon-calendar' });
+    expect(includeTypeRule([], removed)).toEqual([{ ...removed, entries: [], stamp: EMPTY_SET_STAMP }]);
   });
 });
 

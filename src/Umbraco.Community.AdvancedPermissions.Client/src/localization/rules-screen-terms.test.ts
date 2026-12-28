@@ -17,7 +17,7 @@ const english = en.uap as Record<string, unknown>;
 
 /** The explanations and the sentences that say what a choice does, taken from English so that none is forgotten. */
 const GENERATED: ReadonlyArray<string> = Object.keys(english)
-  .filter((key) => /^(library_)?(rulesResult|verbHelp_|rulesNotSet.*Text|rulesSplitText|rulesOverrideText)/.test(key));
+  .filter((key) => /^(library_)?(rulesResult|verbHelp_|rulesNotSet.*Text|rulesOverrideText)/.test(key));
 
 /** Whole sentences, so a translation can never equal the English text. */
 const SENTENCES: ReadonlyArray<string> = [
@@ -39,7 +39,6 @@ const TERMS: ReadonlyArray<string> = [
   'library_rulesSame',
   'rulesMeaning',
   'rulesHelp',
-  'rulesSplit',
   'rulesHeadline',
   'rulesPermission',
   'rulesThisNode',

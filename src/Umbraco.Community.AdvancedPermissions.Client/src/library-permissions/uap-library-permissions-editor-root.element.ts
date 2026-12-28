@@ -53,7 +53,7 @@ import '../live/uap-conflict-dialog.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionRulesSidebarElement, UapRulesApplyDetail } from '../shared/components/uap-permission-rules-sidebar.element.js';
+import type { RuleTarget, UapPermissionRulesSidebarElement, UapRulesApplyDetail } from '../shared/components/uap-permission-rules-sidebar.element.js';
 import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
 import { describeError } from '../utils/describe-error.js';
 
@@ -742,7 +742,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
         }
         // The open sidebar has to hear about changes to its own item: the baseline adopted below would
         // otherwise make overwriting one look like an ordinary edit.
-        if (node.key === this.#openNodeKey) this._sidebar.updateStored(theirs);
+        if (node.key === this.#openNodeKey) this._sidebar.updateStored(new Map([[node.key, theirs]]));
 
         const pending = pendingForNode
           ? new Map<string, ReadonlyArray<CellEntry>>(
@@ -997,20 +997,21 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     // An element has nothing inside it, so there is nothing to explain about that.
     const text = isVirtualRoot ? 'uap_library_defaultsText' : node.isFolder ? 'uap_library_rulesText' : null;
 
-    this._sidebar.open({
-      surface: isVirtualRoot ? 'defaults' : node.isFolder ? 'folder' : 'item',
-      headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
-      nodeName: isVirtualRoot ? this.#localize.term('uap_library_root') : node.name,
-      nodePath: this.#namesAbove(node.key),
-      icon: this.#iconOf(node),
+    // The Library has no rules for one type, so there is a single rule: the one for the node.
+    const notSetText = this.#localize.term(isVirtualRoot ? 'uap_rulesNotSetDefaultText' : 'uap_library_rulesNotSetText');
+    const isItem = !isVirtualRoot && !node.isFolder;
+    const rule: RuleTarget = {
+      target: node.key,
+      label: this.#localize.term(isItem ? 'uap_library_rulesThisNode' : 'uap_library_rulesAllTypes'),
+      icon: isItem ? this.#iconOf(node) : 'icon-documents',
       text: text ? this.#localize.term(text) : '',
+      surface: isVirtualRoot ? 'defaults' : node.isFolder ? 'folder' : 'item',
       nodeLabel: this.#localize.term(isVirtualRoot ? 'uap_library_rulesEverywhere' : 'uap_library_rulesThisNode'),
+      nodeHelp: this.#localize.term('uap_rulesMeans', this.#localize.term('uap_rulesNotSet'), notSetText),
       belowLabel: this.#localize.term('uap_library_rulesBelow'),
+      belowHelp: this.#localize.term('uap_library_rulesSameText'),
       sameLabel: this.#localize.term('uap_library_rulesSame'),
-      notSetText: this.#localize.term(isVirtualRoot ? 'uap_rulesNotSetDefaultText' : 'uap_library_rulesNotSetText'),
-      splitText: this.#localize.term('uap_library_rulesSplitText'),
       removeLabel: isVirtualRoot ? '' : this.#localize.term('uap_library_rulesRemove'),
-      verbs: LIBRARY_VERB_METAS,
       seeds: LIBRARY_VERB_METAS.map((v) => ({
         verb: v.verb,
         layout: this.#layoutOf(node, v.verb),
@@ -1018,8 +1019,22 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
         stored: this._conflicts.has(`${node.key}|${v.verb}`) ? undefined : this.#cellOf(node.entries, v.verb),
         pending: pending?.has(v.verb) ?? false,
       })),
-      focusVerb: verb,
       notApplicableTitle: (name) => this.#localize.term('uap_library_notApplicableTitle', name),
+    };
+
+    this._sidebar.open({
+      headline: this.#localize.term('uap_rulesHeadline', this._selectedRole.name),
+      nodeName: isVirtualRoot ? this.#localize.term('uap_library_root') : node.name,
+      nodePath: this.#namesAbove(node.key),
+      icon: this.#iconOf(node),
+      listTitle: isVirtualRoot
+        ? this.#localize.term('uap_library_rulesForEveryItem')
+        : this.#localize.term('uap_rulesOnPage', node.name),
+      addLabel: '',
+      verbs: LIBRARY_VERB_METAS,
+      targets: [rule],
+      startTarget: rule.target,
+      focusVerb: verb,
     });
   }
 
@@ -1118,7 +1133,7 @@ export class UapLibraryPermissionsEditorRootElement extends UmbLitElement {
     const nodeChanges: PendingNodeChanges = new Map(this._pendingChanges.get(nodeKey) ?? []);
     const settled: string[] = [];
 
-    for (const { verb, entries, stored } of e.detail.changes) {
+    for (const { verb, entries, stored } of e.detail.rules.flatMap((rule) => rule.changes)) {
       const cell = `${nodeKey}|${verb}`;
       const verdict = judgeApply({
         applied: entries,

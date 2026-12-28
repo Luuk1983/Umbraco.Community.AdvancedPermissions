@@ -10,11 +10,10 @@ import type {
   UserItem,
   EffectivePermission,
   PathNode,
-  PermissionEntry,
   StartNodeAccess,
   StartNodeSubjectState,
 } from '../models/permission.models.js';
-import { getVerbs, getRoles, getTreeRoot, getTreeChildren, getEffectiveForUser, getEffectiveForRole, getPermissionsForPath, getStartNodes } from '../api/advanced-permissions.api.js';
+import { getVerbs, getRoles, getTreeRoot, getTreeChildren, getEffectiveForUser, getEffectiveForRole, getPermissionsForPath, getContentTypeRulesForPath, getStartNodes } from '../api/advanced-permissions.api.js';
 import { blockedPlaceholderPermission, isBlocked, rowBadge } from '../start-nodes/start-node-display.js';
 import { StartNodesLoader } from '../start-nodes/start-nodes-loader.js';
 import { blueprintAccessNote, lacksBlueprintAccess } from '../start-nodes/blueprint-access.js';
@@ -26,6 +25,7 @@ import type { CellInfo } from '../utils/cell-info.js';
 import { updateNode } from '../utils/tree-ops.js';
 import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
 import { clearEffectivePermissionCache } from '../conditions/document-user-permission.condition.js';
+import { buildReasoningRows, type ReasoningRoleEntries } from '../utils/reasoning-rows.js';
 import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
 import type { UapRefreshPhase } from '../live/refresh-phase.js';
 import '../live/uap-live-refresh.element.js';
@@ -99,11 +99,13 @@ export class UapAccessViewerRootElement extends UmbLitElement {
   @state() private _reasoningVerb: string | null = null;
   /** The ancestor chain, root first, that the dialog walks through. */
   @state() private _dialogPath: PathNode[] = [];
-  /** nodeKey → array of {roleAlias, entries for the verb} for roles that have entries at that node. */
-  @state() private _dialogEntriesByNode: Map<string, Array<{ role: string; entries: PermissionEntry[] }>> = new Map();
+  /** nodeKey → the rules with entries for the verb at that node: one per role, or two with one for the page's type. */
+  @state() private _dialogEntriesByNode: Map<string, ReasoningRoleEntries[]> = new Map();
+  /** The name of the page's document type, for the rules that are limited to it. */
+  @state() private _dialogTypeName = '';
   /** True while the dialog's inheritance path is being fetched. */
   @state() private _dialogLoading = false;
-  /** Whether the dialog should show stars on deny entries (deny trumping allow). */
+  /** Whether rules at the same node disagree, so that the dialog stars the one that decided. */
   @state() private _dialogShowStars = false;
 
   /** Where the refresh control is: idle, refreshing, or briefly confirming an update. */
@@ -542,10 +544,13 @@ export class UapAccessViewerRootElement extends UmbLitElement {
     void this.updateComplete.then(() => this._reasoningDialog.open());
 
     try {
-      const result = await getPermissionsForPath(node.key, verb);
+      const [result, forType] = await Promise.all([
+        getPermissionsForPath(node.key, verb),
+        getContentTypeRulesForPath(node.key, verb),
+      ]);
 
       this._dialogPath = result.path;
-      const targetKey = node.key;
+      this._dialogTypeName = forType.contentTypeName ?? '';
 
       // Determine which roles are relevant for the current subject.
       // Only entries for these roles should appear in the reasoning dialog.
@@ -571,67 +576,15 @@ export class UapAccessViewerRootElement extends UmbLitElement {
         }
       }
 
-      // Group entries by nodeKey → roleAlias, filtering by applicable scope.
-      // For ancestor nodes: only ThisNodeAndDescendants and DescendantsOnly apply to the target.
-      // For the target node itself: only ThisNodeOnly and ThisNodeAndDescendants apply.
-      // For the virtual root: entries always use ThisNodeAndDescendants, so they always apply.
-      const byNode = new Map<string, Map<string, PermissionEntry[]>>();
-      for (const entry of result.entries) {
-        // Filter to only roles relevant for this subject.
-        if (!relevantRoles.has(entry.roleAlias)) continue;
-
-        const isTarget = entry.nodeKey === targetKey;
-        const scope = entry.scope;
-
-        // Filter: does this scope apply to the target from this node's position?
-        if (isTarget && scope === 'DescendantsOnly') continue;      // doesn't apply to the node itself
-        if (!isTarget && scope === 'ThisNodeOnly') continue;         // doesn't propagate to descendants
-
-        const nodeKey = entry.nodeKey;
-        if (!byNode.has(nodeKey)) byNode.set(nodeKey, new Map());
-        const roleMap = byNode.get(nodeKey)!;
-        if (!roleMap.has(entry.roleAlias)) roleMap.set(entry.roleAlias, []);
-        roleMap.get(entry.roleAlias)!.push(entry);
-      }
-
-      // Convert to the display format
-      const display = new Map<string, Array<{ role: string; entries: PermissionEntry[] }>>();
-      for (const [nodeKey, roleMap] of byNode) {
-        const roleEntries: Array<{ role: string; entries: PermissionEntry[] }> = [];
-        for (const [role, entries] of roleMap) {
-          roleEntries.push({ role, entries });
-        }
-        display.set(nodeKey, roleEntries);
-      }
-      this._dialogEntriesByNode = display;
-
-      // Stars are shown when different ROLES at the same node have conflicting states
-      // (one role allows, another denies). A single role with a split scope is NOT a conflict.
-      let showStars = false;
-      for (const [, roleMap] of byNode) {
-        if (roleMap.size < 2) continue;
-        // Check if different roles disagree: one role's entries contain Allow, another's contain Deny
-        let nodeHasRoleAllow = false;
-        let nodeHasRoleDeny = false;
-        for (const [, entries] of roleMap) {
-          const roleHasAllow = entries.some((e) => e.state === 'Allow');
-          const roleHasDeny = entries.some((e) => e.state === 'Deny');
-          // A role that only allows counts as "allow role"; a role that only denies counts as "deny role"
-          // A role with both (split) doesn't trigger the conflict on its own
-          if (roleHasAllow && !roleHasDeny) nodeHasRoleAllow = true;
-          if (roleHasDeny && !roleHasAllow) nodeHasRoleDeny = true;
-          // A role with both allow AND deny entries (split) — check the dominant state
-          if (roleHasAllow && roleHasDeny) {
-            nodeHasRoleAllow = true;
-            nodeHasRoleDeny = true;
-          }
-        }
-        if (nodeHasRoleAllow && nodeHasRoleDeny) {
-          showStars = true;
-          break;
-        }
-      }
-      this._dialogShowStars = showStars;
+      const rows = buildReasoningRows({
+        general: result.entries,
+        forType: forType.entries,
+        contentTypeKey: forType.contentTypeKey,
+        targetKey: node.key,
+        roles: relevantRoles,
+      });
+      this._dialogEntriesByNode = rows.byNode;
+      this._dialogShowStars = rows.showStars;
     } catch {
       // Non-fatal: dialog shows without entries
     } finally {
@@ -810,6 +763,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
       <uap-reasoning-dialog
         .path=${this._dialogPath}
         .entriesByNode=${this._dialogEntriesByNode}
+        .contentTypeName=${this._dialogTypeName}
         .showStars=${this._dialogShowStars}
         .effectivePerm=${this.#currentEffectivePerm()}
         .subjectName=${this.#currentSubjectName()}

@@ -85,6 +85,18 @@ public abstract class NodePermissionServiceBase<TNotification>(
         string roleAlias,
         IReadOnlyList<string> verbs);
 
+    /// <summary>
+    /// Adds what only one family knows to a resolution, right before the permissions of a node are resolved.
+    /// Not called when the answer comes from the cache.
+    /// </summary>
+    /// <param name="context">The context, with the entries every family has.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>The context to resolve with. By default the one that came in.</returns>
+    protected virtual Task<PermissionResolutionContext> CompleteContextAsync(
+        PermissionResolutionContext context,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(context);
+
     /// <inheritdoc />
     public async Task<EffectivePermission> ResolveAsync(
         Guid userKey,
@@ -115,7 +127,9 @@ public abstract class NodePermissionServiceBase<TNotification>(
             return FilterVerbs(cached, verbs);
         }
 
-        var context = await BuildUserContextAsync(userKey, nodeKey, pathFromRoot, cancellationToken);
+        var context = await CompleteContextAsync(
+            await BuildUserContextAsync(userKey, nodeKey, pathFromRoot, cancellationToken),
+            cancellationToken);
 
         // Always resolve ALL verbs when caching — never cache a partial result
         var all = resolver.ResolveAll(context, allVerbs);
@@ -166,7 +180,7 @@ public abstract class NodePermissionServiceBase<TNotification>(
             StoredEntries: storedEntries);
 
         var verbList = verbs ?? allVerbs;
-        return resolver.ResolveAll(context, verbList);
+        return resolver.ResolveAll(await CompleteContextAsync(context, cancellationToken), verbList);
     }
 
     /// <summary>

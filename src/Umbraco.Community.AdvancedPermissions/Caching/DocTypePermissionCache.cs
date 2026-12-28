@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using Umbraco.Cms.Core.Cache;
 using Umbraco.Extensions;
+using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
 
 namespace Umbraco.Community.AdvancedPermissions.Caching;
@@ -20,12 +22,20 @@ namespace Umbraco.Community.AdvancedPermissions.Caching;
 /// the resolver call. The Create-button-filter calls the resolver once per candidate type per
 /// click, so caching the boolean keeps the inner loop O(1).
 /// </para>
+/// <para>
+/// <b>Rules for one document type</b> are part of L1. The permissions of every page need them, and most sites
+/// have none, so they are picked out of a role's entries once, for as long as those entries are cached.
+/// </para>
 /// </remarks>
 /// <param name="appCaches">Umbraco's application cache facade.</param>
 public sealed class DocTypePermissionCache(AppCaches appCaches)
 {
     private const string L1Prefix = "UAP.DocType.L1.";
     private const string L2Prefix = "UAP.DocType.L2.";
+
+    /// <summary>The rules for one document type per cached list of entries. Gone when the list is.</summary>
+    private static readonly ConditionalWeakTable<IReadOnlyList<DocTypePermissionEntry>, IReadOnlyList<DocTypePermissionEntry>>
+        ContentTypeRulesByEntries = [];
 
     private static readonly TimeSpan L1Ttl = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan L2Ttl = TimeSpan.FromMinutes(10);
@@ -45,6 +55,25 @@ public sealed class DocTypePermissionCache(AppCaches appCaches)
     /// <param name="entries">The entries to cache.</param>
     public void SetRoleEntries(string roleAlias, IReadOnlyList<DocTypePermissionEntry> entries) =>
         appCaches.RuntimeCache.InsertCacheItem(L1Prefix + roleAlias, () => entries, L1Ttl);
+
+    /// <summary>
+    /// Gets the cached rules for one document type of a role, or <see langword="null"/> on a cache miss.
+    /// </summary>
+    /// <param name="roleAlias">The role to look up.</param>
+    /// <returns>The rules, or <see langword="null"/>. An empty list means that the role has none.</returns>
+    internal IReadOnlyList<DocTypePermissionEntry>? GetContentTypeRules(string roleAlias) =>
+        GetRoleEntries(roleAlias) is { } entries
+            ? ContentTypeRulesByEntries.GetValue(entries, SelectContentTypeRules)
+            : null;
+
+    /// <summary>
+    /// Selects the rules for one document type from the entries of a role: not the create rules, nor what
+    /// another package stored under a verb of its own.
+    /// </summary>
+    /// <param name="entries">The entries of the role.</param>
+    /// <returns>The rules, in stored order.</returns>
+    internal static IReadOnlyList<DocTypePermissionEntry> SelectContentTypeRules(IReadOnlyList<DocTypePermissionEntry> entries) =>
+        [.. entries.Where(entry => ContentTypeRuleVerbs.TryGetVerb(entry.Verb, out _))];
 
     /// <summary>
     /// Invalidates the L1 cache entry for one role.

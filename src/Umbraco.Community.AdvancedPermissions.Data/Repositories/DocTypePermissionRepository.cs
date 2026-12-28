@@ -51,6 +51,21 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
         return entities.ConvertAll(MapToDomain);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DocTypePermissionEntry>> GetByContentTypeAsync(
+        Guid contentTypeKey,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var entities = await db.DocTypePermissions
+            .Where(p => p.ContentTypeKey == contentTypeKey)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return entities.ConvertAll(MapToDomain);
+    }
+
     /// <summary>
     /// Saves the entries for a node, user group and document type triple with no concurrency check,
     /// by delegating to the stamped overload with a <see langword="null"/> stamp.

@@ -33,6 +33,22 @@ public interface IDocTypePermissionRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets all entries for a specific content type, across all roles, nodes and verbs. Used when a content type
+    /// is deleted, to know whose permissions change.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation returns nothing, so that an implementation written before this member existed
+    /// keeps compiling. Deleting a document type then doesn't tell open screens that rules for it are gone.
+    /// </remarks>
+    /// <param name="contentTypeKey">The doc-type key.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>All matching entries.</returns>
+    Task<IReadOnlyList<DocTypePermissionEntry>> GetByContentTypeAsync(
+        Guid contentTypeKey,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DocTypePermissionEntry>>([]);
+
+    /// <summary>
     /// Replaces all entries for a (node, role, content-type) triple with the supplied entries -
     /// <b>without any concurrency check</b>. Retained only for compatibility; implement the overload
     /// that takes an <c>expectedStamp</c> instead.

@@ -724,7 +724,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
         ${this.#renderList(input)}
         <uui-box class="permissions" headline=${rule.label}>
           ${rule.text ? html`<p class="lead">${rule.text}</p>` : nothing}
-          <table class=${sides.length === 1 ? 'one' : ''}>
+          <table>
             <thead>
               <tr>
                 <th>${this.#localize.term('uap_rulesPermission')}</th>
@@ -866,8 +866,10 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     /* The same for every permission, whatever is chosen, so that nothing jumps. */
     .permissions tbody tr:not(.news) { height: 45px; box-sizing: border-box; }
     .permissions tbody th { white-space: nowrap; }
-    /* A single column doesn't start right behind the names, nor at the far end. */
-    .permissions .one th:first-child { width: 38%; }
+    /* The names are as wide in every rule, so that the choices stay in place when another rule is opened. The
+       column takes the width of the longest name, which is the same in every rule, and never less than this. */
+    .permissions th:first-child { width: 1px; }
+    .permissions .verb { min-width: 210px; }
     /* Lights up the permission that was clicked in the grid, and then lets it be like the others. */
     tr.arrived > * { animation: arrived 2s ease-out; }
     @keyframes arrived {
@@ -946,6 +948,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     .stacked .permissions tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
     .stacked .permissions tr.has-more { border-bottom: none; padding-bottom: 0; }
     .stacked .permissions tbody th { width: auto; font-weight: bold; }
+    .stacked .permissions .verb { min-width: 0; }
     .stacked :is(.side, .na[data-heading])::before {
       content: attr(data-heading);
       flex: 0 0 7em;

@@ -57,7 +57,9 @@ public sealed class AdvancedPermissionsRulesControllerTests
                 Substitute.For<IEventAggregator>(),
                 NullLogger<PermissionRuleService>.Instance),
             contentTypes,
-            _authorizer);
+            _authorizer,
+            Substitute.For<IDocTypePermissionRepository>(),
+            Substitute.For<IEntityService>());
     }
 
     /// <summary>Both kinds in one call, each with its stamp, and the new stamps in the answer.</summary>

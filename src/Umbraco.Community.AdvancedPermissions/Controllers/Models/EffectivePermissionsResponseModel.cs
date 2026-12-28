@@ -76,4 +76,11 @@ public sealed record ReasoningItem(
     Guid SourceNodeKey,
     string? SourceScope,
     bool IsFromGroupDefault,
-    bool IsPriorityOverride);
+    bool IsPriorityOverride)
+{
+    /// <summary>
+    /// The document type the contributing rule is limited to, or <see langword="null"/> for a rule for every
+    /// document type.
+    /// </summary>
+    public Guid? ContentTypeKey { get; init; }
+}

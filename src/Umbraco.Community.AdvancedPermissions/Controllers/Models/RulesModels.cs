@@ -77,3 +77,39 @@ public sealed record SaveRulesConflict(
     Guid? ContentTypeKey,
     IReadOnlyList<PermissionEntryResponseModel> CurrentEntries,
     string CurrentStamp);
+
+/// <summary>
+/// A user group's rule for one document type on one node.
+/// </summary>
+/// <param name="NodeKey">
+/// The content node key. <c>AdvancedPermissionsConstants.VirtualRootNodeKey</c> for the defaults.
+/// </param>
+/// <param name="ContentTypeKey">The document type.</param>
+/// <param name="Name">The name of the document type.</param>
+/// <param name="Icon">The icon of the document type, if it has one.</param>
+/// <param name="Entries">The stored entries, with the ordinary verbs.</param>
+/// <param name="Stamp">
+/// The concurrency stamp of <paramref name="Entries"/>. A client sends it back when it saves the rule.
+/// </param>
+public sealed record ContentTypeRuleResponseModel(
+    Guid NodeKey,
+    Guid ContentTypeKey,
+    string Name,
+    string? Icon,
+    IReadOnlyList<PermissionEntryResponseModel> Entries,
+    string Stamp);
+
+/// <summary>
+/// The rules for one document type that take part in one permission on a node.
+/// </summary>
+/// <param name="ContentTypeKey">
+/// The document type of the node, or <see langword="null"/> when it has none (the content root) or doesn't exist.
+/// </param>
+/// <param name="ContentTypeName">The name of that document type.</param>
+/// <param name="Entries">
+/// The entries on the nodes above it and in the defaults, of every user group, with the ordinary verb.
+/// </param>
+public sealed record ContentTypeRulesForPathResponseModel(
+    Guid? ContentTypeKey,
+    string? ContentTypeName,
+    IReadOnlyList<PermissionEntryResponseModel> Entries);

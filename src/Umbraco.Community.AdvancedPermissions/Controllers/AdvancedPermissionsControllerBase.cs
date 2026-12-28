@@ -169,5 +169,8 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
             r.SourceNodeKey,
             r.SourceScope?.ToString(),
             r.IsFromGroupDefault,
-            r.IsPriorityOverride);
+            r.IsPriorityOverride)
+        {
+            ContentTypeKey = r.ContentTypeKey,
+        };
 }

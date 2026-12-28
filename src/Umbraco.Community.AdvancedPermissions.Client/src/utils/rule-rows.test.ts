@@ -12,7 +12,7 @@ function nodes(...paths: string[]): Array<{ key: string; parentKey: string | nul
   for (const path of paths) {
     let parentKey: string | null = null;
     for (const part of path.split('/')) {
-      const key = part.replace('*', '');
+      const key = part.replace(/\*$/, '');
       if (!out.has(key)) out.set(key, { key, parentKey, rule: rules.has(key) });
       parentKey = key;
     }

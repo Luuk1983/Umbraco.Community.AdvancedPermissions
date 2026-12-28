@@ -1,3 +1,4 @@
+using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Services;
 using Umbraco.Community.AdvancedPermissions.Core.Tests.Reference;
@@ -71,5 +72,97 @@ public class UpgradeEquivalenceTests
 
             RuleSetGenerator.AssertSame(expected, actual, context);
         }
+    }
+
+    /// <summary>
+    /// Sets of rules with rows for document types that are no concern of the page: rules for a type that can't
+    /// reach it, create rules, and rows under a verb that never meant anything here. Nothing may change.
+    /// </summary>
+    [Fact]
+    public void RowsForDocumentTypesThatCannotReachThePage_ChangeNothing()
+    {
+        var generator = new RuleSetGenerator(seed: 28);
+        var random = generator.Random;
+        string[] verbsOfOthers =
+        [
+            AdvancedPermissionsConstants.VerbCreateOfType,
+            AdvancedPermissionsConstants.VerbElementCreateOfType,
+            .. RuleSetGenerator.Verbs,
+            "Another.Package.Verb",
+        ];
+
+        for (var i = 0; i < RuleSets; i++)
+        {
+            var context = generator.Next();
+            var pageType = Guid.NewGuid();
+            var rows = Enumerable.Range(0, random.Next(1, 8)).Select(_ =>
+            {
+                var place = context.PathFromRoot.Count > 0 && random.Next(3) > 0
+                    ? context.PathFromRoot[random.Next(context.PathFromRoot.Count)]
+                    : AdvancedPermissionsConstants.VirtualRootNodeKey;
+                var row = new DocTypePermissionEntry(
+                    Guid.NewGuid(),
+                    place,
+                    pageType,
+                    generator.NextRole(),
+                    ContentTypeRuleVerbs.All[random.Next(ContentTypeRuleVerbs.All.Count)],
+                    generator.NextState(),
+                    generator.NextScope(),
+                    generator.NextFlag());
+
+                // One reason per row why it doesn't concern this page.
+                return random.Next(4) switch
+                {
+                    0 => row with { NodeKey = Guid.NewGuid() },
+                    1 => row with { ContentTypeKey = Guid.NewGuid() },
+                    2 => row with { Verb = verbsOfOthers[random.Next(verbsOfOthers.Length)] },
+                    _ => row with { NodeKey = context.PathFromRoot.Count > 0 ? context.PathFromRoot[^1] : Guid.NewGuid() },
+                };
+            }).ToList();
+
+            var withRows = context with { TargetContentTypeKey = pageType, ContentTypeEntries = rows };
+            foreach (var verb in RuleSetGenerator.Verbs)
+            {
+                RuleSetGenerator.AssertSame(_reference.Resolve(context, verb), _current.Resolve(withRows, verb), withRows);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The other direction, so that the test above can't pass because nothing ever counts: a rule for the type
+    /// on the page above gives the same as the general rule there would, stored in front of the others.
+    /// </summary>
+    [Fact]
+    public void RuleForTheTypeAbove_GivesWhatAGeneralRuleInFrontWouldGive()
+    {
+        var generator = new RuleSetGenerator(seed: 12);
+        var compared = 0;
+
+        for (var i = 0; i < RuleSets / 4; i++)
+        {
+            var context = generator.Next();
+            if (context.PathFromRoot.Count < 2)
+            {
+                continue;
+            }
+
+            var pageType = Guid.NewGuid();
+            var verb = AdvancedPermissionsConstants.VerbUpdate;
+            var place = context.PathFromRoot[generator.Random.Next(context.PathFromRoot.Count - 1)];
+            var general = new AdvancedPermissionEntry(
+                Guid.NewGuid(), place, generator.NextRole(), verb, generator.NextState(), PermissionScope.DescendantsOnly, generator.NextFlag());
+            var forType = new DocTypePermissionEntry(
+                Guid.NewGuid(), place, pageType, general.RoleAlias, "Umb.Document.UpdateOfType", general.State, general.Scope, general.IsPriorityOverride);
+
+            var expected = _reference.Resolve(context with { StoredEntries = [general, .. context.StoredEntries] }, verb);
+            var actual = _current.Resolve(context with { TargetContentTypeKey = pageType, ContentTypeEntries = [forType] }, verb);
+
+            Assert.Equal(
+                (expected.IsAllowed, expected.IsExplicit, expected.WasPriorityOverrideActive, expected.Reasoning.Count),
+                (actual.IsAllowed, actual.IsExplicit, actual.WasPriorityOverrideActive, actual.Reasoning.Count));
+            compared++;
+        }
+
+        Assert.True(compared > 1000);
     }
 }

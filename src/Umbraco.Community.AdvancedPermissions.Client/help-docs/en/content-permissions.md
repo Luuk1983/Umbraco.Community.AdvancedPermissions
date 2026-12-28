@@ -11,9 +11,33 @@ Decide exactly what each user group may do on each content node — and how far 
 1. **Pick a user group** from the toolbar.
 2. **Look at the two boxes.** The **Default permissions** set a baseline for all content. The **Granular permissions** show the content tree, with what is set on each page.
 3. **Click a page** to open all its permissions in a sidebar. Click a cell instead to go straight to that permission.
-4. **Choose Allow, Deny or Not set** for each permission under "This page". "Pages below" stands at "Same as this page"; only choose something there if it has to differ. The flag next to a choice makes it a Priority Override.
-5. **Check the result.** Every permission shows the block the table will show, and a sentence that says what your choice does.
+4. **Choose Allow, Deny or Not set** for each permission under "This page". "Pages below" stands at "Same as this page"; only choose something there if it has to differ. The **Priority Override** button below a choice lets it go before the user's other groups.
+5. **Check the result** in the list at the top of the sidebar. It shows the same blocks as the table, and changes along with your choices.
 6. **Apply**, and **Save** when you are done with all pages.
+
+## Rules for one page type
+
+A rule normally counts for all page types. You can also make a rule for one type: "the news team may update the News items below Newsroom, but not the other pages there". A page type is what Umbraco calls a **document type**.
+
+1. **Open the page above the pages you mean**, or the Default permissions to cover the whole site.
+2. **Click "Add page type"** and pick the type. The rule gets its own row in the list at the top of the sidebar.
+3. **Choose Allow, Deny or Not set** for each permission, and Apply.
+
+In the table the rule has its own row below the page. The column **Applies to** says which rule is for "All page types" and which is for "Only News item". The left half of its cells shows N/A, because the rule doesn't count for the page itself.
+
+- **It is about the pages below.** A type rule on Newsroom counts for every News item below it, however deep, and for new ones. It never counts for Newsroom itself, even if that is a News item too. In the Default permissions it covers every page of that type.
+- **Within one user group the closest rule goes first,** as always. If one page has both kinds, the rule for the page type goes before the one for all page types. So a rule for all page types on a page in between goes before a type rule higher up.
+- **A rule on a page itself always goes before a type rule,** also when the type rule has Priority Override. See the Homepage example below.
+- **"Not set" in a type rule** means there is no rule for that type here: those pages follow the rule for all page types.
+- **Create** means: create new pages *below* a page of that type. Which types somebody may create is set in the Document Type Permissions Editor.
+- **Sort** can't be limited to a page type. Umbraco checks it for all pages being sorted and for the page above them.
+- **An Allow for a type adds nothing** if the group already has that permission for all page types.
+
+What to keep in mind, because of how Umbraco checks permissions:
+
+- **Save and publish on a new page** checks Publish on the page *above* it. Somebody who may only publish News items has to save first, and then publish.
+- **Deleting a page also deletes the pages below it.** Umbraco only checks the page being deleted. A Deny on Delete for Homepage doesn't protect a homepage when somebody deletes the page above it.
+- **Read for one page type** doesn't help when a page above it is hidden: the user can't browse to it.
 
 ## Good to know
 
@@ -25,6 +49,13 @@ Decide exactly what each user group may do on each content node — and how far 
 See the **Concepts** tab for Allow/Deny, scope, the Default permissions, the All Users Group, and Priority Override.
 
 ## Examples
+
+**Nobody deletes a homepage.** Pick the All Users Group, open the Default permissions, click "Add page type" and pick Homepage. Set Delete to Deny. This also covers homepages you make later, and it goes before every Allow that another group inherits, unless that one has Priority Override.
+
+It gives way to an Allow for Delete that a group has on a homepage itself, which is common on sites with several homepages. There are two ways to close that gap:
+
+- On that homepage, set the group's Allow to "Pages below" only: "This page" to Not set, "Pages below" to Allow.
+- Or set Delete to Deny with Priority Override on that homepage itself, for the All Users Group. You have to do this on each homepage.
 
 **Lock a node against deletion.** Pick the All Users Group, open the page, and set Delete to Deny under "This page" and to Not set under "Pages below". The Deny wins for everyone, whatever groups they belong to. Only a Priority Override on the same page can lift it.
 

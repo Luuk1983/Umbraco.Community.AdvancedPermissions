@@ -11,9 +11,33 @@ Bepaal precies wat elke gebruikersgroep op elk contentknooppunt mag — en hoe v
 1. **Kies een gebruikersgroep** in de werkbalk.
 2. **Bekijk de twee vakken.** De **Standaardmachtigingen** vormen de basis voor alle content. De **Specifieke machtigingen** tonen de contentboom, met wat er op elke pagina is ingesteld.
 3. **Klik op een pagina** om al haar machtigingen in een zijpaneel te openen. Klik op een cel om direct bij die machtiging uit te komen.
-4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging onder "Deze pagina". "Pagina’s eronder" staat op "Zelfde als deze pagina"; kies daar alleen iets als het moet afwijken. Het vlaggetje naast een keuze maakt er een Prioriteitsoverschrijving van.
-5. **Controleer het resultaat.** Bij elke machtiging zie je het blokje dat straks in de tabel staat, en een zin die zegt wat je keuze doet.
+4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging onder "Deze pagina". "Pagina’s eronder" staat op "Zelfde als deze pagina"; kies daar alleen iets als het moet afwijken. Met de knop **Prioriteitsoverschrijving** onder een keuze gaat die vóór de andere groepen van de gebruiker.
+5. **Controleer het resultaat** in de lijst bovenaan het zijpaneel. Die toont dezelfde blokjes als de tabel, en verandert mee met je keuzes.
 6. Klik op **Toepassen**, en **sla op** als je klaar bent met alle pagina’s.
+
+## Regels voor één paginatype
+
+Een regel geldt normaal voor alle paginatypes. Je kunt ook een regel maken voor één type: "het nieuwsteam mag de Nieuwsitems onder Nieuws bijwerken, maar niet de andere pagina’s daar". Een paginatype is wat Umbraco een **documenttype** noemt.
+
+1. **Open de pagina boven de pagina’s die je bedoelt**, of de Standaardmachtigingen voor de hele site.
+2. **Klik op "Paginatype toevoegen"** en kies het type. De regel krijgt een eigen rij in de lijst bovenaan het zijpaneel.
+3. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging, en klik op Toepassen.
+
+In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt voor** zie je welke regel voor "Alle paginatypes" is en welke voor "Alleen Nieuwsitem". De linkerhelft van de cellen toont N.v.t., omdat de regel niet voor de pagina zelf geldt.
+
+- **Het gaat om de pagina’s eronder.** Een typeregel op Nieuws geldt voor elk Nieuwsitem daaronder, hoe diep ook, en voor nieuwe. Hij geldt nooit voor Nieuws zelf, ook niet als dat zelf een Nieuwsitem is. In de Standaardmachtigingen geldt hij voor elke pagina van dat type.
+- **Binnen één groep gaat de dichtstbijzijnde regel voor,** zoals altijd. Heeft één pagina allebei, dan gaat de regel voor het paginatype vóór de regel voor alle paginatypes. Een regel voor alle paginatypes op een pagina ertussen gaat dus vóór een typeregel hogerop.
+- **Een regel op een pagina zelf gaat altijd vóór een typeregel,** ook als de typeregel Prioriteitsoverschrijving heeft. Zie het voorbeeld van de Homepage hieronder.
+- **"Niet ingesteld" in een typeregel** betekent dat hier geen regel voor dat type is: die pagina’s volgen de regel voor alle paginatypes.
+- **Aanmaken** betekent: nieuwe pagina’s maken *onder* een pagina van dat type. Welke types iemand mag aanmaken, stel je in bij de editor voor documenttype-machtigingen.
+- **Sorteren** kan niet per paginatype. Umbraco controleert het voor alle pagina’s die worden gesorteerd en voor de pagina erboven.
+- **Een Toestaan voor een type voegt niets toe** als de groep die machtiging al voor alle paginatypes heeft.
+
+Houd hier rekening mee, door de manier waarop Umbraco machtigingen controleert:
+
+- **Opslaan en publiceren op een nieuwe pagina** controleert Publiceren op de pagina *erboven*. Wie alleen Nieuwsitems mag publiceren, moet eerst opslaan en daarna publiceren.
+- **Een pagina verwijderen verwijdert ook de pagina’s eronder.** Umbraco controleert alleen de pagina die wordt verwijderd. Weigeren op Verwijderen voor Homepage beschermt een homepage niet als iemand de pagina erboven verwijdert.
+- **Node bekijken voor één paginatype** helpt niet als een pagina erboven verborgen is: de gebruiker kan er dan niet naartoe bladeren.
 
 ## Goed om te weten
 
@@ -25,6 +49,13 @@ Bepaal precies wat elke gebruikersgroep op elk contentknooppunt mag — en hoe v
 Zie het tabblad **Concepten** voor Toestaan/Weigeren, bereik, de Standaardmachtigingen, de groep Alle gebruikers en Prioriteitsoverschrijving.
 
 ## Voorbeelden
+
+**Niemand verwijdert een homepage.** Kies de groep Alle gebruikers, open de Standaardmachtigingen, klik op "Paginatype toevoegen" en kies Homepage. Zet Verwijderen op Weigeren. Dit geldt ook voor homepages die je later maakt, en het gaat vóór elk Toestaan dat een andere groep overerft, tenzij dat Prioriteitsoverschrijving heeft.
+
+Het wijkt voor een Toestaan voor Verwijderen dat een groep op een homepage zelf heeft. Dat komt vaak voor op sites met meerdere homepages. Je kunt dat op twee manieren dichten:
+
+- Zet het Toestaan van die groep op die homepage alleen op "Pagina’s eronder": "Deze pagina" op Niet ingesteld, "Pagina’s eronder" op Toestaan.
+- Of zet op die homepage zelf Verwijderen op Weigeren met Prioriteitsoverschrijving, voor de groep Alle gebruikers. Dat moet je op elke homepage doen.
 
 **Een knooppunt vergrendelen tegen verwijderen.** Kies de groep Alle gebruikers, open de pagina, en zet Verwijderen op Weigeren onder "Deze pagina" en op Niet ingesteld onder "Pagina’s eronder". Het Weigeren wint voor iedereen, ongeacht hun groepen. Alleen een Prioriteitsoverschrijving op dezelfde pagina kan het opheffen.
 

@@ -13,8 +13,8 @@ It works exactly like the Content Permissions Editor: the same Allow/Deny states
 1. **Pick a user group** from the toolbar.
 2. **Look at the two boxes.** The **Default permissions** set a baseline for everything. The **Granular permissions** show the Library tree, with what is set on each folder and item.
 3. **Click a folder or an item** to open all its permissions in a sidebar. Click a cell instead to go straight to that permission.
-4. **Choose Allow, Deny or Not set** for each permission. For a folder, "Items inside" stands at "Same as this item"; only choose something there if it has to differ. The flag next to a choice makes it a Priority Override.
-5. **Check the result.** Every permission shows the block the table will show, and a sentence that says what your choice does.
+4. **Choose Allow, Deny or Not set** for each permission. For a folder, "Items inside" stands at "Same as this item"; only choose something there if it has to differ. The **Priority Override** button below a choice lets it go before the user's other groups.
+5. **Check the result** in the list at the top of the sidebar. It shows the same blocks as the table, and changes along with your choices.
 6. **Apply**, and **Save** when you are done with all items.
 
 ## Good to know

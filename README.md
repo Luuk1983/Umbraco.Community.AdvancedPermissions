@@ -75,9 +75,11 @@ Pick a user group, browse the content tree, and manage all of its permission ent
 
 ![Content Permissions Editor: the default and granular permissions of a user group](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/permissions_editor.jpg)
 
-Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. Every permission is explained, and a sentence says what your choice does. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. A dash means nothing is set on that page, so it follows the pages above it. The "Only pages with rules" switch narrows the tree down to the pages where something is set.
+Clicking a page opens all its permissions in a sidebar; clicking a cell goes straight to that permission. There you choose the state for this page and, if it should differ, a separate state for the pages below. Every permission is explained, and the list at the top of the sidebar shows what the table will show. This is how you express patterns like "deny on the branch root, allow everywhere below" without touching any other permission. A dash means nothing is set on that page, so it follows the pages above it. The "Only pages with rules" switch narrows the tree down to the pages where something is set.
 
 ![The sidebar with all permissions of a page: Allow, Deny or Not set for this page and, if different, for the pages below](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/verb_permissions_editor.jpg)
+
+A rule can also be limited to one page type (a document type). For example: the news team may update the News items below Newsroom, but not the other pages there. Or: nobody deletes a Homepage, set once in the Default permissions, also for homepages you make later. Use "Add page type" in the sidebar. Such a rule is about the pages below, and a rule on a page itself always goes before it. The help inside the backoffice explains the order and the limits.
 
 ### Content Access Viewer
 

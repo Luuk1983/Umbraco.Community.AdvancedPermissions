@@ -13,8 +13,8 @@ Hij werkt precies als de Inhoudsmachtigingen-editor: dezelfde Toestaan/Weigeren-
 1. **Kies een gebruikersgroep** in de werkbalk.
 2. **Bekijk de twee vakken.** De **Standaardmachtigingen** vormen de basis voor alles. De **Specifieke machtigingen** tonen de Library-boom, met wat er op elke map en elk item is ingesteld.
 3. **Klik op een map of een item** om alle machtigingen ervan in een zijpaneel te openen. Klik op een cel om direct bij die machtiging uit te komen.
-4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging. Bij een map staat "Items erin" op "Zelfde als dit item"; kies daar alleen iets als het moet afwijken. Het vlaggetje naast een keuze maakt er een Prioriteitsoverschrijving van.
-5. **Controleer het resultaat.** Bij elke machtiging zie je het blokje dat straks in de tabel staat, en een zin die zegt wat je keuze doet.
+4. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging. Bij een map staat "Items erin" op "Zelfde als dit item"; kies daar alleen iets als het moet afwijken. Met de knop **Prioriteitsoverschrijving** onder een keuze gaat die vóór de andere groepen van de gebruiker.
+5. **Controleer het resultaat** in de lijst bovenaan het zijpaneel. Die toont dezelfde blokjes als de tabel, en verandert mee met je keuzes.
 6. Klik op **Toepassen**, en **sla op** als je klaar bent met alle items.
 
 ## Goed om te weten

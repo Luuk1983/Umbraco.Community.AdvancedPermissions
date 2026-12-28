@@ -577,13 +577,13 @@ export class UapPermissionScopeDialogElement extends UmbLitElement {
 
     .perm-option.allow .perm-option-icon {
       background: color-mix(in srgb, var(--uui-color-positive, #34a853) 14%, transparent);
-      color: color-mix(in srgb, var(--uui-color-positive, #1e7e34) 80%, #000);
+      color: var(--uui-color-positive-standalone, #347d39);
       border-color: color-mix(in srgb, var(--uui-color-positive, #34a853) 30%, transparent);
     }
 
     .perm-option.deny .perm-option-icon {
       background: color-mix(in srgb, var(--uui-color-danger, #ea4335) 12%, transparent);
-      color: color-mix(in srgb, var(--uui-color-danger, #c5221f) 80%, #000);
+      color: var(--uui-color-danger-standalone, #ca3b37);
       border-color: color-mix(in srgb, var(--uui-color-danger, #ea4335) 25%, transparent);
     }
 

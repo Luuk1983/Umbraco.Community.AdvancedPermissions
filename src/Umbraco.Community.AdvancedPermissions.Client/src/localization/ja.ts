@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'ページのコピーを作成します。',
     verbHelp_Move: 'ページをコンテンツツリー内の別の場所に移動します。',
     verbHelp_Sort: 'ページの下にあるページの順序を変更します。',
-    verbHelp_CreateBlueprint: 'ページを Document Blueprint として保存します。新しいページのひな形になります。ユーザーには Document Blueprints へのアクセスも必要です。',
+    verbHelp_CreateBlueprint: 'ページを Document Blueprint として保存します。新しいページのひな形になります。',
     verbHelp_Notifications: 'ページに変更があったときにメールを受け取るよう設定します。',
     verbHelp_CultureAndHostnames: 'ページの言語と Web アドレスを設定します。',
     verbHelp_PublicAccess: 'サイトでページを閲覧できる人を決めます。たとえば、ログインしているメンバーのみに限定できます。',

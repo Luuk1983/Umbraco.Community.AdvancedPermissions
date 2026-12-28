@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Utworzyć kopię strony.',
     verbHelp_Move: 'Przenieść stronę w inne miejsce drzewa treści.',
     verbHelp_Sort: 'Zmienić kolejność stron pod stroną.',
-    verbHelp_CreateBlueprint: 'Zapisać stronę jako Document Blueprint: gotowy punkt wyjścia dla nowych stron. Użytkownik potrzebuje też dostępu do Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Zapisać stronę jako Document Blueprint: gotowy punkt wyjścia dla nowych stron.',
     verbHelp_Notifications: 'Wybrać otrzymywanie wiadomości e-mail, gdy coś się dzieje ze stroną.',
     verbHelp_CultureAndHostnames: 'Ustawić język i adresy internetowe strony.',
     verbHelp_PublicAccess: 'Zdecydować, kto może odwiedzać stronę w witrynie, na przykład tylko zalogowani członkowie.',

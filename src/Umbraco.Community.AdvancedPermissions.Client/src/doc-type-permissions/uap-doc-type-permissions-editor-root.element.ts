@@ -471,11 +471,9 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
    * Entries and stamps are swapped in together, in one step, after the response has landed
    * (`applyFreshReads`). A failed read leaves the tree exactly as it was and marks it stale
    * (`_treeStale`), which hides the grid and refuses to save until a read lands.
-   * @returns `true` when fresh entries and stamps were adopted; `false` when the read failed, or was
-   * superseded by another load, in which case the tree is marked stale until one of them lands.
    */
-  async #reloadEntries(): Promise<boolean> {
-    if (!this._selectedRole || !this._selectedDocType || this._treeNodes.length === 0) return true;
+  async #reloadEntries(): Promise<void> {
+    if (!this._selectedRole || !this._selectedDocType || this._treeNodes.length === 0) return;
     const roleAlias = this._selectedRole.alias;
     const contentTypeKey = this._selectedDocType.key;
 
@@ -496,16 +494,14 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
         this._selectedRole?.alias !== roleAlias ||
         this._selectedDocType?.key !== contentTypeKey
       ) {
-        return false;
+        return;
       }
 
       this._treeNodes = applyFreshReads(this._treeNodes, this.#freshForTree(this.#groupByNode(editorNodes)));
       this._treeStale = false;
-      return true;
     } catch (err) {
-      if (controller.signal.aborted) return false;
+      if (controller.signal.aborted) return;
       this._error = describeError(err);
-      return false;
     } finally {
       // Cleared by whichever load finishes un-superseded. A live refresh aborts a reload that was
       // still showing the loader, and that reload's own `finally` then skips clearing it, so
@@ -823,8 +819,10 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       this.#adoptConflicts(conflicts);
       // A pass that ran to the end adopted entries and stamps together for every node it covers,
       // which is what a failed reload was waiting for.
-      this._treeStale = false;
-      this._error = null;
+      if (this._treeStale) {
+        this._treeStale = false;
+        this._error = null;
+      }
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
@@ -1061,8 +1059,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   async #finishSave(): Promise<void> {
     this._pendingChanges = new Map();
     this.#resetLiveState();
-    // Not landing (failed or superseded) means the grid is not known to match the server.
-    if (!(await this.#reloadEntries())) this._treeStale = true;
+    await this.#reloadEntries();
     this.#notificationContext?.peek('positive', {
       data: { message: this.#localize.term('uap_permissionsSaved') },
     });

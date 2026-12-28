@@ -152,8 +152,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
   @state() private _refreshPhase: UapRefreshPhase = 'idle';
 
   /**
-   * Whether a reload failed, so the grid may not match the server: after a save whose follow-up
-   * read failed, or a user-group switch whose read failed. While set, the grid is hidden and saving
+   * Whether the grid may not match the server: from the moment a reload starts, after a save or for another
+   * user group, until a read lands. So also after one that failed. While set, the grid is hidden and saving
    * is refused, because a payload built from entries of unknown vintage, under stamps that may
    * match, is how a node's other verbs get wiped. Cleared only by a read that lands (the refresh
    * control, a live event, or a fresh load), which adopts entries and stamps together.
@@ -348,11 +348,17 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
   // ── Data loading ────────────────────────────────────────────────────────
 
-  async #loadMeta(): Promise<void> {
+  /**
+   * Loads the verb list that defines the grid's columns.
+   * @returns `false` when that failed; the reason is in `_error`.
+   */
+  async #loadMeta(): Promise<boolean> {
     try {
       this._verbs = await getVerbs();
+      return true;
     } catch (err) {
       this._error = describeError(err);
+      return false;
     }
   }
 
@@ -461,11 +467,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * were still valid, and the next save on any node built its payload from the blanked entries and
    * wiped that node's other verbs. Now a failed read leaves the tree exactly as it was and marks it
    * stale (`_treeStale`), which hides the grid and refuses to save until a read lands.
-   * @returns `true` when fresh entries and stamps were adopted; `false` when the read failed, or was
-   * superseded by another load, in which case the tree is marked stale until one of them lands.
    */
-  async #reloadPermissions(): Promise<boolean> {
-    if (!this._selectedRole || this._treeNodes.length === 0) return true;
+  async #reloadPermissions(): Promise<void> {
+    if (!this._selectedRole || this._treeNodes.length === 0) return;
     const roleAlias = this._selectedRole.alias;
 
     // Cancel any in-flight load from a previous role selection
@@ -486,17 +490,15 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     try {
       const fresh = await this.#fetchFreshTree(roleAlias, controller.signal);
-      if (controller.signal.aborted || this._selectedRole?.alias !== roleAlias) return false;
+      if (controller.signal.aborted || this._selectedRole?.alias !== roleAlias) return;
 
       this._treeNodes = applyFreshReads(this._treeNodes, fresh.nodes);
       this._ruleNodes = fresh.ruleNodes ?? [];
       this._onlyWithRules = fresh.ruleNodes !== null;
       this._treeStale = false;
-      return true;
     } catch (err) {
-      if (controller.signal.aborted) return false;
+      if (controller.signal.aborted) return;
       this._error = describeError(err);
-      return false;
     } finally {
       // Cleared by whichever load finishes un-superseded. A live refresh aborts a reload that was
       // still showing the loader, and that reload's own `finally` then skips clearing it, so
@@ -611,8 +613,9 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     this._switching = true;
     this._wantsOnlyWithRules = onlyWithRules;
     await this.#liveEvents.refresh();
-    // Still the old view if the read failed. What went wrong is on screen through `_error`.
-    this._wantsOnlyWithRules = this._onlyWithRules;
+    // Still the old view if the read failed. What went wrong is on screen through `_error`. Not when another
+    // user group is being loaded meanwhile: that load fetches the view asked for here.
+    if (!this._loading) this._wantsOnlyWithRules = this._onlyWithRules;
     this._switching = false;
     this.#rememberSelection();
   }
@@ -702,19 +705,23 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     const key = picked?.selection?.[0];
     if (!key) return;
 
+    const roleAlias = this._selectedRole?.alias;
     this.#openNodeKey = key;
     await this.#liveEvents.refresh();
     // The grid stayed usable meanwhile, and another page was opened. That one goes first.
     if (this.#openNodeKey !== key) return;
 
+    // What is known about the page only counts if that read landed, for the user group it was asked for. After
+    // a failed one the tree may still hold another group's permissions for it.
+    const isCurrent = this._selectedRole?.alias === roleAlias && this._refreshPhase !== 'failed'
+      && !this._saving && !this._loading && !this._treeStale;
     const node = this.#findNode(key);
-    if (node && !this._saving) {
+    if (node && isCurrent) {
       this.#openRules(node, null);
       return;
     }
     this.#openNodeKey = null;
-    // Not after a failed read, which says nothing about the page and is on screen already.
-    if (!node && this._refreshPhase !== 'failed') {
+    if (!node && isCurrent) {
       this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesUnavailable') } });
     }
   }
@@ -797,6 +804,8 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
+    // Without the list of permissions there are no columns. If it failed to load, refreshing tries again.
+    if (this._verbs.length === 0 && !(await this.#loadMeta())) throw new Error(this._error ?? undefined);
     if (!this._selectedRole) return;
     // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
     // otherwise: the last load failed, and refreshing is how to get out of that.
@@ -1234,8 +1243,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     this._pendingChanges = new Map();
     this.#resetLiveState();
     clearEffectivePermissionCache();
-    // Not landing (failed or superseded) means the grid is not known to match the server.
-    if (!(await this.#reloadPermissions())) this._treeStale = true;
+    await this.#reloadPermissions();
     this.#notificationContext?.peek('positive', { data: { message: this.#localize.term('uap_permissionsSaved') } });
   }
 

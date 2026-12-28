@@ -91,7 +91,7 @@ dotnet pack src/Umbraco.Community.AdvancedPermissions/  # Create NuGet package
 ### Backend
 ```bash
 dotnet build                                      # Build all projects
-dotnet test                                       # Run all 437 tests (115 Core unit + 221 main package + 101 Data integration)
+dotnet test                                       # Run all backend tests
 dotnet pack src/Umbraco.Community.AdvancedPermissions/   # Create NuGet package
 ```
 

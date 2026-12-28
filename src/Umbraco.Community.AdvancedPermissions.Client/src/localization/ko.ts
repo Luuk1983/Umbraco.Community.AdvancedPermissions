@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: '페이지의 복사본을 만듭니다.',
     verbHelp_Move: '페이지를 콘텐츠 트리의 다른 위치로 이동합니다.',
     verbHelp_Sort: '페이지 아래에 있는 페이지의 순서를 변경합니다.',
-    verbHelp_CreateBlueprint: '페이지를 Document Blueprint로 저장합니다. 새 페이지를 위한 준비된 출발점입니다. 사용자에게 Document Blueprints 접근 권한도 필요합니다.',
+    verbHelp_CreateBlueprint: '페이지를 Document Blueprint로 저장합니다. 새 페이지를 위한 준비된 출발점입니다.',
     verbHelp_Notifications: '페이지에 변화가 있을 때 이메일을 받도록 선택합니다.',
     verbHelp_CultureAndHostnames: '페이지의 언어와 웹 주소를 설정합니다.',
     verbHelp_PublicAccess: '웹사이트에서 페이지를 방문할 수 있는 사람을 정합니다. 예를 들어 로그인한 회원만 허용할 수 있습니다.',

@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Göra en kopia av en sida.',
     verbHelp_Move: 'Flytta en sida till en annan plats i innehållsträdet.',
     verbHelp_Sort: 'Ändra ordningen på sidorna under en sida.',
-    verbHelp_CreateBlueprint: 'Spara en sida som Document Blueprint: en färdig utgångspunkt för nya sidor. Användaren behöver också åtkomst till Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Spara en sida som Document Blueprint: en färdig utgångspunkt för nya sidor.',
     verbHelp_Notifications: 'Välja att få ett mejl när något händer med en sida.',
     verbHelp_CultureAndHostnames: 'Ange språket och webbadresserna för en sida.',
     verbHelp_PublicAccess: 'Bestämma vem som får besöka en sida på webbplatsen, till exempel bara inloggade medlemmar.',

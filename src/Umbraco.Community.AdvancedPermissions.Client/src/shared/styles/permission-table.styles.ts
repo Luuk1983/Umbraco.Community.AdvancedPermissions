@@ -4,7 +4,7 @@ import { treeCellStyles } from './tree-cell.styles.js';
 /**
  * Styles for the tables an editor puts in `uap-permission-blocks`.
  *
- * Shared because the default row and the tree are two tables that must line up, in three editors. An
+ * Shared because the default row and the tree are two tables that must line up, in two editors. An
  * editor adjusts the widths with `--uap-name-width` and `--uap-table-min-width`.
  */
 export const permissionTableStyles = [treeCellStyles, css`

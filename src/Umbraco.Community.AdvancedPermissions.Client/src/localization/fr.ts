@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Faire une copie d’une page.',
     verbHelp_Move: 'Déplacer une page vers un autre endroit de l’arborescence de contenu.',
     verbHelp_Sort: 'Changer l’ordre des pages situées sous une page.',
-    verbHelp_CreateBlueprint: 'Enregistrer une page comme Document Blueprint : un point de départ tout prêt pour de nouvelles pages. L’utilisateur doit aussi avoir accès aux Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Enregistrer une page comme Document Blueprint : un point de départ tout prêt pour de nouvelles pages.',
     verbHelp_Notifications: 'Choisir de recevoir un e-mail lorsqu’il se passe quelque chose sur une page.',
     verbHelp_CultureAndHostnames: 'Définir la langue et les adresses web d’une page.',
     verbHelp_PublicAccess: 'Décider qui peut visiter une page sur le site web, par exemple uniquement les membres connectés.',

@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Faceți o copie a unei pagini.',
     verbHelp_Move: 'Mutați o pagină în alt loc din arborele de conținut.',
     verbHelp_Sort: 'Schimbați ordinea paginilor de sub o pagină.',
-    verbHelp_CreateBlueprint: 'Salvați o pagină ca Document Blueprint: un punct de pornire gata pregătit pentru pagini noi. Utilizatorul are nevoie și de acces la Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Salvați o pagină ca Document Blueprint: un punct de pornire gata pregătit pentru pagini noi.',
     verbHelp_Notifications: 'Alegeți să primiți un e-mail când se întâmplă ceva cu o pagină.',
     verbHelp_CultureAndHostnames: 'Setați limba și adresele web ale unei pagini.',
     verbHelp_PublicAccess: 'Decideți cine poate vizita o pagină pe site, de exemplu doar membrii autentificați.',

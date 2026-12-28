@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Napraviti kopiju stranice.',
     verbHelp_Move: 'Premjestiti stranicu na drugo mjesto u stablu sadržaja.',
     verbHelp_Sort: 'Promijeniti redoslijed stranica ispod stranice.',
-    verbHelp_CreateBlueprint: 'Sačuvati stranicu kao Document Blueprint: gotovo polazište za nove stranice. Korisniku je potreban i pristup Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Sačuvati stranicu kao Document Blueprint: gotovo polazište za nove stranice.',
     verbHelp_Notifications: 'Odabrati primanje e-pošte kada se nešto desi sa stranicom.',
     verbHelp_CultureAndHostnames: 'Postaviti jezik i web adrese stranice.',
     verbHelp_PublicAccess: 'Odlučiti ko smije posjetiti stranicu na web lokaciji, na primjer samo prijavljeni članovi.',

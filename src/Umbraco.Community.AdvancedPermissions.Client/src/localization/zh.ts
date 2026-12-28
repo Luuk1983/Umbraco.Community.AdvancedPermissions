@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: '创建页面的副本。',
     verbHelp_Move: '将页面移动到内容树中的其他位置。',
     verbHelp_Sort: '更改页面下方各页面的顺序。',
-    verbHelp_CreateBlueprint: '将页面保存为 Document Blueprint，作为新页面的现成起点。用户还需要 Document Blueprints 访问权限。',
+    verbHelp_CreateBlueprint: '将页面保存为 Document Blueprint，作为新页面的现成起点。',
     verbHelp_Notifications: '选择在页面发生变动时接收电子邮件。',
     verbHelp_CultureAndHostnames: '设置页面的语言和网址。',
     verbHelp_PublicAccess: '决定谁可以访问网站上的页面，例如仅限已登录的会员。',

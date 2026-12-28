@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: '建立頁面的複本。',
     verbHelp_Move: '將頁面移至內容樹中的其他位置。',
     verbHelp_Sort: '變更頁面下方各頁面的順序。',
-    verbHelp_CreateBlueprint: '將頁面儲存為 Document Blueprint，作為新頁面的現成起點。使用者還需要 Document Blueprints 存取權。',
+    verbHelp_CreateBlueprint: '將頁面儲存為 Document Blueprint，作為新頁面的現成起點。',
     verbHelp_Notifications: '選擇在頁面有變動時接收電子郵件。',
     verbHelp_CultureAndHostnames: '設定頁面的語言和網址。',
     verbHelp_PublicAccess: '決定誰可以造訪網站上的頁面，例如僅限已登入的會員。',

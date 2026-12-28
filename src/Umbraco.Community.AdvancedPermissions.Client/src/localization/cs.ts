@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Vytvořit kopii stránky.',
     verbHelp_Move: 'Přesunout stránku na jiné místo ve stromu obsahu.',
     verbHelp_Sort: 'Změnit pořadí stránek pod stránkou.',
-    verbHelp_CreateBlueprint: 'Uložit stránku jako Document Blueprint: hotový výchozí bod pro nové stránky. Uživatel potřebuje také přístup k Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Uložit stránku jako Document Blueprint: hotový výchozí bod pro nové stránky.',
     verbHelp_Notifications: 'Zvolit si zasílání e-mailu, když se se stránkou něco stane.',
     verbHelp_CultureAndHostnames: 'Nastavit jazyk a webové adresy stránky.',
     verbHelp_PublicAccess: 'Rozhodnout, kdo smí stránku na webu navštívit, například jen přihlášení členové.',

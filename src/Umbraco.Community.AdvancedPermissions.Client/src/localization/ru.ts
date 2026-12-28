@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Делать копию страницы.',
     verbHelp_Move: 'Перемещать страницу в другое место дерева содержимого.',
     verbHelp_Sort: 'Менять порядок страниц под страницей.',
-    verbHelp_CreateBlueprint: 'Сохранять страницу как Document Blueprint: готовую основу для новых страниц. Пользователю также нужен доступ к Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Сохранять страницу как Document Blueprint: готовую основу для новых страниц.',
     verbHelp_Notifications: 'Выбирать получение письма, когда со страницей что-то происходит.',
     verbHelp_CultureAndHostnames: 'Задавать язык и веб-адреса страницы.',
     verbHelp_PublicAccess: 'Решать, кто может посещать страницу на сайте, например только вошедшие участники.',

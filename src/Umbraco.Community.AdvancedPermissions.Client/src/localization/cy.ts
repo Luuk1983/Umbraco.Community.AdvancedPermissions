@@ -87,7 +87,7 @@ export default {
     verbHelp_Duplicate: 'Gwneud copi o dudalen.',
     verbHelp_Move: 'Symud tudalen i le arall yn y goeden gynnwys.',
     verbHelp_Sort: 'Newid trefn y tudalennau o dan dudalen.',
-    verbHelp_CreateBlueprint: 'Cadw tudalen fel Document Blueprint: man cychwyn parod ar gyfer tudalennau newydd. Mae angen mynediad i Document Blueprints ar y defnyddiwr hefyd.',
+    verbHelp_CreateBlueprint: 'Cadw tudalen fel Document Blueprint: man cychwyn parod ar gyfer tudalennau newydd.',
     verbHelp_Notifications: 'Dewis cael e-bost pan fydd rhywbeth yn digwydd i dudalen.',
     verbHelp_CultureAndHostnames: 'Gosod iaith a chyfeiriadau gwe tudalen.',
     verbHelp_PublicAccess: 'Penderfynu pwy gaiff ymweld â thudalen ar y wefan, er enghraifft dim ond aelodau sydd wedi mewngofnodi.',

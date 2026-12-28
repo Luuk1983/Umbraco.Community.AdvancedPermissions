@@ -80,7 +80,7 @@ describe('choosing', () => {
     expect(applied(chooseNode(cleared, V, 'allow'))).toEqual([e('Allow')]);
   });
 
-  it('stores the one choice of the default row, a folder and an element with the right scope', () => {
+  it('stores a single choice with the right scope', () => {
     const only = (layout: ScopeLayout) => applied(chooseNode(draft([], { layout }), V, 'deny'));
     expect(only({ ...FULL, isVirtualRoot: true })).toEqual([e('Deny')]);
     expect(only({ ...FULL, nodeApplicable: false })).toEqual([e('Deny', 'DescendantsOnly')]);

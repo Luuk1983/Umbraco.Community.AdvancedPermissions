@@ -43,6 +43,15 @@ describe('wordedFor', () => {
     expect(say('item', {}, { ...FULL, descApplicable: false })).toBe('No rule here. This item follows the folders above it.');
   });
 
+  it('only names the choice for a rule for one page type, which has nothing here and below', () => {
+    const below = { ...FULL, nodeApplicable: false };
+    for (const layout of [below, { ...below, isVirtualRoot: true }]) {
+      expect(say('type', {}, layout)).toBe('Not set');
+      expect(say('type', { nodeState: 'deny' }, layout)).toBe('Deny');
+      expect(say('type', { nodeState: 'allow', nodeOverride: true }, layout)).toBe('Allow (Priority override)');
+    }
+  });
+
   it('never speaks of nodes or descendants', () => {
     const states: Partial<ScopeState>[] = (['inherit', 'allow', 'deny'] as const).flatMap((nodeState) =>
       (['inherit', 'allow', 'deny'] as const).flatMap((descState) =>

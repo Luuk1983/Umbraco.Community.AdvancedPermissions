@@ -1,5 +1,5 @@
-/** What the sidebar shows the permissions of, which decides the words for "here" and "below". */
-export type RuleSurface = 'page' | 'folder' | 'item' | 'defaults';
+/** What a rule in the sidebar is about, which decides the words for "here" and "below". */
+export type RuleSurface = 'page' | 'folder' | 'item' | 'defaults' | 'type';
 
 /** The texts for a page, by the general text they replace. */
 const PAGE: Readonly<Record<string, string>> = {
@@ -26,7 +26,7 @@ const FOLDER: Readonly<Record<string, string>> = {
 };
 
 /** The texts per kind of node. An item has nothing below it, and the defaults keep the general texts. */
-const TEXTS: Readonly<Record<RuleSurface, Readonly<Record<string, string>>>> = {
+const TEXTS: Readonly<Record<Exclude<RuleSurface, 'type'>, Readonly<Record<string, string>>>> = {
   page: PAGE,
   folder: FOLDER,
   item: {
@@ -36,6 +36,21 @@ const TEXTS: Readonly<Record<RuleSurface, Readonly<Record<string, string>>>> = {
   },
   defaults: { uap_previewPriorityBoth: 'uap_rulesResultOverride' },
 };
+
+/**
+ * Words a rule for one page type. It has a single choice and nothing to tell apart, so naming the choice says
+ * it all, below a page and in the default permissions alike.
+ * @param term Looks up a localized text.
+ * @returns A lookup that gives the choice instead of a sentence.
+ */
+function wordedForType(term: (key: string, ...args: unknown[]) => string): (key: string, ...args: unknown[]) => string {
+  return (key, ...args) => {
+    if (key === 'uap_previewVirtualInherit' || key === 'uap_previewElementFolderInherit') return term('uap_rulesNotSet');
+    if (key === 'uap_previewVirtualSet' || key === 'uap_previewElementFolderSet') return String(args[0]);
+    if (key === 'uap_previewPriorityBoth') return `(${term('uap_priorityOverride')})`;
+    return term(key, ...args);
+  };
+}
 
 /**
  * Makes `describeScopeState` speak in the words of the sidebar's columns ("this page", "pages below")
@@ -48,5 +63,6 @@ export function wordedFor(
   surface: RuleSurface,
   term: (key: string, ...args: unknown[]) => string,
 ): (key: string, ...args: unknown[]) => string {
+  if (surface === 'type') return wordedForType(term);
   return (key, ...args) => term(TEXTS[surface][key] ?? key, ...args);
 }

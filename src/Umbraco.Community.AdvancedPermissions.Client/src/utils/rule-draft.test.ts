@@ -70,6 +70,16 @@ describe('choosing', () => {
     expect(applied(d)).toEqual([e('Allow', 'ThisNodeOnly', true), e('Deny', 'DescendantsOnly')]);
   });
 
+  it('keeps the override below when Allow there becomes Deny, as it does for the page itself', () => {
+    const d = chooseDesc(draft([e('Deny', 'ThisNodeOnly'), e('Allow', 'DescendantsOnly', true)]), V, 'deny');
+    expect(applied(d)).toEqual([e('Deny', 'ThisNodeOnly'), e('Deny', 'DescendantsOnly', true)]);
+  });
+
+  it('drops the override below with the choice it belonged to', () => {
+    const cleared = chooseDesc(draft([e('Allow', 'DescendantsOnly', true)]), V, 'inherit');
+    expect(applied(chooseDesc(cleared, V, 'deny'))).toEqual([e('Deny', 'DescendantsOnly')]);
+  });
+
   it('has no priority override without a choice', () => {
     const untouched = draft();
     expect(toggleNodeOverride(untouched, V)).toBe(untouched);

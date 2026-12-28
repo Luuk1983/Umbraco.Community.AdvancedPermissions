@@ -120,7 +120,8 @@ export function chooseNode(draft: RuleDraft, verb: string, state: TriState): Rul
 }
 
 /**
- * Chooses something of its own for what is below the node. A new choice starts without a priority override.
+ * Chooses something of its own for what is below the node. A choice that so far followed the node starts without
+ * a priority override; one that had its own keeps it when Allow becomes Deny, like the choice for the node.
  * @param draft The draft.
  * @param verb The permission.
  * @param state The choice.
@@ -131,7 +132,7 @@ export function chooseDesc(draft: RuleDraft, verb: string, state: TriState): Rul
     choose(cell, {
       sameAsNode: false,
       descState: state,
-      descOverride: !cell.choice.sameAsNode && state === cell.choice.descState && cell.choice.descOverride,
+      descOverride: !cell.choice.sameAsNode && state !== 'inherit' && cell.choice.descOverride,
     }));
 }
 

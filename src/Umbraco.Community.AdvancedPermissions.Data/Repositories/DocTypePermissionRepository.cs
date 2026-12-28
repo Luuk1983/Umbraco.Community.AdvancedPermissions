@@ -112,11 +112,28 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
         SaveManyAsync([(nodeKey, roleAlias, contentTypeKey, entries, expectedStamp)], cancellationToken);
 
     /// <inheritdoc />
+    public Task SaveManyAsync(
+        IEnumerable<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        CancellationToken cancellationToken = default) =>
+        SaveManyAsync(batch, [], cancellationToken);
+
+    /// <inheritdoc />
     public async Task SaveManyAsync(
         IEnumerable<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        IReadOnlyCollection<string> keptVerbs,
         CancellationToken cancellationToken = default)
     {
-        var triples = batch.ToList();
+        // An array, because that translates to SQL reliably for every provider.
+        var kept = keptVerbs.ToArray();
+        var triples = batch
+            .Select(b => (b.NodeKey, b.RoleAlias, b.ContentTypeKey, Entries: b.Entries.ToList(), b.ExpectedStamp))
+            .ToList();
+
+        // Such an entry would end up next to the one that is left alone.
+        if (triples.SelectMany(triple => triple.Entries).FirstOrDefault(entry => kept.Contains(entry.Verb)) is { Verb: { } keptVerb })
+        {
+            throw new ArgumentException($"'{keptVerb}' is one of the verbs to leave alone, so it can't be saved.", nameof(batch));
+        }
 
         // Guard against duplicate (NodeKey, RoleAlias, ContentTypeKey) triples before touching the
         // database. Each triple's delete runs immediately (see below) while its inserts stay
@@ -157,8 +174,7 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
                 continue;
             }
 
-            var stored = (await db.DocTypePermissions
-                .Where(p => p.NodeKey == nodeKey && p.RoleAlias == roleAlias && p.ContentTypeKey == contentTypeKey)
+            var stored = (await Rows(db, nodeKey, roleAlias, contentTypeKey, kept)
                 .AsNoTracking()
                 .ToListAsync(cancellationToken))
                 .ConvertAll(MapToDomain);
@@ -179,7 +195,7 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
 
         foreach (var (nodeKey, roleAlias, contentTypeKey, entries, _) in triples)
         {
-            await ReplaceTripleAsync(db, nodeKey, roleAlias, contentTypeKey, entries, cancellationToken);
+            await ReplaceTripleAsync(db, nodeKey, roleAlias, contentTypeKey, entries, kept, cancellationToken);
         }
 
         // The deletes above already executed immediately against the database; the inserts are
@@ -194,7 +210,7 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
     /// Replaces one node+role+content-type triple's entries on the given context: deletes the existing
     /// rows with a predicate <c>DELETE</c> that runs immediately, then stages the replacement rows for
     /// the caller to flush with <c>SaveChangesAsync</c>. The single place the replace semantics live,
-    /// so <see cref="SaveManyAsync"/> (and <c>SaveAsync</c> through it) cannot drift.
+    /// so <c>SaveManyAsync</c> (and <c>SaveAsync</c> through it) cannot drift.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -217,6 +233,7 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
     /// <param name="roleAlias">The user group alias the entries belong to.</param>
     /// <param name="contentTypeKey">The document or element type the entries belong to.</param>
     /// <param name="entries">The replacement entries. An empty sequence leaves the triple with no rows.</param>
+    /// <param name="keptVerbs">The verbs whose rows stay as they are.</param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <returns>A task that completes once the delete has executed and the inserts are staged.</returns>
     private static async Task ReplaceTripleAsync(
@@ -225,11 +242,10 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
         string roleAlias,
         Guid contentTypeKey,
         IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> entries,
+        string[] keptVerbs,
         CancellationToken cancellationToken)
     {
-        await db.DocTypePermissions
-            .Where(p => p.NodeKey == nodeKey && p.RoleAlias == roleAlias && p.ContentTypeKey == contentTypeKey)
-            .ExecuteDeleteAsync(cancellationToken);
+        await Rows(db, nodeKey, roleAlias, contentTypeKey, keptVerbs).ExecuteDeleteAsync(cancellationToken);
 
         foreach (var (verb, state, scope, isPriorityOverride) in entries)
         {
@@ -245,6 +261,28 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
                 IsPriorityOverride = isPriorityOverride,
             });
         }
+    }
+
+    /// <summary>
+    /// The rows of one node+role+content-type triple, without the verbs that are to be left alone.
+    /// </summary>
+    /// <param name="db">The context to query.</param>
+    /// <param name="nodeKey">The node.</param>
+    /// <param name="roleAlias">The user group alias.</param>
+    /// <param name="contentTypeKey">The document or element type.</param>
+    /// <param name="keptVerbs">The verbs to leave alone. None gives every row of the triple.</param>
+    /// <returns>The query.</returns>
+    private static IQueryable<DocTypePermissionEntity> Rows(
+        AdvancedPermissionsDbContext db,
+        Guid nodeKey,
+        string roleAlias,
+        Guid contentTypeKey,
+        string[] keptVerbs)
+    {
+        var rows = db.DocTypePermissions
+            .Where(p => p.NodeKey == nodeKey && p.RoleAlias == roleAlias && p.ContentTypeKey == contentTypeKey);
+
+        return keptVerbs.Length == 0 ? rows : rows.Where(p => !keptVerbs.Contains(p.Verb));
     }
 
     /// <inheritdoc />
@@ -306,6 +344,6 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
     /// </summary>
     /// <param name="entity">The entity to map.</param>
     /// <returns>The corresponding domain record.</returns>
-    private static DocTypePermissionEntry MapToDomain(DocTypePermissionEntity entity) =>
+    internal static DocTypePermissionEntry MapToDomain(DocTypePermissionEntity entity) =>
         new(entity.Id, entity.NodeKey, entity.ContentTypeKey, entity.RoleAlias, entity.Verb, entity.State, entity.Scope, entity.IsPriorityOverride);
 }

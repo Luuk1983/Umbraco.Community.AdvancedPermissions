@@ -117,6 +117,14 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<DocTypePermissionCache>();
         builder.Services.AddSingleton<IDocTypePermissionService, DocTypePermissionService>();
 
+        // The same service for the endpoints about create rules, which must not notice the rules for one document
+        // type in the same table. It wraps whatever is registered above, also a replacement.
+        builder.Services.AddKeyedSingleton<IDocTypePermissionService, CreateRuleService>(CreateRuleService.ServiceKey);
+
+        // Saves general rules and rules for one document type together
+        builder.Services.AddSingleton<IPermissionRuleRepository, PermissionRuleRepository>();
+        builder.Services.AddSingleton<PermissionRuleService>();
+
         // Start nodes for the viewers (issue #66): reads Umbraco's combined content and element start
         // nodes, never enforces.
         builder.Services.AddSingleton<StartNodeScopeCache>();

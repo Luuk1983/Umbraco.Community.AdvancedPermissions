@@ -188,6 +188,21 @@ export type ConsentLevelPresentationModel = {
 
 export type ContentSortFieldModel = 'Name' | 'CreateDate' | 'UpdateDate';
 
+export type ContentTypeRuleResponseModel = {
+    nodeKey: string;
+    contentTypeKey: string;
+    name: string;
+    icon: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+    stamp: string;
+};
+
+export type ContentTypeRulesForPathResponseModel = {
+    contentTypeKey: null | string;
+    contentTypeName: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+};
+
 export type CopyDataTypeRequestModel = {
     target?: null | ReferenceByIdModel;
 };
@@ -2614,6 +2629,7 @@ export type ReasoningItem = {
     sourceScope: null | string;
     isFromGroupDefault: boolean;
     isPriorityOverride: boolean;
+    contentTypeKey?: null | string;
 };
 
 export type RebuildStatusModel = {
@@ -2746,6 +2762,13 @@ export type SaveDocTypePermissionsRequestModel = {
     force: boolean;
 };
 
+export type SavedRuleStamp = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    stamp: string;
+};
+
 export type SavePermissionEntryItem = {
     verb: string;
     state: string;
@@ -2758,6 +2781,31 @@ export type SavePermissionsRequestModel = {
     roleAlias: string;
     entries: Array<SavePermissionEntryItem>;
     expectedStamp?: null | string;
+    force: boolean;
+};
+
+export type SaveRulesConflict = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    currentEntries: Array<PermissionEntryResponseModel>;
+    currentStamp: string;
+};
+
+export type SaveRulesConflictResponseModel = {
+    conflicts: Array<SaveRulesConflict>;
+};
+
+export type SaveRulesNode = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    entries: Array<SavePermissionEntryItem>;
+    expectedStamp?: null | string;
+};
+
+export type SaveRulesRequestModel = {
+    nodes: Array<SaveRulesNode>;
     force: boolean;
 };
 
@@ -4656,6 +4704,102 @@ export type GetRolesResponses = {
 };
 
 export type GetRolesResponse = GetRolesResponses[keyof GetRolesResponses];
+
+export type PutRulesBatchData = {
+    body: SaveRulesRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/batch';
+};
+
+export type PutRulesBatchErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Conflict
+     */
+    409: SaveRulesConflictResponseModel;
+};
+
+export type PutRulesBatchError = PutRulesBatchErrors[keyof PutRulesBatchErrors];
+
+export type PutRulesBatchResponses = {
+    /**
+     * OK
+     */
+    200: Array<SavedRuleStamp>;
+};
+
+export type PutRulesBatchResponse = PutRulesBatchResponses[keyof PutRulesBatchResponses];
+
+export type GetContentTypeRulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        roleAlias?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/content-types';
+};
+
+export type GetContentTypeRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ContentTypeRuleResponseModel>;
+};
+
+export type GetContentTypeRulesResponse = GetContentTypeRulesResponses[keyof GetContentTypeRulesResponses];
+
+export type GetContentTypeRulesForPathData = {
+    body?: never;
+    path?: never;
+    query?: {
+        nodeKey?: string;
+        verb?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/for-path';
+};
+
+export type GetContentTypeRulesForPathErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesForPathResponses = {
+    /**
+     * OK
+     */
+    200: ContentTypeRulesForPathResponseModel;
+};
+
+export type GetContentTypeRulesForPathResponse = GetContentTypeRulesForPathResponses[keyof GetContentTypeRulesForPathResponses];
 
 export type GetStartNodesForUserData = {
     body?: never;

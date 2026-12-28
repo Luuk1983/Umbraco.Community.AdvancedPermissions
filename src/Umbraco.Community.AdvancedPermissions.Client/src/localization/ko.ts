@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: '%0% 유형의 페이지만',
     rulesTypeSortText: 'Umbraco는 정렬되는 모든 페이지와 그 위의 페이지에 대해 이를 확인하므로 한 가지 페이지 유형에 따라 달라질 수 없습니다.',
     rulesTypeCreateText: '%0% 유형의 페이지 아래에 새 페이지를 만듭니다.',
+    rulesTypeGone: '페이지 유형 %0%이(가) 더 이상 존재하지 않습니다. 해당 규칙의 저장하지 않은 변경 사항이 제거되었습니다.',
     rulesRemoveType: '%0% 규칙 제거',
     rulesRemoveAllTypes: '모든 페이지 유형의 규칙 제거',
     rulesMeans: '‘%0%’의 의미: %1%',

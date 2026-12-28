@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Nur Seiten vom Typ %0%',
     rulesTypeSortText: 'Umbraco prüft dies für alle Seiten, die sortiert werden, und für die Seite darüber. Deshalb kann es nicht von einem Seitentyp abhängen.',
     rulesTypeCreateText: 'Neue Seiten unter einer Seite vom Typ %0% erstellen.',
+    rulesTypeGone: 'Den Seitentyp %0% gibt es nicht mehr. Ihre nicht gespeicherten Änderungen an seinen Regeln wurden entfernt.',
     rulesRemoveType: 'Regel für %0% entfernen',
     rulesRemoveAllTypes: 'Regel für alle Seitentypen entfernen',
     rulesMeans: '„%0%“ bedeutet: %1%',

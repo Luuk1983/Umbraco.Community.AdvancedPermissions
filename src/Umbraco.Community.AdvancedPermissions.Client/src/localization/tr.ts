@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Yalnızca %0% türündeki sayfalar',
     rulesTypeSortText: 'Umbraco bunu sıralanan tüm sayfalar ve üstlerindeki sayfa için denetler, bu yüzden tek bir sayfa türüne bağlı olamaz.',
     rulesTypeCreateText: '%0% türündeki bir sayfanın altında yeni sayfalar oluşturma.',
+    rulesTypeGone: '%0% sayfa türü artık yok. Kurallarında kaydetmediğiniz değişiklikler kaldırıldı.',
     rulesRemoveType: '%0% kuralını kaldır',
     rulesRemoveAllTypes: 'Tüm sayfa türlerinin kuralını kaldır',
     rulesMeans: '“%0%” şu anlama gelir: %1%',

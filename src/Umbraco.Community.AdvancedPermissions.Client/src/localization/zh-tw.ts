@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: '僅類型為 %0% 的頁面',
     rulesTypeSortText: 'Umbraco 會針對所有被排序的頁面及其上方的頁面檢查此權限，因此它不能取決於某一種頁面類型。',
     rulesTypeCreateText: '在類型為 %0% 的頁面下方建立新頁面。',
+    rulesTypeGone: '頁面類型 %0% 已不存在。您對其規則所做的未儲存變更已移除。',
     rulesRemoveType: '移除 %0% 的規則',
     rulesRemoveAllTypes: '移除所有頁面類型的規則',
     rulesMeans: '「%0%」表示：%1%',

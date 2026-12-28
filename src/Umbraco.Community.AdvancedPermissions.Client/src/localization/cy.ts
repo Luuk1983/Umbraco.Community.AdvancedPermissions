@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Dim ond tudalennau o fath %0%',
     rulesTypeSortText: 'Mae Umbraco yn gwirio hyn ar gyfer pob tudalen sy’n cael ei threfnu ac ar gyfer y dudalen uwch eu pen, felly ni all ddibynnu ar un math o dudalen.',
     rulesTypeCreateText: 'Creu tudalennau newydd o dan dudalen o fath %0%.',
+    rulesTypeGone: 'Nid yw’r math o dudalen %0% yn bodoli mwyach. Mae’ch newidiadau heb eu cadw i’w reolau wedi’u tynnu.',
     rulesRemoveType: 'Tynnu’r rheol ar gyfer %0%',
     rulesRemoveAllTypes: 'Tynnu’r rheol ar gyfer pob math o dudalen',
     rulesMeans: 'Ystyr “%0%”: %1%',

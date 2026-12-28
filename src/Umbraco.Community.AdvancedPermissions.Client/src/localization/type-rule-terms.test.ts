@@ -32,6 +32,7 @@ const TERMS: Readonly<Record<string, 0 | 1 | 2>> = {
   rulesTypeDefaultHint: 1,
   rulesTypeSortText: 0,
   rulesTypeCreateText: 1,
+  rulesTypeGone: 1,
   rulesRemoveType: 1,
   rulesRemoveAllTypes: 0,
   rulesMeans: 2,

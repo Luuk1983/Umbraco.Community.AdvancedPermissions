@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Chỉ các trang thuộc loại %0%',
     rulesTypeSortText: 'Umbraco kiểm tra điều này cho tất cả trang được sắp xếp và cho trang phía trên chúng, nên không thể phụ thuộc vào một loại trang.',
     rulesTypeCreateText: 'Tạo trang mới bên dưới một trang thuộc loại %0%.',
+    rulesTypeGone: 'Loại trang %0% không còn tồn tại. Các thay đổi chưa lưu của bạn đối với quy tắc của loại trang này đã bị gỡ bỏ.',
     rulesRemoveType: 'Xóa quy tắc cho %0%',
     rulesRemoveAllTypes: 'Xóa quy tắc cho tất cả loại trang',
     rulesMeans: '“%0%” nghĩa là: %1%',

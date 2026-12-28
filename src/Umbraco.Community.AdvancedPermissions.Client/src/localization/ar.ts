@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'الصفحات من النوع %0% فقط',
     rulesTypeSortText: 'يتحقق Umbraco من هذا لجميع الصفحات التي يجري ترتيبها وللصفحة التي فوقها، لذا لا يمكن أن يعتمد على نوع صفحة واحد.',
     rulesTypeCreateText: 'إنشاء صفحات جديدة أسفل صفحة من النوع %0%.',
+    rulesTypeGone: 'لم يعد نوع الصفحة %0% موجودًا. أُزيلت تغييراتك غير المحفوظة على قواعده.',
     rulesRemoveType: 'إزالة قاعدة %0%',
     rulesRemoveAllTypes: 'إزالة قاعدة جميع أنواع الصفحات',
     rulesMeans: '«%0%» يعني: %1%',

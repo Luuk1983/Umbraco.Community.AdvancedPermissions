@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionEntry } from '../models/permission.models.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
-import { adoptTypeRules, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, type TypeRule } from './rule-targets.js';
+import { adoptTypeRules, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, workOnDeletedTypes, type TypeRule } from './rule-targets.js';
 
 const entry = (verb: string): PermissionEntry => ({
   id: verb, nodeKey: 'news', roleAlias: 'writers', verb, state: 'Allow', scope: 'DescendantsOnly', isPriorityOverride: false,
@@ -93,6 +93,26 @@ describe('retainTypeRules', () => {
   it('does not list a rule twice', () => {
     const fresh = [rule('news', 'blog')];
     expect(retainTypeRules(fresh, [rule('news', 'blog', { stamp: 'old' })], () => true)).toEqual(fresh);
+  });
+});
+
+describe('workOnDeletedTypes', () => {
+  it('finds the rules with work of which the document type is gone, on every page', () => {
+    const rules = [rule('news', 'blog'), rule('news', 'gone'), rule('about', 'gone')];
+    expect(workOnDeletedTypes(rules, ['BLOG'], () => true)).toEqual([rules[1], rules[2]]);
+  });
+
+  it('finds a new rule that nobody saved yet', () => {
+    const added = newTypeRule('news', { key: 'gone', name: 'Blogpost', icon: null });
+    expect(workOnDeletedTypes([added], ['blog'], () => true)).toEqual([added]);
+  });
+
+  it('leaves a rule without work to the read that no longer returns it', () => {
+    expect(workOnDeletedTypes([rule('news', 'gone')], [], nothingHeld)).toEqual([]);
+  });
+
+  it('finds nothing while the type exists, also when somebody else removed the rule', () => {
+    expect(workOnDeletedTypes([rule('news', 'blog', { entries: [] })], ['blog'], () => true)).toEqual([]);
   });
 });
 

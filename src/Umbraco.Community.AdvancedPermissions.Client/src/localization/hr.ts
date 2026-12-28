@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Samo stranice vrste %0%',
     rulesTypeSortText: 'Umbraco to provjerava za sve stranice koje se razvrstavaju i za stranicu iznad njih, pa ne može ovisiti o jednoj vrsti stranice.',
     rulesTypeCreateText: 'Stvaranje novih stranica ispod stranice vrste %0%.',
+    rulesTypeGone: 'Vrsta stranice %0% više ne postoji. Vaše nespremljene promjene njezinih pravila uklonjene su.',
     rulesRemoveType: 'Ukloni pravilo za %0%',
     rulesRemoveAllTypes: 'Ukloni pravilo za sve vrste stranica',
     rulesMeans: '„%0%” znači: %1%',

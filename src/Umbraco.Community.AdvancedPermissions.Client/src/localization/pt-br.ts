@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Somente páginas do tipo %0%',
     rulesTypeSortText: 'O Umbraco verifica isso para todas as páginas que são ordenadas e para a página acima, portanto não pode depender de um único tipo de página.',
     rulesTypeCreateText: 'Criar novas páginas abaixo de uma página do tipo %0%.',
+    rulesTypeGone: 'O tipo de página %0% não existe mais. Suas alterações não salvas nas regras dele foram removidas.',
     rulesRemoveType: 'Remover a regra para %0%',
     rulesRemoveAllTypes: 'Remover a regra para todos os tipos de página',
     rulesMeans: '“%0%” significa: %1%',

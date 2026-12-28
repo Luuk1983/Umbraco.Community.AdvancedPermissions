@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Tylko strony typu %0%',
     rulesTypeSortText: 'Umbraco sprawdza to dla wszystkich sortowanych stron i dla strony nad nimi, więc nie może to zależeć od jednego typu strony.',
     rulesTypeCreateText: 'Tworzenie nowych stron poniżej strony typu %0%.',
+    rulesTypeGone: 'Typ strony %0% już nie istnieje. Twoje niezapisane zmiany w jego regułach zostały usunięte.',
     rulesRemoveType: 'Usuń regułę dla %0%',
     rulesRemoveAllTypes: 'Usuń regułę dla wszystkich typów stron',
     rulesMeans: '„%0%” oznacza: %1%',

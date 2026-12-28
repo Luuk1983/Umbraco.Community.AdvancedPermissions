@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: '仅类型为 %0% 的页面',
     rulesTypeSortText: 'Umbraco 会针对所有被排序的页面及其上方的页面检查此权限，因此它不能取决于某一种页面类型。',
     rulesTypeCreateText: '在类型为 %0% 的页面下方创建新页面。',
+    rulesTypeGone: '页面类型 %0% 已不存在。您对其规则所做的未保存更改已移除。',
     rulesRemoveType: '移除 %0% 的规则',
     rulesRemoveAllTypes: '移除所有页面类型的规则',
     rulesMeans: '“%0%”表示：%1%',

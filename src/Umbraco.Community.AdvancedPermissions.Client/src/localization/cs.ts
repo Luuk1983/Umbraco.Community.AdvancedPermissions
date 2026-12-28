@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Jen stránky typu %0%',
     rulesTypeSortText: 'Umbraco to kontroluje u všech řazených stránek i u stránky nad nimi, takže to nemůže záviset na jednom typu stránky.',
     rulesTypeCreateText: 'Vytvářet nové stránky pod stránkou typu %0%.',
+    rulesTypeGone: 'Typ stránky %0% už neexistuje. Vaše neuložené změny jeho pravidel byly odstraněny.',
     rulesRemoveType: 'Odebrat pravidlo pro %0%',
     rulesRemoveAllTypes: 'Odebrat pravidlo pro všechny typy stránek',
     rulesMeans: '„%0%“ znamená: %1%',

@@ -46,6 +46,7 @@ import {
   parseTargetKey,
   targetKey,
   typeRulesOf,
+  workOnDeletedTypes,
   type TypeRule,
 } from '../utils/rule-targets.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
@@ -1047,9 +1048,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     try {
       const fresh = await this.#fetchFreshTree(roleAlias, controller.signal);
+      // Work on a rule that isn't stored: it is new, somebody removed it, or its document type was deleted.
+      const stored = new Set(fresh.typeRules.map((rule) => rule.target));
+      const types = this._typeRules.some((rule) => !stored.has(rule.target) && this.#holdsWork(rule.target))
+        ? await getDocTypes(controller.signal)
+        : null;
       // `_saving` too: a tree read that finished after the save began may predate its write, and
       // would be reconciled against as if it were somebody else's change.
       if (controller.signal.aborted || this._selectedRole?.alias !== roleAlias || this._saving) return;
+
+      if (types) this.#dropWorkOnDeletedTypes(types);
 
       // Starts from what is already flagged and only ever grows: a flag is removed by the user
       // acting on it, never by a later pass that happens to read the cell as unchanged.
@@ -1099,6 +1107,24 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       // This pass aborted whatever load was running when it started, and that load's own `finally`
       // skips clearing the loader for exactly that reason, so it has to be cleared here.
       if (!controller.signal.aborted) this._loading = false;
+    }
+  }
+
+  /**
+   * Lets go of unsaved work on a rule for a document type that was deleted, and says so. It can't be saved any
+   * more, and the server would refuse everything else in the save along with it.
+   * @param types The document types there are.
+   */
+  #dropWorkOnDeletedTypes(types: ReadonlyArray<{ key: string }>): void {
+    const gone = workOnDeletedTypes(this._typeRules, types.map((type) => type.key), (target) => this.#holdsWork(target));
+    if (gone.length === 0) return;
+
+    const targets = new Set(gone.map((rule) => rule.target));
+    this._pendingChanges = new Map([...this._pendingChanges].filter(([target]) => !targets.has(target)));
+    this._conflicts = new Set([...this._conflicts].filter((cell) => !targets.has(cell.split('|')[0]!)));
+    this._typeRules = this._typeRules.filter((rule) => !targets.has(rule.target));
+    for (const name of new Set(gone.map((rule) => rule.name))) {
+      this.#notificationContext?.peek('warning', { data: { message: this.#localize.term('uap_rulesTypeGone', name) } });
     }
   }
 
@@ -1434,9 +1460,16 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
    */
   async #saveChanges(force = false): Promise<void> {
     if (!this._pendingChanges.size || !this._selectedRole || this._saving) return;
+    const roleAlias = this._selectedRole.alias;
     this._saving = true;
 
     try {
+      // Nothing tells the editor that a document type was deleted when no rule was stored for it.
+      if (this._typeRules.some((rule) => this._pendingChanges.has(rule.target))) {
+        this.#dropWorkOnDeletedTypes(await getDocTypes());
+        if (this._pendingChanges.size === 0) return;
+      }
+
       const rules: SaveRule[] = [];
 
       for (const [target, verbChanges] of this._pendingChanges) {
@@ -1470,7 +1503,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
         const { nodeKey, contentTypeKey } = parseTargetKey(target);
         rules.push({
           nodeKey: this.#apiKeyOf(nodeKey),
-          roleAlias: this._selectedRole.alias,
+          roleAlias,
           contentTypeKey,
           entries: [...byVerb.values()].flat(),
           expectedStamp: rule.stamp === '' ? undefined : rule.stamp,

@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'Bare sider av typen %0%',
     rulesTypeSortText: 'Umbraco kontrollerer dette for alle sidene som sorteres, og for siden over dem, så det kan ikke avhenge av én sidetype.',
     rulesTypeCreateText: 'Opprett nye sider under en side av typen %0%.',
+    rulesTypeGone: 'Sidetypen %0% finnes ikke lenger. De ulagrede endringene dine i reglene for den er fjernet.',
     rulesRemoveType: 'Fjern regelen for %0%',
     rulesRemoveAllTypes: 'Fjern regelen for alle sidetyper',
     rulesMeans: '«%0%» betyr: %1%',

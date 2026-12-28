@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'רק דפים מסוג %0%',
     rulesTypeSortText: 'Umbraco בודק זאת עבור כל הדפים שממוינים ועבור הדף שמעליהם, ולכן זה אינו יכול להיות תלוי בסוג דף אחד.',
     rulesTypeCreateText: 'יצירת דפים חדשים מתחת לדף מסוג %0%.',
+    rulesTypeGone: 'סוג הדף %0% כבר לא קיים. השינויים שלא נשמרו בכללים שלו הוסרו.',
     rulesRemoveType: 'הסר את הכלל עבור %0%',
     rulesRemoveAllTypes: 'הסר את הכלל עבור כל סוגי הדפים',
     rulesMeans: '„%0%” פירושו: %1%',

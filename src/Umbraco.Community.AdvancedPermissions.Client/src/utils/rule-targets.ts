@@ -119,6 +119,23 @@ export function retainTypeRules(
 }
 
 /**
+ * Finds the unsaved work that can't be saved any more, because its document type was deleted. The server refuses
+ * such a rule, and with it the whole save.
+ * @param rules The rules the editor has.
+ * @param typeKeys The document types there are.
+ * @param holdsWork Whether the editor holds unsaved work for a target.
+ * @returns The rules with work of which the document type is gone.
+ */
+export function workOnDeletedTypes(
+  rules: ReadonlyArray<TypeRule>,
+  typeKeys: ReadonlyArray<string>,
+  holdsWork: (target: string) => boolean,
+): TypeRule[] {
+  const existing = new Set(typeKeys.map((key) => key.toLowerCase()));
+  return rules.filter((rule) => !existing.has(rule.contentTypeKey.toLowerCase()) && holdsWork(rule.target));
+}
+
+/**
  * Takes over a fresh list of rules, except for what is in the ones the editor knows: comparing those entries
  * with the fresh ones is what tells whether somebody else changed something. The caller does that next.
  * @param fresh The rules as just read.

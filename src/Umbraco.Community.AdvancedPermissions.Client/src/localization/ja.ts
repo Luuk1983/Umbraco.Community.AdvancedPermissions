@@ -99,6 +99,7 @@ export default {
     rulesTypeDefaultHint: 'タイプが %0% のページのみ',
     rulesTypeSortText: 'Umbraco は、並べ替えるすべてのページとその上のページについてこれを確認するため、1 つのページタイプに限定できません。',
     rulesTypeCreateText: 'タイプが %0% のページの下に新しいページを作成します。',
+    rulesTypeGone: 'ページタイプ %0% はもう存在しません。そのルールに対する未保存の変更は削除されました。',
     rulesRemoveType: '%0% のルールを削除',
     rulesRemoveAllTypes: 'すべてのページタイプのルールを削除',
     rulesMeans: '「%0%」の意味：%1%',

@@ -39,6 +39,11 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <DeterministicSourcePaths Condition="'$(GITHUB_ACTIONS)' == 'true'">true</DeterministicSourcePaths>
 
+    <!-- Compares the packed assemblies with the latest release of this major, and fails the pack when a
+         member something was compiled against is gone or changed. Raise the version after each release. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>18.3.3</PackageValidationBaselineVersion>
+
     <!-- Bundle project-referenced DLLs into this package instead of declaring them as NuGet dependencies -->
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>
@@ -55,6 +60,11 @@
     <!-- Implementation: bundled into this package (PrivateAssets=all + CopyProjectReferencesToPackage). -->
     <ProjectReference Include="..\Umbraco.Community.AdvancedPermissions.Core\Umbraco.Community.AdvancedPermissions.Core.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\Umbraco.Community.AdvancedPermissions.Data\Umbraco.Community.AdvancedPermissions.Data.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the tests reach internal types without making them part of the public API. -->
+    <InternalsVisibleTo Include="Umbraco.Community.AdvancedPermissions.Tests" />
   </ItemGroup>
 
   <ItemGroup>

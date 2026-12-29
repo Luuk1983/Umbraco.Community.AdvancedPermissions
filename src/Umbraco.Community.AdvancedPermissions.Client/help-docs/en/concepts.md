@@ -5,7 +5,7 @@ Advanced Permissions builds on Umbraco's own permission model and adds finer-gra
 <a id="allow-deny"></a>
 ## Allow, Deny and inherit
 
-Every permission entry is either **Allow** or **Deny**. There is no separate "inherit" value: a permission you leave **unset** simply has no entry, and the node inherits whatever applies from its nearest ancestor (or the Default permissions row).
+Every permission entry is either **Allow** or **Deny**. There is no separate "inherit" value: a permission you leave **unset** simply has no entry, and the node inherits whatever applies from its nearest ancestor (or the Default permissions).
 
 - **Allow** grants the permission.
 - **Deny** actively revokes it — including a permission inherited from an ancestor.
@@ -22,24 +22,33 @@ Every entry carries a **scope** that controls how far it reaches:
 - **This Node and Descendants** — applies to the node and everything beneath it.
 - **Descendants Only** — applies to the children but not the node itself.
 
-This lets you express patterns like "lock the branch root, but leave everything beneath it open" in a single entry.
+In the Content and Library Permissions Editors you set this with two columns: **This node** and **Descendants**. "Same as this node" is one entry for both. If the two differ, each side gets an entry of its own.
+
+This lets you express patterns like "lock the branch root, but leave everything beneath it open".
+
+<a id="page-types"></a>
+## Rules for one page type
+
+In the Content Permissions Editor a rule can also be limited to one **page type**, which is what Umbraco calls a document type. Such a rule is about the descendants of that type, however deep, or about the whole site when it is set in the Default permissions. It never counts for the node it is set on.
+
+For the pages it reaches, it is an **inherited** entry like any other. The closest entry of a group counts, and on the same node the rule for the page type goes before the rule for all page types.
 
 <a id="default-row"></a>
-## The Default permissions row
+## The Default permissions
 
-The **Default permissions row** at the top of the editors is a virtual root that sets a baseline for all content. Entries here apply everywhere unless a more specific entry overrides them.
+The **Default permissions** have their own box in the Content, Document Type and Library Permissions editors, above the **Granular permissions**, which are the ones set on a page or item. The Default permissions set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
 
-The row also covers the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission on this row. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
+They also cover the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
 
 <a id="all-users"></a>
 ## The All Users Group
 
-The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry. Explicit group entries can still override it.
+The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
 
 <a id="priority-override"></a>
 ## Priority Override
 
-When a user belongs to several groups, those groups can disagree, and the normal order does not always land where you want. **Priority Override** is the deliberate escape hatch: flag the entry that should win, and it does — regardless of the user's other groups. Use it sparingly.
+When a user belongs to several groups, those groups can disagree, and the normal order does not always land where you want. **Priority Override** is the deliberate escape hatch: flag the entry that should win, and it goes before the entries of the user's other groups. It only does so among entries at the same level: an entry set on the node itself still goes before an inherited one, flagged or not. Use it sparingly.
 
 <a id="resolution"></a>
 ## How conflicts are resolved
@@ -51,7 +60,9 @@ When deciding whether a user has a permission on a node, the package gathers eve
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
-If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). A Priority Override entry steps outside this order and wins.
+A rule for one page type is always inherited, so anything set on the node itself goes before it.
+
+If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited.
 
 <a id="start-nodes"></a>
 ## Start nodes

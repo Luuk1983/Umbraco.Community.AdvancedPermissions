@@ -1,10 +1,10 @@
-# Library Insert Viewer
+# Library Element Type Access Viewer
 
 Check which element types a user or user group can create in the Library — and why.
 
 ## What it's for
 
-This is the read-only companion to the Library Element Type Permissions editor. Pick a subject and it lists every element type with whether that subject can create it in the Library, resolved across all their groups. Click a row to see the reasoning.
+This is the read-only companion to the Library Element Type Permissions Editor. Pick a subject and it lists every element type with whether that subject can create it in the Library, resolved across all their groups. Click a row to see the reasoning.
 
 ## How to use it
 

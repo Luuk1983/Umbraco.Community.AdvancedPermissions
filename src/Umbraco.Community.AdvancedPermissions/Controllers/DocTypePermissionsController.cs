@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
@@ -11,6 +12,7 @@ using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
+using Umbraco.Community.AdvancedPermissions.Services;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
 using Umbraco.Community.AdvancedPermissions.Security;
 
@@ -20,10 +22,16 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// Management API for the document-type permission editor and the Create Audit view.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A management surface (doc-type editor + Create Audit) exposing a mutating save endpoint, so it is
 /// gated on Users-section access.
+/// </para>
+/// <para>
+/// About create rules only. Rules for one document type are stored under the same key, but these endpoints
+/// neither return nor touch them: see <c>AdvancedPermissionsRulesController</c>.
+/// </para>
 /// </remarks>
-/// <param name="docTypeService">The doc-type permission service.</param>
+/// <param name="docTypeService">The doc-type permission service, without the rules for one document type.</param>
 /// <param name="docTypeRepository">The doc-type permission repository (raw entry lookups for the reasoning dialog).</param>
 /// <param name="contentTypeService">The Umbraco content-type service used to list doc-types.</param>
 /// <param name="entityService">Used to resolve content node paths for the audit.</param>
@@ -33,7 +41,7 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class DocTypePermissionsController(
-    IDocTypePermissionService docTypeService,
+    [FromKeyedServices(CreateRuleService.ServiceKey)] IDocTypePermissionService docTypeService,
     IDocTypePermissionRepository docTypeRepository,
     IContentTypeService contentTypeService,
     IEntityService entityService,
@@ -496,10 +504,10 @@ public sealed class DocTypePermissionsController(
             }
         }
 
-        var entries = await docTypeRepository.GetByContentTypeAndNodesAsync(
+        var entries = CreateRuleService.WithoutContentTypeRules(await docTypeRepository.GetByContentTypeAndNodesAsync(
             contentTypeKey,
             pathNodes.Select(p => p.Key),
-            cancellationToken);
+            cancellationToken));
 
         var mapped = entries
             .Select(e => new DocTypePathEntryResponseModel(

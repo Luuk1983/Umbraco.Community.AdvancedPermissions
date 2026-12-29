@@ -17,10 +17,10 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Models;
 /// Used by the Access Viewer to explain why this permission was resolved as it was.
 /// </param>
 /// <param name="WasPriorityOverrideActive">
-/// <see langword="true"/> when the priority-override shortcircuit fired for this resolution —
-/// i.e. at least one applicable entry on the target node carried <c>IsPriorityOverride=true</c>
-/// and the resolver considered only flagged entries when aggregating across roles. UI uses this
-/// to render a "this rule won via priority override" badge.
+/// <see langword="true"/> when priority override took part in the decision: at the level that decided,
+/// entries on the target node itself or inherited ones, at least one user group's entry carried the
+/// flag, so only flagged entries counted. UI uses this to render a "this rule won via priority
+/// override" badge.
 /// </param>
 /// <param name="SuppressedReasoning">
 /// When <see cref="WasPriorityOverrideActive"/> is true, lists the contributions that would

@@ -9,7 +9,7 @@ using Umbraco.Community.AdvancedPermissions.Data.Repositories;
 namespace Umbraco.Community.AdvancedPermissions.Data.Tests;
 
 /// <summary>
-/// Integration tests for <see cref="DocTypePermissionRepository.SaveManyAsync"/> using a SQLite
+/// Integration tests for <c>DocTypePermissionRepository.SaveManyAsync</c> using a SQLite
 /// in-memory database.
 /// </summary>
 /// <remarks>

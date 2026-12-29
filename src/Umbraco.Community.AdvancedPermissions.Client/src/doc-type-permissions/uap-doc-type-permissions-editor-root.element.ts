@@ -41,7 +41,10 @@ import type { CellEntry } from '../live/conflict.js';
 import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
 import { EMPTY_SET_STAMP, conflictKey, parseConflictKey, isStalePending } from './doc-type-concurrency.js';
+import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import '../shared/components/uap-perm-block.element.js';
+import '../shared/components/uap-permission-blocks.element.js';
 import '../shared/components/uap-permission-scope-dialog.element.js';
 import '../live/uap-live-banner.element.js';
 import '../live/uap-conflict-dialog.element.js';
@@ -475,7 +478,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       const virtualBucket = byNode.get(VIRTUAL_ROOT_NODE_KEY) ?? EMPTY_BUCKET;
       const virtualRoot: TreeNodeState = {
         key: VIRTUAL_ROOT_LOCAL_KEY,
-        name: this.#localize.term('uap_contentRoot'),
+        name: this.#localize.term('uap_defaultRow'),
         icon: 'icon-globe',
         hasChildren: false,
         entries: virtualBucket.entries,
@@ -790,9 +793,16 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
    * the refresh control does not claim the data was updated.
    */
   async #reconcileWithServer(): Promise<void> {
-    // No tree means the first load, which builds it, is still in flight or failed. There is nothing
-    // to reconcile, and going on would abort that load and leave the grid empty for good.
-    if (!this._selectedRole || !this._selectedDocType || this._treeNodes.length === 0) return;
+    if (!this._selectedRole || !this._selectedDocType) return;
+    // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
+    // otherwise: the last load failed, and refreshing is how to get out of that.
+    if (this._treeNodes.length === 0) {
+      if (this._loading) return;
+      await this.#loadTree();
+      // Rethrown so the refresh control does not claim the data was updated.
+      if (this._error) throw new Error(this._error);
+      return;
+    }
     const roleAlias = this._selectedRole.alias;
     const contentTypeKey = this._selectedDocType.key;
 
@@ -1308,9 +1318,10 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
    * outlined when the server has changed it under an unsaved edit.
    * @param node The node to render.
    * @param depth The nesting depth, used for indentation.
+   * @param expander Whether the row makes room for an expander.
    * @returns The table row.
    */
-  #renderRow(node: TreeNodeState, depth: number): TemplateResult {
+  #renderRow(node: TreeNodeState, depth: number, expander = true): TemplateResult {
     const hasPending = this._pendingChanges.has(node.key);
     const info = this.#getDisplayInfo(node);
     const conflicted = this._conflicts.has(conflictKey(node.key, this._selectedDocType?.key ?? '', VERB));
@@ -1318,13 +1329,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       <tr class=${hasPending ? 'row-pending' : ''}>
         <td class="node-cell">
           <div class="node-inner" style="--depth: ${depth}">
-            ${node.hasChildren || node.children
-              ? html`<uui-button compact look="default"
-                  label=${node.expanded ? this.#localize.term('uap_collapse') : this.#localize.term('uap_expand')}
-                  @click=${() => void this.#toggleExpand(node)}>
-                  ${node.loading ? html`<uui-loader-circle></uui-loader-circle>` : node.expanded ? '▾' : '▸'}
-                </uui-button>`
-              : html`<uui-button compact look="default" class="expand-spacer" disabled aria-hidden="true" label="">▸</uui-button>`}
+            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), () => void this.#toggleExpand(node)) : nothing}
             <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
             <span class="node-name">${node.name}</span>
           </div>
@@ -1336,6 +1341,57 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
             priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
         </td>
       </tr>
+    `;
+  }
+
+  /**
+   * Renders the header row. Both tables use it, so their columns cannot drift apart.
+   * @param nameHeader The header above the names.
+   * @returns The table head.
+   */
+  #renderHead(nameHeader: string): TemplateResult {
+    return html`
+      <thead>
+        <tr>
+          <th class="node-header">${nameHeader}</th>
+          <th class="verb-header">${this.#localize.term('uap_docTypePermissions_verbInsert')}</th>
+        </tr>
+      </thead>
+    `;
+  }
+
+  /**
+   * Renders the default permissions and the tree as two blocks. The default row is the virtual root,
+   * index 0 of `_treeNodes`; it is only shown apart, and behaves like every other row. Without any
+   * pages there is no second block, because a title above an empty table would look broken.
+   * @returns The blocks.
+   */
+  #renderBlocks(): TemplateResult {
+    const [defaultRow, ...pages] = this._treeNodes;
+    const defaultsTitle = this.#localize.term('uap_contentRoot');
+    const treeTitle = pages.length > 0 ? this.#localize.term('uap_docTypePermissions_perPage') : '';
+
+    return html`
+      <uap-permission-blocks
+        .defaultsTitle=${defaultsTitle}
+        .defaultsText=${this.#localize.term('uap_docTypePermissions_defaultsText')}
+        .treeTitle=${treeTitle}
+        .treeText=${this.#localize.term('uap_permissionsPerPageText')}>
+        <table slot="defaults" aria-label=${defaultsTitle}>
+          ${this.#renderHead('')}
+          <tbody>
+            ${this.#renderRow(defaultRow, 0, false)}
+          </tbody>
+        </table>
+        ${treeTitle
+          ? html`<table slot="tree" aria-label=${treeTitle}>
+              ${this.#renderHead(this.#localize.term('uap_contentNodeHeader'))}
+              <tbody>
+                ${this.#renderRows(pages, 0)}
+              </tbody>
+            </table>`
+          : nothing}
+      </uap-permission-blocks>
     `;
   }
 
@@ -1356,6 +1412,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       </uap-page-intro>
 
       <uap-selection-panel
+        detached
         .groups=${this.#selectionGroups}
         promptText=${this.#localize.term('uap_docTypePermissions_pickToStart')}
         ctaIcon="icon-diploma"
@@ -1394,24 +1451,7 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
             </uap-live-banner>`
           : nothing}
 
-        ${!this._loading && this._treeNodes.length > 0
-          ? html`
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th class="node-header">${this.#localize.term('uap_contentNodeHeader')}</th>
-                      <th class="verb-header">${this.#localize.term('uap_docTypePermissions_verbInsert')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${this.#renderRow(this._treeNodes[0], 0)}
-                    ${this.#renderRows(this._treeNodes.slice(1), 1)}
-                  </tbody>
-                </table>
-              </div>
-            `
-          : nothing}
+        ${!this._loading && this._treeNodes.length > 0 ? this.#renderBlocks() : nothing}
       </uap-selection-panel>
       </umb-body-layout>
 
@@ -1437,73 +1477,28 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     `;
   }
 
-  static override styles = css`
-    :host { display: block; height: 100%; }
+  static override styles = [
+    permissionTableStyles,
+    css`
+      :host {
+        display: block;
+        height: 100%;
+        --uap-name-width: 70%;
+        --uap-table-min-width: 380px;
+      }
 
-    .loading { display: flex; justify-content: center; padding: 32px; }
-    .error-msg { padding: 12px 18px; color: var(--uui-color-danger, #b91c1c); }
+      .loading {
+        display: flex;
+        justify-content: center;
+        padding: 32px;
+      }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-
-    thead { position: sticky; top: 0; z-index: 2; }
-    th {
-      padding: 6px 4px;
-      text-align: center;
-      border-bottom: 1px solid var(--uui-color-border, #ddd);
-      font-weight: 600;
-      line-height: 1.3;
-      background: var(--uui-color-surface, #fff);
-      white-space: nowrap;
-      color: var(--uui-color-text-alt, #666);
-    }
-    th.node-header {
-      width: 70%;
-      text-align: left;
-      padding-left: 8px;
-      position: sticky;
-      left: 0;
-      z-index: 3;
-      color: var(--uui-color-text, #333);
-    }
-
-    td { border-bottom: 1px solid var(--uui-color-border, #f0f0f0); }
-    tr:hover td { background-color: var(--uui-color-surface-emphasis, #fafafa); }
-    tr.row-pending td {
-      background-color: color-mix(in srgb, oklch(85% 0.15 90) 12%, transparent);
-    }
-
-    td.node-cell {
-      padding: 0;
-      position: sticky;
-      left: 0;
-      background: inherit;
-      vertical-align: middle;
-    }
-    .node-inner {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 8px 0 calc(var(--depth, 0) * 18px + 8px);
-      height: 32px;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    /* Invisible clone of the expand toggle; reserves equal width so leaf icons stay aligned. */
-    .expand-spacer { visibility: hidden; }
-    .node-name { overflow: hidden; text-overflow: ellipsis; }
-
-    .perm-td {
-      padding: 3px;
-      text-align: center;
-      vertical-align: middle;
-    }
-
-    .perm-td.conflicted uap-perm-block {
-      outline: 2px solid var(--uui-color-danger);
-      outline-offset: 2px;
-    }
-  `;
+      .error-msg {
+        padding: 12px 18px;
+        color: var(--uui-color-danger, #b91c1c);
+      }
+    `,
+  ];
 }
 
 declare global {

@@ -21,4 +21,18 @@ public sealed record PermissionResolutionContext(
     Guid TargetNodeKey,
     IReadOnlyList<Guid> PathFromRoot,
     IReadOnlyList<string> RoleAliases,
-    IReadOnlyList<AdvancedPermissionEntry> StoredEntries);
+    IReadOnlyList<AdvancedPermissionEntry> StoredEntries)
+{
+    /// <summary>
+    /// The document type of the target node. <see langword="null"/> when it is not known, or when the target is
+    /// not a page (the content root and the recycle bin): rules for one document type don't count then.
+    /// </summary>
+    public Guid? TargetContentTypeKey { get; init; }
+
+    /// <summary>
+    /// The rules for one document type of the user groups in <see cref="RoleAliases"/>. Only the entries stored
+    /// under a verb of <c>ContentTypeRuleVerbs.All</c>, for <see cref="TargetContentTypeKey"/>, count; anything
+    /// else is ignored. Empty by default, which resolves exactly as without such rules.
+    /// </summary>
+    public IReadOnlyList<DocTypePermissionEntry> ContentTypeEntries { get; init; } = [];
+}

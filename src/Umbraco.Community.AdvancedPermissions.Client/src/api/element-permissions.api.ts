@@ -14,7 +14,7 @@ import type {
   BatchSaveResult,
   StartNodesResponse,
 } from '../models/permission.models.js';
-import type { ElementTreeNode } from '../models/element-permission.models.js';
+import type { ElementRuleTreeNode, ElementTreeNode } from '../models/element-permission.models.js';
 
 // Thin wrappers over the hey-api generated SDK for the library (element) permission endpoints.
 // Auth + 401 retry are handled by the Umbraco auth context via `authContext.configureClient(client)`
@@ -52,6 +52,27 @@ export async function getElementTreeChildren(
     ...(signal ? { signal } : {}),
   });
   return data as ElementTreeNode[];
+}
+
+/**
+ * Returns every library node the role has permission entries on, with the folders above them, parents first.
+ * @param roleAlias The role to load entries for.
+ * @param includeNodeKeys Nodes to return in any case, such as those with unsaved changes. One that no
+ * longer exists, or that the user may not see, is left out.
+ * @param signal Aborts the request.
+ * @returns The nodes.
+ */
+export async function getElementNodesWithRules(
+  roleAlias: string,
+  includeNodeKeys: string[],
+  signal?: AbortSignal,
+): Promise<ElementRuleTreeNode[]> {
+  const { data } = await Sdk.postGetElementNodesWithRules({
+    throwOnError: true,
+    body: { roleAlias, includeNodeKeys },
+    ...(signal ? { signal } : {}),
+  });
+  return data as ElementRuleTreeNode[];
 }
 
 /** Returns stored element permission entries for a specific node and role. */
@@ -115,7 +136,7 @@ export async function saveElementPermissions(
 /**
  * Saves several library node-and-user-group pairs at once, all or nothing.
  *
- * Mirrors `savePermissionsBatch` in `advanced-permissions.api.ts` and shares its request, conflict and
+ * Mirrors `saveRules` in `advanced-permissions.api.ts` and shares its request, conflict and
  * result shapes (the server reuses them for the library family): resolves with `ok: false` and the
  * conflicting pairs when the server refuses, rather than throwing, because a conflict is an expected
  * answer this feature exists to produce, not a failure. A `409` that arrives without a `conflicts`

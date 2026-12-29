@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Composing;
@@ -117,6 +118,14 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<DocTypePermissionCache>();
         builder.Services.AddSingleton<IDocTypePermissionService, DocTypePermissionService>();
 
+        // The same service for the endpoints about create rules, which must not notice the rules for one document
+        // type in the same table. It wraps whatever is registered above, also a replacement.
+        builder.Services.AddKeyedSingleton<IDocTypePermissionService, CreateRuleService>(CreateRuleService.ServiceKey);
+
+        // Saves general rules and rules for one document type together
+        builder.Services.AddSingleton<IPermissionRuleRepository, PermissionRuleRepository>();
+        builder.Services.AddSingleton<PermissionRuleService>();
+
         // Start nodes for the viewers (issue #66): reads Umbraco's combined content and element start
         // nodes, never enforces.
         builder.Services.AddSingleton<StartNodeScopeCache>();
@@ -130,6 +139,9 @@ public sealed class AdvancedPermissionsComposer : IComposer
         // Register the IContentTypeFilter that enforces doc-type create restrictions in
         // Umbraco's allowed-children / allowed-at-root pipelines.
         builder.ContentTypeFilters().Append<DocTypeCreateContentTypeFilter>();
+
+        // "Save and publish" on a new page: Umbraco asks about the page above, not about the type of the new one.
+        builder.Services.Configure<MvcOptions>(options => options.Conventions.Add(new NewPagePublishConvention()));
 
         // Library element permissions — element items and folders share one node-permission stack
         // (the IPermissionResolver above is reused). Both Umbraco enforcement services are replaced so

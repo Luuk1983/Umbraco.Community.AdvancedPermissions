@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Models.ServerEvents;
@@ -6,6 +7,7 @@ using Umbraco.Cms.Core.ServerEvents;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Caching;
 
 namespace Umbraco.Community.AdvancedPermissions.ServerEvents;
 
@@ -49,9 +51,14 @@ namespace Umbraco.Community.AdvancedPermissions.ServerEvents;
 /// </remarks>
 /// <param name="permissionService">Resolves effective permissions in this filter's tree.</param>
 /// <param name="entityService">Maps the path's node ids to node keys.</param>
+/// <param name="contentTypes">
+/// Where the document type of the node is left for the resolution, so it isn't read again. Only documents have
+/// rules for one document type.
+/// </param>
 internal abstract class ReadPermissionServerEventAccessFilter(
     INodePermissionService permissionService,
-    IEntityService entityService)
+    IEntityService entityService,
+    ContentTypeOfNodeCache? contentTypes = null)
     : IServerEventAccessFilter
 {
     /// <summary>
@@ -83,6 +90,7 @@ internal abstract class ReadPermissionServerEventAccessFilter(
 
         var path = _resolvedPaths.GetValue(context, c => ResolvePath(c.EntityPath!));
 
+        contentTypes?.Offer(user, path.NodeKey, path.ContentTypeKey);
         var resolved = await permissionService.ResolveAllAsync(user.Key, path.NodeKey, path.PathFromRoot, [ReadVerb]);
         return resolved.TryGetValue(ReadVerb, out var read) && read.IsAllowed;
     }
@@ -105,18 +113,18 @@ internal abstract class ReadPermissionServerEventAccessFilter(
             .ToArray();
 
         // Never call GetAll with no ids: it then returns every entity of the type.
-        var keysById = ids.Length == 0
+        var nodesById = ids.Length == 0
             ? []
-            : entityService.GetAll(TreeObjectTypes, ids).ToDictionary(e => e.Id, e => e.Key);
+            : entityService.GetAll(TreeObjectTypes, ids).ToDictionary(e => e.Id);
 
-        var pathFromRoot = ids
-            .Where(keysById.ContainsKey)
-            .Select(id => keysById[id])
+        var nodes = ids
+            .Where(nodesById.ContainsKey)
+            .Select(id => nodesById[id])
             .ToList();
 
-        return pathFromRoot.Count == 0
-            ? new ResolvedPath(AdvancedPermissionsConstants.VirtualRootNodeKey, [AdvancedPermissionsConstants.VirtualRootNodeKey])
-            : new ResolvedPath(pathFromRoot[^1], pathFromRoot);
+        return nodes.Count == 0
+            ? new ResolvedPath(AdvancedPermissionsConstants.VirtualRootNodeKey, [AdvancedPermissionsConstants.VirtualRootNodeKey], null)
+            : new ResolvedPath(nodes[^1].Key, nodes.ConvertAll(node => node.Key), ContentTypeOfNodeCache.ContentTypeOf(nodes[^1]));
     }
 
     /// <summary>
@@ -124,7 +132,8 @@ internal abstract class ReadPermissionServerEventAccessFilter(
     /// </summary>
     /// <param name="NodeKey">The node to resolve Read on.</param>
     /// <param name="PathFromRoot">The node keys from the root down to and including <paramref name="NodeKey"/>.</param>
-    private sealed record ResolvedPath(Guid NodeKey, IReadOnlyList<Guid> PathFromRoot);
+    /// <param name="ContentTypeKey">The document type of <paramref name="NodeKey"/>, if it has one.</param>
+    private sealed record ResolvedPath(Guid NodeKey, IReadOnlyList<Guid> PathFromRoot, Guid? ContentTypeKey);
 }
 
 /// <summary>
@@ -132,11 +141,21 @@ internal abstract class ReadPermissionServerEventAccessFilter(
 /// </summary>
 /// <param name="permissionService">Resolves effective content permissions.</param>
 /// <param name="entityService">Maps document ids to keys.</param>
+/// <param name="appCaches">Umbraco's application caches, which hold the document type of pages.</param>
 internal sealed class DocumentReadServerEventAccessFilter(
     IAdvancedPermissionService permissionService,
-    IEntityService entityService)
-    : ReadPermissionServerEventAccessFilter(permissionService, entityService)
+    IEntityService entityService,
+    AppCaches appCaches)
+    : ReadPermissionServerEventAccessFilter(permissionService, entityService, new ContentTypeOfNodeCache(appCaches))
 {
+    /// <summary>Creates the filter without a cache for document types: a rule for one type then takes one more read per event.</summary>
+    /// <param name="permissionService">Resolves effective content permissions.</param>
+    /// <param name="entityService">Maps document ids to keys.</param>
+    public DocumentReadServerEventAccessFilter(IAdvancedPermissionService permissionService, IEntityService entityService)
+        : this(permissionService, entityService, AppCaches.NoCache)
+    {
+    }
+
     /// <inheritdoc />
     public override IEnumerable<string> FilteredEventSources => [global::Umbraco.Cms.Core.Constants.ServerEvents.EventSource.Document];
 

@@ -1,7 +1,6 @@
 import { UserService } from '@umbraco-cms/backoffice/external/backend-api';
 import * as Sdk from './generated/sdk.gen.js';
-import type { BatchSavedStamp } from './generated/types.gen.js';
-import { collectStamps, readConflicts, stampFromETag } from './concurrency.js';
+import { readConflicts, stampFromETag } from './concurrency.js';
 import type {
   PermissionEntry,
   PermissionState,
@@ -14,10 +13,12 @@ import type {
   VerbInfo,
   RoleInfo,
   UserItem,
-  BatchSaveNode,
-  BatchSaveConflict,
-  BatchSaveResult,
   StartNodesResponse,
+  ContentTypeRule,
+  ContentTypeRulesForPath,
+  SaveRule,
+  SaveRuleConflict,
+  SaveRulesResult,
 } from '../models/permission.models.js';
 
 // Thin wrappers over the hey-api generated SDK. Auth + 401 retry are handled
@@ -95,7 +96,7 @@ export async function getNodesWithRules(
  *
  * This single-save path always writes, because it sends no `expectedStamp` and so asks the server
  * for no concurrency check. Surfaces that must detect a concurrent change use
- * {@link savePermissionsBatch} instead.
+ * {@link saveRules} instead.
  */
 export async function savePermissions(
   nodeKey: string,
@@ -197,37 +198,87 @@ export async function getStartNodes(
 }
 
 /**
- * Saves several content node-and-user-group pairs at once, all or nothing.
+ * Returns every rule for one document type the role has, on every node and in the defaults.
+ * @param roleAlias The role.
+ * @param signal Aborts the request.
+ * @returns The rules, leaving out nodes the user can't see in the content tree.
+ */
+export async function getContentTypeRules(roleAlias: string, signal?: AbortSignal): Promise<ContentTypeRule[]> {
+  const { data } = await Sdk.getContentTypeRules({
+    throwOnError: true,
+    query: { roleAlias },
+    ...(signal ? { signal } : {}),
+  });
+  return data as ContentTypeRule[];
+}
+
+/**
+ * Returns the rules for the node's own document type that take part in a permission there, of every role.
+ * @param nodeKey The node.
+ * @param verb The permission.
+ * @param signal Aborts the request.
+ * @returns The rules. Goes with {@link getPermissionsForPath}, which returns the general ones.
+ */
+export async function getContentTypeRulesForPath(
+  nodeKey: string,
+  verb: string,
+  signal?: AbortSignal,
+): Promise<ContentTypeRulesForPath> {
+  const { data } = await Sdk.getContentTypeRulesForPath({
+    throwOnError: true,
+    query: { nodeKey, verb },
+    ...(signal ? { signal } : {}),
+  });
+  return data as ContentTypeRulesForPath;
+}
+
+/**
+ * Saves several rules at once, general ones and ones for a document type, all or nothing.
  *
- * Resolves with `ok: false` and the conflicting pairs when the server refuses, rather than
- * throwing: a conflict is an expected answer this feature exists to produce, not a failure, and
- * routing it through the error path would mean recovering the detail out of an exception. This is
- * why the call below omits `throwOnError` — unlike every other wrapper in this file. A `409` that
- * arrives without a `conflicts` array does throw (see {@link readConflicts}).
- * @param nodes The pairs to write.
+ * Resolves with `ok: false` and the conflicting rules when the server refuses, rather than throwing: a conflict
+ * is an expected answer this feature exists to produce, not a failure, and routing it through the error path
+ * would mean recovering the detail out of an exception. This is why the call below omits `throwOnError`, unlike
+ * the other wrappers in this file. A `409` that arrives without a `conflicts` array does throw (see
+ * {@link readConflicts}).
+ * @param rules The rules to write.
  * @param force Whether to write through a stale stamp. Only true after the user has confirmed.
  * @returns The new stamps, or the conflicts.
  */
-export async function savePermissionsBatch(nodes: BatchSaveNode[], force = false): Promise<BatchSaveResult> {
-  const { data, error, response } = await Sdk.putPermissionsBatch({
+export async function saveRules(rules: SaveRule[], force = false): Promise<SaveRulesResult> {
+  const { data, error, response } = await Sdk.putRulesBatch({
     body: {
-      nodes: nodes.map((n) => ({
-        nodeKey: n.nodeKey,
-        roleAlias: n.roleAlias,
-        entries: n.entries,
-        ...(n.expectedStamp !== undefined ? { expectedStamp: n.expectedStamp } : {}),
+      nodes: rules.map((r) => ({
+        nodeKey: r.nodeKey,
+        roleAlias: r.roleAlias,
+        contentTypeKey: r.contentTypeKey,
+        entries: r.entries,
+        ...(r.expectedStamp !== undefined ? { expectedStamp: r.expectedStamp } : {}),
       })),
       force,
     },
   });
 
   if (response?.status === 409) {
-    return { ok: false, conflicts: readConflicts<BatchSaveConflict>(error, 'Permission') };
+    return { ok: false, conflicts: readConflicts<SaveRuleConflict>(error, 'Permission') };
   }
 
   if (error) throw error;
 
-  return { ok: true, stamps: collectStamps<BatchSavedStamp>(data, (s) => `${s.nodeKey}|${s.roleAlias}`) };
+  return { ok: true, saved: data ?? [] };
+}
+
+/**
+ * Asks whether a rule for a page type forbids the current user to publish a page that is still being created.
+ * @param parentKey The page above it, or null at the top of the tree.
+ * @param contentTypeKey The document type of the new page.
+ * @returns Whether such a rule forbids it. False doesn't mean it is allowed: the page above has to allow it too.
+ */
+export async function isNewPagePublishDenied(parentKey: string | null, contentTypeKey: string): Promise<boolean> {
+  const { data } = await Sdk.getNewPagePermissions({
+    query: { contentTypeKey, ...(parentKey ? { parentKey } : {}) },
+    throwOnError: true,
+  });
+  return data.isPublishDenied;
 }
 
 /** Fetches all users from Umbraco's management API, sorted by name. */

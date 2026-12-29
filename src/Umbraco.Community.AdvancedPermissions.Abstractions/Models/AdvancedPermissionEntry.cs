@@ -17,12 +17,11 @@ namespace Umbraco.Community.AdvancedPermissions.Abstractions.Models;
 /// <param name="State">Whether this entry allows or denies the permission.</param>
 /// <param name="Scope">The scope at which this entry takes effect within the tree.</param>
 /// <param name="IsPriorityOverride">
-/// When <see langword="true"/> on an entry that applies at the target node itself (depth 0),
-/// the resolver switches into a "consider only priority-override entries on this node, for this
-/// verb" mode — modelled after CSS <c>!important</c>. The flag has node-local, verb-local effect
-/// only: it does not propagate through inheritance, and it has no effect at any other node or for
-/// any other verb. Its purpose is to provide an escape hatch for the otherwise-unoverridable
-/// cross-role Explicit Deny when a user belongs to multiple user groups.
+/// Decides between the user groups of one user, for this verb. It never decides within one group: there
+/// the entry closest to the node counts, flagged or not. Among entries at the same level, either all on
+/// the node itself or all inherited, only the flagged ones count as soon as there is one. An entry on
+/// the node itself always goes before an inherited one, whatever the flags. Its purpose is to let one
+/// user group win from another group's Deny.
 /// </param>
 public sealed record AdvancedPermissionEntry(
     Guid Id,

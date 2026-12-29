@@ -27,4 +27,11 @@ internal sealed record RolePermissionResult(
     bool IsExplicit,
     Guid SourceNodeKey,
     PermissionScope? SourceScope,
-    bool IsPriorityOverride = false);
+    bool IsPriorityOverride = false)
+{
+    /// <summary>
+    /// The document type the determining entry is limited to, or <see langword="null"/> when it is for every
+    /// type.
+    /// </summary>
+    public Guid? ContentTypeKey { get; init; }
+}

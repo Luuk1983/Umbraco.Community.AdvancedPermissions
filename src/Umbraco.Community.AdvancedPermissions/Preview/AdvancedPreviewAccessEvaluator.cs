@@ -10,6 +10,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Extensions;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Services;
 
 namespace Umbraco.Community.AdvancedPermissions.Preview;
@@ -50,6 +51,9 @@ public sealed class AdvancedPreviewAccessEvaluator(
     : IPreviewAccessEvaluator
 {
     private const string PreviewUserCacheKey = "UAP.PreviewAccess.PreviewUser";
+
+    /// <summary>Where the document type of a draft is left for the resolution, so it isn't read again.</summary>
+    private readonly ContentTypeOfNodeCache _contentTypes = new(appCaches);
 
     /// <inheritdoc />
     public bool CanPreviewDocument(IPublishedContent content)
@@ -113,9 +117,12 @@ public sealed class AdvancedPreviewAccessEvaluator(
             return false;
         }
 
+        var pathFromRoot = BuildDocumentPathFromRoot(path, out var contentTypeKey);
+        _contentTypes.Offer(user, nodeKey, contentTypeKey);
+
         // Synchronous because Umbraco's hook is; Umbraco's own evaluator waits on its calls the same way.
         var resolved = advancedPermissionService
-            .ResolveAllAsync(user.Key, nodeKey, BuildDocumentPathFromRoot(path), [AdvancedPermissionsConstants.VerbRead])
+            .ResolveAllAsync(user.Key, nodeKey, pathFromRoot, [AdvancedPermissionsConstants.VerbRead])
             .GetAwaiter()
             .GetResult();
 
@@ -156,9 +163,11 @@ public sealed class AdvancedPreviewAccessEvaluator(
     /// Converts a document's materialised path such as <c>-1,1050,1063</c> into the node keys from the root down.
     /// </summary>
     /// <param name="path">The materialised path.</param>
+    /// <param name="contentTypeKey">The document type of the last node on the path, if known.</param>
     /// <returns>The keys of the real nodes on the path, root first.</returns>
-    private IReadOnlyList<Guid> BuildDocumentPathFromRoot(string path)
+    private IReadOnlyList<Guid> BuildDocumentPathFromRoot(string path, out Guid? contentTypeKey)
     {
+        contentTypeKey = null;
         var ids = path
             .Split(',')
             .Select(segment => int.TryParse(segment, out var id) ? id : 0)
@@ -170,11 +179,13 @@ public sealed class AdvancedPreviewAccessEvaluator(
             return [];
         }
 
-        var keysById = entityService
+        var nodesById = entityService
             .GetAll(UmbracoObjectTypes.Document, ids)
-            .ToDictionary(entity => entity.Id, entity => entity.Key);
+            .ToDictionary(entity => entity.Id);
 
-        return ids.Where(keysById.ContainsKey).Select(id => keysById[id]).ToList();
+        var nodes = ids.Where(nodesById.ContainsKey).Select(id => nodesById[id]).ToList();
+        contentTypeKey = ContentTypeOfNodeCache.ContentTypeOf(nodes.LastOrDefault());
+        return nodes.ConvertAll(node => node.Key);
     }
 
     /// <summary>Gets the preview user of the current request, resolving it once.</summary>

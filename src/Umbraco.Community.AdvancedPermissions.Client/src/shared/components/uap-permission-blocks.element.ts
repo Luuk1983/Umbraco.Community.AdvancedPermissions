@@ -10,6 +10,7 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
  * them equally wide and scrolls them sideways together, which with the same header in both tables is
  * what keeps their columns lined up.
  * @slot defaults - The table holding the default row.
+ * @slot defaults-footer - Optional controls below the default permissions, as wide as what is visible.
  * @slot tree - The table holding the tree, or a text when it is empty.
  * @slot tree-actions - Optional controls at the end of the tree's title.
  * @slot tree-footer - Optional controls below the tree, as wide as what is visible.
@@ -43,6 +44,7 @@ export class UapPermissionBlocksElement extends UmbLitElement {
       <uui-box headline=${this.defaultsTitle}>
         <p>${this.defaultsText}</p>
         <div class="scroller" @scroll=${(e: Event) => this.#onScroll(e)}><slot name="defaults"></slot></div>
+        <slot name="defaults-footer"></slot>
       </uui-box>
       ${this.treeTitle
         ? html`<uui-box headline=${this.treeTitle}>

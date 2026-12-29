@@ -308,7 +308,7 @@ public abstract class NodePermissionRepositoryBase<TEntity>(
     /// <param name="entries">The replacement entries. An empty sequence leaves the pair with no rows.</param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <returns>A task that completes once the delete has executed and the inserts are staged.</returns>
-    private static async Task ReplacePairAsync(
+    internal static async Task ReplacePairAsync(
         AdvancedPermissionsDbContext db,
         Guid nodeKey,
         string roleAlias,
@@ -379,6 +379,6 @@ public abstract class NodePermissionRepositoryBase<TEntity>(
     /// </summary>
     /// <param name="entity">The entity to map.</param>
     /// <returns>The corresponding domain model.</returns>
-    private static AdvancedPermissionEntry MapToDomain(TEntity entity) =>
+    internal static AdvancedPermissionEntry MapToDomain(TEntity entity) =>
         new(entity.Id, entity.NodeKey, entity.RoleAlias, entity.Verb, entity.State, entity.Scope, entity.IsPriorityOverride);
 }

@@ -41,6 +41,7 @@ import { buildRuleRows, keepHeld, retainNodes } from '../utils/rule-rows.js';
 import {
   adoptTypeRules,
   canLimitToType,
+  includeAddedRule,
   includeTypeRule,
   newTypeRule,
   parseTargetKey,
@@ -58,6 +59,7 @@ import type { UapRefreshPhase } from '../live/refresh-phase.js';
 import '../live/uap-live-refresh.element.js';
 import type { CellEntry } from '../live/conflict.js';
 import { reconcileNode } from '../live/reconcile.js';
+import { readNeeded } from '../live/read-needed.js';
 import { judgeApply } from '../live/open-cell.js';
 import { pruneCollapsedChildren } from '../live/tree-cache.js';
 import { renderPathRow } from '../shared/rendering/path-row.js';
@@ -94,6 +96,8 @@ interface FreshTree {
   ruleNodes: RuleTreeNode[] | null;
   /** Every rule for one document type. */
   typeRules: TypeRule[];
+  /** The pages that were asked for by key. One of them that isn't among the nodes is gone. */
+  asked: string[];
 }
 
 /** A page has a choice for itself and one for the pages below it. */
@@ -700,7 +704,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     this.#openNodeKey = node.key;
     const isVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
-    const typeRules = typeRulesOf([...this.#shownTypeRules(node.key), ...(added ? [added] : [])], node.key);
+    const typeRules = typeRulesOf(includeAddedRule(this.#shownTypeRules(node.key), added), node.key);
     this.#sidebarRules = new Map(typeRules.map((rule) => [rule.target, rule]));
 
     this._sidebar.open({
@@ -1053,6 +1057,17 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       const types = this._typeRules.some((rule) => !stored.has(rule.target) && this.#holdsWork(rule.target))
         ? await getDocTypes(controller.signal)
         : null;
+      // Last, so that nothing can be opened between this and what follows.
+      await readNeeded({
+        needed: () => this.#neededKeys(),
+        nodes: fresh.nodes,
+        asked: fresh.asked,
+        read: async (keys) => {
+          for (const n of await getNodesWithRules(roleAlias, keys, controller.signal)) {
+            if (keys.includes(n.key)) fresh.nodes.set(n.key, { entries: n.entries, stamp: n.stamp });
+          }
+        },
+      });
       // `_saving` too: a tree read that finished after the save began may predate its write, and
       // would be reconciled against as if it were somebody else's change.
       if (controller.signal.aborted || this._selectedRole?.alias !== roleAlias || this._saving) return;
@@ -1270,14 +1285,15 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
     };
 
     if (this._wantsOnlyWithRules) {
+      const asked = [...this.#neededKeys()];
       const [virtualResult, ruleNodes, typeRules] = await Promise.all([
         getPermissionsWithStamp(VIRTUAL_ROOT_NODE_KEY, roleAlias, signal),
-        getNodesWithRules(roleAlias, [...this.#neededKeys()], signal),
+        getNodesWithRules(roleAlias, asked, signal),
         this.#readTypeRules(roleAlias, signal),
       ]);
       nodes.set(VIRTUAL_ROOT_LOCAL_KEY, virtualResult);
       add(ruleNodes);
-      return { nodes, ruleNodes, typeRules };
+      return { nodes, ruleNodes, typeRules, asked };
     }
 
     const [virtualResult, rootNodes, typeRules] = await Promise.all([
@@ -1295,7 +1311,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
       const read = await getNodesWithRules(roleAlias, missing, signal);
       add(read.filter((n) => missing.includes(n.key)));
     }
-    return { nodes, ruleNodes: null, typeRules };
+    return { nodes, ruleNodes: null, typeRules, asked: missing };
   }
 
   /**

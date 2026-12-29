@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionEntry } from '../models/permission.models.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
-import { adoptTypeRules, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, workOnDeletedTypes, type TypeRule } from './rule-targets.js';
+import { adoptTypeRules, includeAddedRule, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, workOnDeletedTypes, type TypeRule } from './rule-targets.js';
 
 const entry = (verb: string): PermissionEntry => ({
   id: verb, nodeKey: 'news', roleAlias: 'writers', verb, state: 'Allow', scope: 'DescendantsOnly', isPriorityOverride: false,
@@ -70,6 +70,22 @@ describe('includeTypeRule', () => {
   it('brings back a rule somebody else removed meanwhile, with nothing stored', () => {
     const removed = rule('news', 'blog', { name: 'Blogpost', icon: 'icon-calendar' });
     expect(includeTypeRule([], removed)).toEqual([{ ...removed, entries: [], stamp: EMPTY_SET_STAMP }]);
+  });
+});
+
+describe('includeAddedRule', () => {
+  it('shows a rule that is only being added, and leaves the list alone without one', () => {
+    const shown = [rule('news', 'blog')];
+    const added = rule('news', 'event', { entries: [] });
+
+    expect(includeAddedRule(shown, added)).toEqual([...shown, added]);
+    expect(includeAddedRule(shown, null)).toEqual(shown);
+  });
+
+  it('keeps what is stored when a colleague saved the same rule while the picker was open', () => {
+    const theirs = rule('virtual-root', 'blog');
+
+    expect(includeAddedRule([theirs], rule('virtual-root', 'blog', { entries: [] }))).toEqual([theirs]);
   });
 });
 

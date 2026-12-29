@@ -31,8 +31,17 @@ internal sealed class ContentTypeRuleSource(
     /// <param name="context">The context, with everything but these rules.</param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <returns>The same context when no such rule can reach the page.</returns>
+    public Task<PermissionResolutionContext> CompleteAsync(PermissionResolutionContext context, CancellationToken cancellationToken) =>
+        CompleteAsync(context, null, cancellationToken);
+
+    /// <summary>Adds the rules for a document type to the context of a page that may not exist yet.</summary>
+    /// <param name="context">The context, with everything but these rules.</param>
+    /// <param name="newPageType">The document type of a new page, or <see langword="null"/> to look it up.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>The same context when no such rule can reach the page.</returns>
     public async Task<PermissionResolutionContext> CompleteAsync(
         PermissionResolutionContext context,
+        Guid? newPageType,
         CancellationToken cancellationToken)
     {
         // The content root and the recycle bin are resolved on the virtual root. They are no pages.
@@ -54,7 +63,7 @@ internal sealed class ContentTypeRuleSource(
             }
         }
 
-        if (reaching is null || _contentTypes.GetOrRead(context.TargetNodeKey, entityService) is not { } contentTypeKey)
+        if (reaching is null || (newPageType ?? _contentTypes.GetOrRead(context.TargetNodeKey, entityService)) is not { } contentTypeKey)
         {
             return context;
         }

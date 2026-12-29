@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Umbraco.Cms.Core.Events;
@@ -12,6 +13,7 @@ using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
 using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Controllers;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
+using Umbraco.Community.AdvancedPermissions.Data.Context;
 using Umbraco.Community.AdvancedPermissions.Data.Repositories;
 using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Services;
@@ -50,7 +52,8 @@ public sealed class AdvancedPermissionsRulesControllerTests
             .Returns(Task.CompletedTask);
         _sut = new AdvancedPermissionsRulesController(
             new PermissionRuleService(
-                Substitute.For<IAdvancedPermissionService>(),
+                site.Service,
+                new AdvancedPermissionRepository(Substitute.For<IDbContextFactory<AdvancedPermissionsDbContext>>()),
                 _repository,
                 new AdvancedPermissionCache(site.Caches),
                 new DocTypePermissionCache(site.Caches),

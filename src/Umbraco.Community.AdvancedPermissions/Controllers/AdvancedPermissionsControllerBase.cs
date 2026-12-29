@@ -35,7 +35,7 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
     /// <param name="nodeKey">The key of the target content node.</param>
     /// <param name="entityService">The Umbraco entity service.</param>
     /// <returns>An ordered list of node keys from root to the target node (inclusive).</returns>
-    protected static IReadOnlyList<Guid> BuildPathFromRoot(Guid nodeKey, IEntityService entityService)
+    protected internal static IReadOnlyList<Guid> BuildPathFromRoot(Guid nodeKey, IEntityService entityService)
     {
         var path = GetDocumentPath(nodeKey, entityService);
         return path is null ? [] : BuildPathFromRoot(path, entityService);

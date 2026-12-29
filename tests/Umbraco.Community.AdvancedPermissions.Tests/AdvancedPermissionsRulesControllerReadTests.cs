@@ -80,7 +80,7 @@ public sealed class AdvancedPermissionsRulesControllerReadTests
         var site = new ContentTypeRuleSite();
         _sut = new AdvancedPermissionsRulesController(
             new PermissionRuleService(
-                Substitute.For<IAdvancedPermissionService>(), Substitute.For<IPermissionRuleRepository>(),
+                site.Service, site.Rules, Substitute.For<IPermissionRuleRepository>(),
                 new AdvancedPermissionCache(site.Caches), new DocTypePermissionCache(site.Caches),
                 Substitute.For<IEventAggregator>(), NullLogger<PermissionRuleService>.Instance),
             contentTypes,

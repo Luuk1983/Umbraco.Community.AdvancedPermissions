@@ -267,6 +267,20 @@ export async function saveRules(rules: SaveRule[], force = false): Promise<SaveR
   return { ok: true, saved: data ?? [] };
 }
 
+/**
+ * Asks whether a rule for a page type forbids the current user to publish a page that is still being created.
+ * @param parentKey The page above it, or null at the top of the tree.
+ * @param contentTypeKey The document type of the new page.
+ * @returns Whether such a rule forbids it. False doesn't mean it is allowed: the page above has to allow it too.
+ */
+export async function isNewPagePublishDenied(parentKey: string | null, contentTypeKey: string): Promise<boolean> {
+  const { data } = await Sdk.getNewPagePermissions({
+    query: { contentTypeKey, ...(parentKey ? { parentKey } : {}) },
+    throwOnError: true,
+  });
+  return data.isPublishDenied;
+}
+
 /** Fetches all users from Umbraco's management API, sorted by name. */
 export async function getUsers(): Promise<UserItem[]> {
   const { data } = await UserService.getFilterUser({ query: { take: 500 }, throwOnError: true });

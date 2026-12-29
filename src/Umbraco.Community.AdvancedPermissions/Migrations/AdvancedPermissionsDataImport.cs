@@ -17,7 +17,7 @@ using Umbraco.Community.AdvancedPermissions.Data.Entities;
 namespace Umbraco.Community.AdvancedPermissions.Migrations;
 
 /// <summary>
-/// On first boot (when the permission table is empty), imports native Umbraco group permissions
+/// On first boot (when there are no permissions yet), imports native Umbraco group permissions
 /// so the effective security state matches what existed before the package was installed.
 /// </summary>
 /// <remarks>
@@ -70,6 +70,13 @@ public sealed class AdvancedPermissionsDataImport(
         // Only import when the table is completely empty (first install)
         var hasAnyEntries = await dbContext.Permissions.AnyAsync(cancellationToken);
         if (hasAnyEntries)
+        {
+            return;
+        }
+
+        // Without general rules, but with rules for one document type, the package is in use.
+        var contentTypeVerbs = ContentTypeRuleVerbs.All.ToArray();
+        if (await dbContext.DocTypePermissions.AnyAsync(entry => contentTypeVerbs.Contains(entry.Verb), cancellationToken))
         {
             return;
         }

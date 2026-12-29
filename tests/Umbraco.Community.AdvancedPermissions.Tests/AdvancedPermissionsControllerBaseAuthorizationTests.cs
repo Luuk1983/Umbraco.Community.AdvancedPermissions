@@ -13,7 +13,8 @@ namespace Umbraco.Community.AdvancedPermissions.Tests;
 /// permissions) are privilege-escalation primitives. Those must stay gated on
 /// <see cref="AuthorizationPolicies.SectionAccessUsers"/>.
 ///
-/// No endpoint is exempt. Until v19 the element effective controller had a current-user action that the
+/// One endpoint is exempt: <see cref="AdvancedPermissionsNewPageController"/>, which tells an editor who is creating a
+/// page whether it can be published. It only answers for the current user. Until v19 the element effective controller had a current-user action that the
 /// replacement element/element-folder conditions called, and it had to stay reachable without Users-section
 /// access. Those conditions now call Umbraco's own <c>GET /user/current/permissions/element</c>, which is
 /// routed through <c>IElementPermissionService</c> (issue #53), exactly as the document condition uses the
@@ -55,6 +56,13 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
 
         Assert.Contains(AuthorizationPolicies.BackOfficeAccess, policies);
     }
+
+    /// <summary>
+    /// Everybody who creates pages needs this one, with or without the Users section.
+    /// </summary>
+    [Fact]
+    public void NewPageController_IsNotSectionGated() =>
+        Assert.False(TypeIsSectionGated(typeof(AdvancedPermissionsNewPageController)));
 
     /// <summary>
     /// The management controllers must be gated on Users-section access: they power the package's

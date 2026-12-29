@@ -43,6 +43,7 @@ public sealed class AdvancedPermissionService(
         IAdvancedPermissionService
 {
     private readonly ContentTypeRuleSource? _contentTypeRules;
+    private readonly IPermissionResolver _resolver = resolver;
 
     /// <summary>
     /// Creates the service with rules for one document type.
@@ -76,6 +77,43 @@ public sealed class AdvancedPermissionService(
         PermissionResolutionContext context,
         CancellationToken cancellationToken) =>
         _contentTypeRules?.CompleteAsync(context, cancellationToken) ?? Task.FromResult(context);
+
+    /// <summary>
+    /// Resolves one permission for a page that doesn't exist yet, as far as a rule for its document type has a say
+    /// in it.
+    /// </summary>
+    /// <param name="userKey">The user.</param>
+    /// <param name="parentPath">The path to the page above it, from the root. Empty at the top of the tree.</param>
+    /// <param name="contentTypeKey">The document type of the new page.</param>
+    /// <param name="verb">The permission.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>
+    /// The result, or <see langword="null"/> when no rule for the document type is about this permission here. What
+    /// Umbraco decides for a new page is then left as it is.
+    /// </returns>
+    internal async Task<EffectivePermission?> ResolveForNewPageAsync(
+        Guid userKey,
+        IReadOnlyList<Guid> parentPath,
+        Guid contentTypeKey,
+        string verb,
+        CancellationToken cancellationToken = default)
+    {
+        if (_contentTypeRules is null || !ContentTypeRuleVerbs.TryGetStoredVerb(verb, out var storedVerb))
+        {
+            return null;
+        }
+
+        // A key of its own, and nothing is cached: the page may never be made.
+        var newPage = Guid.NewGuid();
+        var context = await _contentTypeRules.CompleteAsync(
+            await BuildUserContextAsync(userKey, newPage, [.. parentPath, newPage], cancellationToken),
+            contentTypeKey,
+            cancellationToken);
+
+        return context.ContentTypeEntries.Any(rule => rule.Verb == storedVerb)
+            ? _resolver.Resolve(context, verb)
+            : null;
+    }
 
     /// <inheritdoc />
     protected override AdvancedPermissionsChangedNotification CreateChangedNotification(

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
@@ -10,14 +11,17 @@ using Umbraco.Community.AdvancedPermissions.Data.Entities;
 namespace Umbraco.Community.AdvancedPermissions.Notifications;
 
 /// <summary>
-/// When a user group is saved for the first time (no existing advanced security entries),
-/// seeds root-level permission entries from the group's native Umbraco permissions.
+/// When a user group is created, seeds root-level permission entries from the group's native Umbraco permissions.
 /// </summary>
 /// <remarks>
 /// This ensures that user groups created after the initial data import also receive a
 /// sensible starting set of permissions, consistent with what the admin set in the native UI.
 /// If the admin creates a group without any native permissions, no entries are seeded and
 /// the group defaults to Deny all — permissions must be configured via the Security Editor.
+/// <para>
+/// A group that is saved again is left alone, also without any entries: "Not set" for every permission is a choice
+/// too, and renaming a group must not give it permissions.
+/// </para>
 /// </remarks>
 /// <param name="dbContextFactory">Factory for creating short-lived database contexts.</param>
 /// <param name="logger">Logger for seeding status messages.</param>
@@ -31,13 +35,14 @@ public sealed class UserGroupPermissionSeeder(
         UserGroupSavedNotification notification,
         CancellationToken cancellationToken)
     {
-        foreach (var group in notification.SavedEntities)
+        // Only the save that inserts a group sets its id.
+        foreach (var group in notification.SavedEntities.Where(group => group.WasPropertyDirty(nameof(IEntity.Id))))
         {
             try
             {
                 await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-                // If ANY entries already exist for this role, it has been configured — don't overwrite
+                // Entries can be left from a deleted group with the same alias — don't overwrite
                 var hasEntries = await db.Permissions
                     .AnyAsync(p => p.RoleAlias == group.Alias, cancellationToken);
 

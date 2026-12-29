@@ -8,6 +8,8 @@ import { UserService } from '@umbraco-cms/backoffice/external/backend-api';
 import { createPermissionCache } from './permission-cache.js';
 import { createLatestRequest } from './latest-request.js';
 import { isWorkspaceCheckOutOfPhase } from './workspace-permission-phase.js';
+import { asksForPublish, needsPublish } from './new-page-publish.js';
+import { isNewPagePublishDenied } from '../api/advanced-permissions.api.js';
 
 // ── Config type ─────────────────────────────────────────────────────────────
 // Must match the shape used by all existing action manifests that reference
@@ -57,9 +59,22 @@ function getCachedVerbs(nodeKey: string): Promise<Set<string>> {
   return _cache.get(nodeKey);
 }
 
+/**
+ * Whether a rule for a page type forbids publishing a new page, per page above it and type. Umbraco decides
+ * "Save and publish" on a new page by the page above, which says nothing about the type of the new one.
+ */
+const _newPageCache = createPermissionCache(
+  (key) => {
+    const [contentTypeKey = '', parentKey = ''] = key.split('|');
+    return isNewPagePublishDenied(parentKey || null, contentTypeKey);
+  },
+  { ttlMs: 30_000, isCacheable: () => true },
+);
+
 /** Clear all cached permission results. Call after saving permissions. */
 export function clearEffectivePermissionCache(): void {
   _cache.clear();
+  _newPageCache.clear();
 }
 
 // ── Condition class ─────────────────────────────────────────────────────────
@@ -88,6 +103,8 @@ export class UapDocumentUserPermissionCondition
   // permissions from the intended parent instead of the draft's own key.
   #isNew: boolean | undefined;
   #parentUnique: string | null | undefined;
+  /** The document type of the document in the workspace; it decides whether a new one can be published. */
+  #contentTypeUnique: string | undefined;
   /**
    * True when this instance is one of the document workspace's own read-only checks: the
    * workspace creates those with itself as the host, which no other caller does.
@@ -145,6 +162,14 @@ export class UapDocumentUserPermissionCondition
         },
         'observeIsNew',
       );
+      this.observe(
+        context?.contentTypeUnique,
+        (contentTypeUnique) => {
+          this.#contentTypeUnique = contentTypeUnique;
+          void this.#checkPermissions();
+        },
+        'observeContentType',
+      );
     });
 
     // Parent entity context — populated inside workspaces. Used only when
@@ -181,6 +206,22 @@ export class UapDocumentUserPermissionCondition
     if (this.#isWorkspaceCheck && isWorkspaceCheckOutOfPhase(this.config, this.#isNew)) {
       this.permitted = true;
       return;
+    }
+
+    // Publishing a new document also depends on its type. Nothing is known about it yet without the type.
+    if (this.#isNew === true && this.#parentUnique !== undefined && asksForPublish(this.config)) {
+      if (this.#contentTypeUnique === undefined) return;
+      let denied: boolean;
+      try {
+        denied = await _newPageCache.get(`${this.#contentTypeUnique}|${this.#parentUnique ?? ''}`);
+      } catch {
+        denied = true;
+      }
+      if (!isCurrent()) return;
+      if (denied && needsPublish(this.config)) {
+        this.permitted = false;
+        return;
+      }
     }
 
     // Pick which node key to resolve permissions at:

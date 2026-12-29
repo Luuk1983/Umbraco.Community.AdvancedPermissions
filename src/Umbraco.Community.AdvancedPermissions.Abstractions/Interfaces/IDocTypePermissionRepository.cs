@@ -173,8 +173,9 @@ public interface IDocTypePermissionRepository
     /// passes the verbs of the other, or the save would remove what it never read.
     /// </para>
     /// <para>
-    /// The default implementation calls <c>SaveManyAsync</c> without the verbs, so that an implementation written
-    /// before this member existed keeps compiling. It then replaces every verb.
+    /// The default implementation is for an implementation written before this member existed: it reads what is
+    /// stored under those verbs, and saves it along through <c>SaveManyAsync</c>. Implement this member to do both
+    /// in one transaction.
     /// </para>
     /// </remarks>
     /// <param name="batch">
@@ -194,7 +195,13 @@ public interface IDocTypePermissionRepository
         IEnumerable<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
         IReadOnlyCollection<string> keptVerbs,
         CancellationToken cancellationToken = default) =>
-        SaveManyAsync(batch, cancellationToken);
+        KeptVerbsFallback.SaveManyAsync(
+            [.. batch.Select(item => (item.NodeKey, item.RoleAlias, item.ContentTypeKey, (IReadOnlyList<(string, PermissionState, PermissionScope, bool)>)item.Entries.ToList(), item.ExpectedStamp))],
+            keptVerbs,
+            (roleAlias, contentTypeKey) => GetByRoleAndContentTypeAsync(roleAlias, contentTypeKey, cancellationToken),
+            completed => SaveManyAsync(
+                completed.Select(item => (item.NodeKey, item.RoleAlias, item.ContentTypeKey, (IEnumerable<(string, PermissionState, PermissionScope, bool)>)item.Entries, item.ExpectedStamp)),
+                cancellationToken));
 
     /// <summary>
     /// Removes all entries that reference the given node, across all roles, content types, and verbs.

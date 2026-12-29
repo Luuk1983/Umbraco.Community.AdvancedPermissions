@@ -36,7 +36,7 @@ In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt v
 
 Houd hier rekening mee, door de manier waarop Umbraco machtigingen controleert:
 
-- **Opslaan en publiceren op een nieuwe pagina** controleert Publiceren op de pagina *erboven*. Wie alleen Nieuwsitems mag publiceren, moet eerst opslaan en daarna publiceren.
+- **Opslaan en publiceren op een nieuwe pagina** controleert Publiceren op de pagina *erboven*. Wie alleen Nieuwsitems mag publiceren, moet eerst opslaan en daarna publiceren. Een Weigeren op Publiceren voor een paginatype geldt wel voor nieuwe pagina’s: "Opslaan en publiceren" is dan grijs.
 - **Een pagina verwijderen verwijdert ook de pagina’s eronder.** Umbraco controleert alleen de pagina die wordt verwijderd. Weigeren op Verwijderen voor Homepage beschermt een homepage niet als iemand de pagina erboven verwijdert.
 - **Node bekijken voor één paginatype** helpt niet als een pagina erboven verborgen is: de gebruiker kan er dan niet naartoe bladeren.
 

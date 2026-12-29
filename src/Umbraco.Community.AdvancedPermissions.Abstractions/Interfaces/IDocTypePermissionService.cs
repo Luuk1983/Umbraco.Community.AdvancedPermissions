@@ -182,8 +182,9 @@ public interface IDocTypePermissionService
     /// passes the verbs of the other, or the save would remove what it never read.
     /// </para>
     /// <para>
-    /// The default implementation calls <c>SaveManyAsync</c> without the verbs, so that an implementation written
-    /// before this member existed keeps compiling. It then replaces every verb.
+    /// The default implementation is for an implementation written before this member existed: it reads what is
+    /// stored under those verbs, and saves it along through <c>SaveManyAsync</c>. Implement this member to do both
+    /// in one transaction.
     /// </para>
     /// </remarks>
     /// <param name="batch">
@@ -203,5 +204,9 @@ public interface IDocTypePermissionService
         IReadOnlyList<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
         IReadOnlyCollection<string> keptVerbs,
         CancellationToken cancellationToken = default) =>
-        SaveManyAsync(batch, cancellationToken);
+        KeptVerbsFallback.SaveManyAsync(
+            batch,
+            keptVerbs,
+            (roleAlias, contentTypeKey) => GetEditorEntriesAsync(roleAlias, contentTypeKey, cancellationToken),
+            completed => SaveManyAsync(completed, cancellationToken));
 }

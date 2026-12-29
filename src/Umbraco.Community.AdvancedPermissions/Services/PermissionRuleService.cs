@@ -14,10 +14,11 @@ namespace Umbraco.Community.AdvancedPermissions.Services;
 /// </summary>
 /// <remarks>
 /// A save without rules for a document type takes the way it always took, through
-/// <see cref="IAdvancedPermissionService"/>. A site that replaced that service or its store then keeps working,
-/// for as long as nobody makes such a rule.
+/// <see cref="IAdvancedPermissionService"/>. On a site that replaced that service or its store, that is also how the
+/// general rules of any other save are saved. They come first then, in a transaction of their own.
 /// </remarks>
 /// <param name="permissionService">The service general rules are saved through.</param>
+/// <param name="permissionRepository">The store of the general rules, only to know whether it is the package's own.</param>
 /// <param name="repository">Saves both kinds in one transaction.</param>
 /// <param name="permissionCache">The cache of the general rules and the resolved permissions.</param>
 /// <param name="docTypeCache">The cache of the document type table.</param>
@@ -25,6 +26,7 @@ namespace Umbraco.Community.AdvancedPermissions.Services;
 /// <param name="logger">Used to record a notification handler's failure without letting it propagate.</param>
 public sealed class PermissionRuleService(
     IAdvancedPermissionService permissionService,
+    IAdvancedPermissionRepository permissionRepository,
     IPermissionRuleRepository repository,
     AdvancedPermissionCache permissionCache,
     DocTypePermissionCache docTypeCache,
@@ -47,10 +49,18 @@ public sealed class PermissionRuleService(
             return;
         }
 
-        if (changes.All(change => change.ContentTypeKey is null))
+        var general = changes.Where(change => change.ContentTypeKey is null).ToList();
+        if (general.Count == changes.Count)
         {
             await SaveGeneralRulesAsync(changes, cancellationToken);
             return;
+        }
+
+        // The save of both kinds writes to the package's table, where a replaced store would never find them.
+        if (general.Count > 0 && (permissionService is not AdvancedPermissionService || permissionRepository is not AdvancedPermissionRepository))
+        {
+            await SaveGeneralRulesAsync(general, cancellationToken);
+            changes = [.. changes.Where(change => change.ContentTypeKey is not null)];
         }
 
         await repository.SaveManyAsync(changes, cancellationToken);

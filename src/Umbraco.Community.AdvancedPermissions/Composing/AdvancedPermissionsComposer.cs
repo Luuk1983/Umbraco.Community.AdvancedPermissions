@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Composing;
@@ -138,6 +139,9 @@ public sealed class AdvancedPermissionsComposer : IComposer
         // Register the IContentTypeFilter that enforces doc-type create restrictions in
         // Umbraco's allowed-children / allowed-at-root pipelines.
         builder.ContentTypeFilters().Append<DocTypeCreateContentTypeFilter>();
+
+        // "Save and publish" on a new page: Umbraco asks about the page above, not about the type of the new one.
+        builder.Services.Configure<MvcOptions>(options => options.Conventions.Add(new NewPagePublishConvention()));
 
         // Library element permissions — element items and folders share one node-permission stack
         // (the IPermissionResolver above is reused). Both Umbraco enforcement services are replaced so

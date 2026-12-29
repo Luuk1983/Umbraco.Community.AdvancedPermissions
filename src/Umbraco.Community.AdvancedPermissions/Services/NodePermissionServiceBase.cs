@@ -332,7 +332,7 @@ public abstract class NodePermissionServiceBase<TNotification>(
     /// <param name="pathFromRoot">The path from root to the target node (as Guid list).</param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <returns>A fully populated resolution context.</returns>
-    private async Task<PermissionResolutionContext> BuildUserContextAsync(
+    private protected async Task<PermissionResolutionContext> BuildUserContextAsync(
         Guid userKey,
         Guid nodeKey,
         IReadOnlyList<Guid> pathFromRoot,

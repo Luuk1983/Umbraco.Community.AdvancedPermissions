@@ -2085,6 +2085,10 @@ export type NamedItemResponseModel = {
     flags: Array<FlagModel>;
 };
 
+export type NewPagePermissionsResponseModel = {
+    isPublishDenied: boolean;
+};
+
 export type NewsDashboardItemResponseModel = {
     priority: string;
     header: string;
@@ -3727,6 +3731,32 @@ export type WebhookResponseModel = {
         [key: string]: string;
     };
 };
+
+export type GetNewPagePermissionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        contentTypeKey?: string;
+        parentKey?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/current-user/new-page';
+};
+
+export type GetNewPagePermissionsErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+};
+
+export type GetNewPagePermissionsResponses = {
+    /**
+     * OK
+     */
+    200: NewPagePermissionsResponseModel;
+};
+
+export type GetNewPagePermissionsResponse = GetNewPagePermissionsResponses[keyof GetNewPagePermissionsResponses];
 
 export type GetForEditorData = {
     body?: never;

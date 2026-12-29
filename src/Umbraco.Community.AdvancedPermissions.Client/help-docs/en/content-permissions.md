@@ -36,7 +36,7 @@ In the table the rule has its own row below the node. The column **Applies to** 
 
 What to keep in mind, because of how Umbraco checks permissions:
 
-- **Save and publish on a new page** checks Publish on the page *above* it. Somebody who may only publish News items has to save first, and then publish.
+- **Save and publish on a new page** checks Publish on the page *above* it. Somebody who may only publish News items has to save first, and then publish. A Deny on Publish for a page type does count for new pages: "Save and publish" is greyed out.
 - **Deleting a page also deletes the pages below it.** Umbraco only checks the page being deleted. A Deny on Delete for Homepage doesn't protect a homepage when somebody deletes the page above it.
 - **Read for one page type** doesn't help when a page above it is hidden: the user can't browse to it.
 

@@ -61,7 +61,7 @@ export async function saveDocTypePermissions(
 /**
  * Saves several node, user group and document type triples at once, all or nothing.
  *
- * Mirrors `savePermissionsBatch` in `advanced-permissions.api.ts`: resolves with `ok: false` and
+ * Mirrors `saveRules` in `advanced-permissions.api.ts`: resolves with `ok: false` and
  * the conflicting triples when the server refuses, rather than throwing, because a conflict is an
  * expected answer this feature exists to produce, not a failure.
  * @param nodes The triples to write.

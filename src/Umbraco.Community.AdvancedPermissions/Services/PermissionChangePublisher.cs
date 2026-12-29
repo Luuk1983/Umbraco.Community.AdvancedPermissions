@@ -43,9 +43,9 @@ internal static class PermissionChangePublisher
     /// <param name="notification">The notification to publish.</param>
     /// <param name="context">
     /// A preformatted description of what the notification concerns, for the log message. Preformatted
-    /// by the caller rather than passed as separate keys because what identifies a change differs per
-    /// family: a document-type change is identified by a content type as well as a node and user group,
-    /// and a failure that lost the content type would be far harder to trace.
+    /// by the caller rather than passed as separate keys because what identifies a change differs: a
+    /// document-type change is identified by a content type as well as a node and user group, and a
+    /// failure that lost the content type would be far harder to trace.
     /// </param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <returns>A task that completes once the notification has been published or the failure logged.</returns>

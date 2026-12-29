@@ -5,22 +5,14 @@ import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-
 import type {
   EffectivePermission,
   PathNode,
-  PermissionEntry,
   StartNodeAccess,
   StartNodesResponse,
 } from '../../models/permission.models.js';
 import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
 import type { CellInfo } from '../../utils/cell-info.js';
+import { isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
 import './uap-perm-block.element.js';
-
-/**
- * One row in `entriesByNode`: a role alias + the entries it contributed at the row's node.
- */
-export interface ReasoningRoleEntries {
-  role: string;
-  entries: PermissionEntry[];
-}
 
 /**
  * Shared reasoning dialog used by:
@@ -39,8 +31,9 @@ export class UapReasoningDialogElement extends UmbLitElement {
   @property({ attribute: false }) path: PathNode[] = [];
 
   /**
-   * For each node in the path, the (role alias, entries) pairs that contributed entries at
-   * that level. Already filtered by the parent to only the roles relevant for this subject.
+   * For each node in the path, the rules that contributed entries at that level, one per role, or two when
+   * a role also has one for the node's document type. Already filtered by the parent to only the roles
+   * relevant for this subject.
    */
   @property({ attribute: false }) entriesByNode: Map<string, ReasoningRoleEntries[]> = new Map();
 
@@ -79,6 +72,12 @@ export class UapReasoningDialogElement extends UmbLitElement {
    * Function mapping a role alias to its display name. Defaults to identity if not supplied.
    */
   @property({ attribute: false }) roleNameLookup: (alias: string) => string = (a) => a;
+
+  /**
+   * The name of the document type of the explained page, for the rules that are limited to it. Only used for
+   * those, so a parent without such rules leaves it empty.
+   */
+  @property() contentTypeName = '';
 
   /**
    * Label for the virtual-root row in the path. Defaults to `uap_defaultPermissions`; the
@@ -234,6 +233,17 @@ export class UapReasoningDialogElement extends UmbLitElement {
   }
 
   /**
+   * Names a rule: by its role, and by the page type when it is limited to one.
+   * @param role The role alias.
+   * @param contentTypeKey The document type the rule is limited to, if any.
+   * @returns The name.
+   */
+  #ruleName(role: string, contentTypeKey: string | null | undefined): string {
+    const name = this.roleNameLookup(role);
+    return contentTypeKey ? this.#localize.term('uap_roleOnlyType', name, this.contentTypeName) : name;
+  }
+
+  /**
    * Renders one row of the path table: node name on the left, security column on the right.
    */
   #renderPathRow(node: PathNode, index: number): TemplateResult {
@@ -273,13 +283,14 @@ export class UapReasoningDialogElement extends UmbLitElement {
     }
 
     // The determining entry is reasoning[0] — the resolver returns the actual winner first,
-    // including when a priority override fired. Star the (role, node) that matches it rather
+    // including when a priority override fired. Star the rule that matches it rather
     // than guessing via a deny-wins heuristic.
     const winner = this.effectivePerm?.reasoning?.[0];
 
     return html`
       <td class="dialog-security-cell">
-        ${roleEntries.map(({ role, entries }) => {
+        ${roleEntries.map((row) => {
+          const { role, entries } = row;
           const state = entries[0]?.state === 'Allow'
             ? 'allow'
             : entries[0]?.state === 'Deny' ? 'deny' : 'inherit';
@@ -291,16 +302,13 @@ export class UapReasoningDialogElement extends UmbLitElement {
             nodeOverride: hasPriorityOverride,
             descOverride: hasPriorityOverride,
           };
-          const isWinner = winner !== undefined
-            && winner.contributingRole === role
-            && winner.sourceNodeKey === nodeKey;
-          const showStar = this.showStars && isWinner;
+          const showStar = this.showStars && isDeterminingRow(row, nodeKey, winner);
           return html`
             <div class="security-entry">
               <uap-perm-block
                 .info=${info}
                 priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
-              <span class="security-role">${this.roleNameLookup(role)}</span>
+              <span class="security-role">${this.#ruleName(role, row.contentTypeKey)}</span>
               ${showStar
                 ? html`<span class="winner-star" title=${this.#localize.term('uap_determiningEntry')}>★</span>`
                 : nothing}
@@ -334,7 +342,7 @@ export class UapReasoningDialogElement extends UmbLitElement {
         <p class="suppressed-hint">${this.#localize.term('uap_priorityOverrideSuppressedHint')}</p>
         <ul class="suppressed-list">
           ${wouldHaveWon.map((r) => html`
-            <li><strong>${denyLabel}</strong> — ${this.roleNameLookup(r.contributingRole)}</li>
+            <li><strong>${denyLabel}</strong> — ${this.#ruleName(r.contributingRole, r.contentTypeKey)}</li>
           `)}
         </ul>
       </div>

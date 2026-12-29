@@ -5,29 +5,34 @@ import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
 import type { CellEntry } from '../../live/conflict.js';
 import { confirmDiscardUnsavedChanges } from '../../live/unsaved-changes-guard.js';
-import { scopeStateInfo, type CellInfo } from '../../utils/cell-info.js';
+import { scopeStateInfo } from '../../utils/cell-info.js';
 import { describeScopeState } from '../../utils/describe-scope-state.js';
 import {
-  canApplyDraft,
   chooseDesc,
   chooseNode,
   clearDraft,
-  createDraft,
-  draftChanges,
   followNode,
   isDraftEmpty,
-  isDraftTouched,
-  isUnset,
   keepOwnChoice,
-  observeDraft,
   toggleDescOverride,
   toggleNodeOverride,
   useStoredValue,
   type DraftCell,
   type DraftSeed,
-  type RuleChange,
   type RuleDraft,
 } from '../../utils/rule-draft.js';
+import {
+  addRule,
+  areRulesTouched,
+  canApplyRules,
+  createRules,
+  observeRules,
+  rulesChanges,
+  updateRule,
+  waitsForDecision,
+  type RuleChanges,
+  type RulesDraft,
+} from '../../utils/rules-draft.js';
 import { wordedFor, type RuleSurface } from '../../utils/rule-wording.js';
 import { isSingleChoice, scopeStateFromEntries, type TriState } from '../../utils/scope-dialog-state.js';
 import { verbHelpKey, verbName } from '../../utils/verb-name.js';
@@ -35,10 +40,42 @@ import { UAP_HELP_MODAL } from '../../help/uap-help-modal.token.js';
 import '../../help/uap-help-tip.element.js';
 import './uap-perm-block.element.js';
 
+/** One rule of the node: the general one, or the one for a page type. */
+export interface RuleTarget {
+  /** What the rule is about; see `rule-targets`. */
+  target: string;
+  /** What it applies to, in the list of rules and as the title above its permissions. */
+  label: string;
+  /** The icon in front of the label. */
+  icon: string;
+  /** What the rule applies to in a sentence or two. Empty for none. */
+  text: string;
+  /** Decides the wording of what is stored, when somebody else changed it. */
+  surface: RuleSurface;
+  /** The heading above the choices for the node itself, or above the only choices there are. */
+  nodeLabel: string;
+  /** Explains the first choice in that column. */
+  nodeHelp: string;
+  /** The heading above the choices for what is below the node. */
+  belowLabel: string;
+  /** Explains the first choice in that column. */
+  belowHelp: string;
+  /** The label of the choice that lets what is below follow the node. */
+  sameLabel: string;
+  /** The label of the button that takes every choice away. Empty for none, as for the default permissions. */
+  removeLabel: string;
+  /** The label of that button when there are other rules on the node. */
+  removeAmongLabel?: string;
+  /** What to start with, per permission that applies. */
+  seeds: ReadonlyArray<DraftSeed>;
+  /** What a permission means in this rule, where that differs from what it means elsewhere. */
+  verbHelp?: Readonly<Record<string, string>>;
+  /** Why a permission can't be set in this rule at all. */
+  notApplicableHelp?: Readonly<Record<string, string>>;
+}
+
 /** Everything the sidebar needs to show one node. */
 export interface RulesSidebarInput {
-  /** What the permissions belong to, which decides the wording of what a choice does. */
-  surface: RuleSurface;
   /** The title of the sidebar. */
   headline: string;
   /** The node's name. */
@@ -47,43 +84,33 @@ export interface RulesSidebarInput {
   nodePath: ReadonlyArray<string>;
   /** The node's icon. */
   icon: string;
-  /** Explains what the choices below apply to. Empty for none. */
-  text: string;
-  /** The heading above the choices for the node itself, or above the only choices there are. */
-  nodeLabel: string;
-  /** The heading above the choices for what is below the node. */
-  belowLabel: string;
-  /** The label of the choice that lets what is below follow the node. */
-  sameLabel: string;
-  /** Explains what it means when nothing is chosen. */
-  notSetText: string;
-  /** Explains the two halves of a result that differs for what is below the node. */
-  splitText: string;
-  /** The label of the button that takes every choice away. Empty for none, as for the default permissions. */
-  removeLabel: string;
+  /** The title of the list of rules. */
+  listTitle: string;
+  /** The label of the button that adds a rule for a page type. Empty for none. */
+  addLabel: string;
   /**
    * The permissions to list, in order. The name is only used for a permission Umbraco has no name for.
    */
   verbs: ReadonlyArray<{ verb: string; displayName: string }>;
-  /** What to start with, per permission. */
-  seeds: ReadonlyArray<DraftSeed>;
+  /** The rules, the general one first. */
+  targets: ReadonlyArray<RuleTarget>;
+  /** The rule to start with. */
+  startTarget: string;
   /** The permission to start at, or null for the first one. */
   focusVerb: string | null;
 }
 
 /** What `uap-rules-apply` carries. */
 export interface UapRulesApplyDetail {
-  /** The permissions that were changed; never empty. */
-  changes: RuleChange[];
+  /** The rules that were changed; never empty. */
+  rules: RuleChanges[];
 }
 
-/** The blocks in the explanation, drawn like the ones in the grid. */
-const SAMPLES = {
-  allow: { split: false, nodeClass: 'allow', descClass: 'allow' },
-  deny: { split: false, nodeClass: 'deny', descClass: 'deny' },
-  notSet: { split: false, nodeClass: 'inherit', descClass: 'inherit' },
-  split: { split: true, nodeClass: 'allow', descClass: 'deny' },
-} as const satisfies Record<string, CellInfo>;
+/** What `uap-rules-add` carries. */
+export interface UapRulesAddDetail {
+  /** The rules the node has already. */
+  targets: ReadonlyArray<string>;
+}
 
 /** One of the two columns with choices. */
 type Side = 'node' | 'desc';
@@ -98,16 +125,22 @@ const CHOICES: ReadonlyArray<{ state: TriState; label: string }> = [
 /**
  * Edits all permissions of one node for one user group.
  *
+ * On top it lists the rules of the node with everything they set: the general one and, for pages, one per page
+ * type. Below that are the permissions of the rule that is chosen in the list.
+ *
  * The host opens it with {@link open} and listens for `uap-rules-apply`. As with
  * `uap-permission-scope-dialog`, applying only hands the choices over; the host records them as unsaved
  * changes. While it is open the host reports every fresh read of the node through {@link updateStored}.
  * When somebody else changed a permission the user also changed, that permission shows what is stored now
- * and nothing can be applied until the user has decided. What is decided and when lives in `rule-draft`.
+ * and nothing can be applied until the user has decided. What is decided and when lives in `rule-draft` and
+ * `rules-draft`.
  *
  * A native `<dialog>` like the package's other two, rather than an Umbraco modal: it has to receive updates
  * while it is open, and it asks before it throws choices away, which an Umbraco sidebar closed with Escape
  * gives no chance to do.
  * @fires uap-rules-apply - The user applied one or more changes.
+ * @fires uap-rules-add - The user wants a rule for another page type. The host asks which one and answers with
+ * {@link addTarget}.
  * @fires uap-rules-closed - The sidebar closed, whether or not anything was applied.
  */
 @customElement('uap-permission-rules-sidebar')
@@ -117,8 +150,14 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   /** What is shown, or null before the first time it is opened. */
   @state() private _input: RulesSidebarInput | null = null;
 
-  /** The choices as they stand. */
-  @state() private _draft: RuleDraft = new Map();
+  /** The rules in the list, the general one first and the others by name. */
+  @state() private _targets: ReadonlyArray<RuleTarget> = [];
+
+  /** The choices as they stand, per rule. */
+  @state() private _rules: RulesDraft = new Map();
+
+  /** The rule whose permissions are shown. */
+  @state() private _chosen = '';
 
   @query('dialog') private _dialog!: HTMLDialogElement;
 
@@ -145,7 +184,9 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
    */
   open(input: RulesSidebarInput): void {
     this._input = input;
-    this._draft = createDraft(input.seeds);
+    this._targets = input.targets;
+    this._rules = createRules(input.targets);
+    this._chosen = input.startTarget;
     this.#neededWidth = 0;
     void this.updateComplete.then(() => {
       if (!this._dialog.open) this._dialog.showModal();
@@ -166,17 +207,22 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
   override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    // A choice can add a line, and with it a scrollbar that takes room.
-    if (changed.has('_draft') && this._dialog.open) this.#widen();
+    // Another rule can have more columns, and a warning can add a scrollbar that takes room.
+    if ((changed.has('_rules') || changed.has('_chosen')) && this._dialog.open) this.#widen();
   }
 
   /** The width the choices need in columns, once that turned out to be more than the window has. */
   #neededWidth = 0;
 
+  /** The width there is. Not that of the window: a phone zooms out on a page that doesn't fit, which widens it. */
+  get #availableWidth(): number {
+    return document.documentElement.clientWidth;
+  }
+
   /** Starts over with the width, when the sidebar opens or the window changes size. */
   #fit = (): void => {
     // Going back to columns only to find out they still don't fit would lose the scroll position.
-    if (window.innerWidth < this.#neededWidth) return;
+    if (this.#availableWidth < this.#neededWidth) return;
     this.#neededWidth = 0;
     this._dialog.style.width = '';
     this._dialog.classList.remove('stacked');
@@ -196,7 +242,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     const missing = table.offsetWidth - box.clientWidth;
     if (missing <= 0) return;
     const needed = this._dialog.offsetWidth + missing;
-    if (needed <= window.innerWidth) {
+    if (needed <= this.#availableWidth) {
       this._dialog.style.width = `${needed}px`;
       return;
     }
@@ -208,15 +254,42 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   /**
    * Tells the sidebar what is stored for its node now. Call after every refresh; a value it already knows
    * changes nothing, and neither does calling it while the sidebar is closed.
-   * @param stored The freshly read entries, by permission.
+   * @param stored The freshly read entries of every rule of the node, by target and permission. A rule that is
+   * missing has nothing stored any more.
+   * @param targets The stored rules, so that one somebody else added can be shown.
    */
-  updateStored(stored: ReadonlyMap<string, ReadonlyArray<CellEntry>>): void {
-    this._draft = observeDraft(this._draft, stored);
+  updateStored(
+    stored: ReadonlyMap<string, ReadonlyMap<string, ReadonlyArray<CellEntry>>>,
+    targets: ReadonlyArray<RuleTarget> = [],
+  ): void {
+    if (!this._dialog.open) return;
+    for (const target of targets) this.#include(target);
+    this._rules = observeRules(this._rules, stored);
+  }
+
+  /**
+   * Shows a rule for a page type the user picked, with nothing set unless the node has it already.
+   * @param target The rule.
+   */
+  addTarget(target: RuleTarget): void {
+    this.#include(target);
+    this.#choose(target.target, null);
+  }
+
+  /**
+   * Puts a rule in the list, unless it is there.
+   * @param target The rule.
+   */
+  #include(target: RuleTarget): void {
+    if (this._rules.has(target.target)) return;
+    const [general, ...others] = this._targets;
+    this._targets = [general!, ...[...others, target].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))];
+    this._rules = addRule(this._rules, target.target, target.seeds);
   }
 
   /** Whether something was chosen that has not been applied. */
   get hasUnappliedChoices(): boolean {
-    return isDraftTouched(this._draft);
+    return areRulesTouched(this._rules);
   }
 
   /** Closes the sidebar without asking, for a host that is leaving the page and has asked already. */
@@ -225,7 +298,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   }
 
   /**
-   * Puts the focus on the current choice of a permission.
+   * Puts the focus on the current choice of a permission of the chosen rule.
    * @param verb The permission, or null for the first one.
    * @returns The permission's row, if there is one.
    */
@@ -236,26 +309,58 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     return row;
   }
 
+  /**
+   * Goes to a permission of the chosen rule and lights it up for a moment.
+   * @param verb The permission, or null for the first one, which needs no pointing out.
+   */
+  #goTo(verb: string | null): void {
+    const row = this.#focusVerb(verb);
+    row?.scrollIntoView({ block: verb ? 'center' : 'nearest' });
+    if (!verb || !row) return;
+    // Not part of the template: it has to start over when the same permission is clicked again.
+    row.classList.remove('arrived');
+    void (row as HTMLElement).offsetWidth;
+    row.classList.add('arrived');
+  }
+
   /** Starts at the permission the sidebar was opened for. */
   #focusStart(): void {
-    this.#focusVerb(this._input?.focusVerb ?? null)?.scrollIntoView({ block: 'center' });
+    this.#goTo(this._input?.focusVerb ?? null);
   }
 
   /**
-   * Takes over a new draft after a button that disappears with it, and gives the focus a place to go: a
+   * Shows the permissions of another rule.
+   * @param target The rule.
+   * @param verb The permission to go to, null for the first one, or undefined to leave the focus where it is.
+   */
+  #choose(target: string, verb?: string | null): void {
+    this._chosen = target;
+    if (verb !== undefined) void this.updateComplete.then(() => this.#goTo(verb));
+  }
+
+  /**
+   * Changes the chosen rule.
+   * @param change Works out its new draft.
+   */
+  #change(change: (draft: RuleDraft) => RuleDraft): void {
+    this._rules = updateRule(this._rules, this._chosen, change);
+  }
+
+  /**
+   * Changes the chosen rule with a button that disappears with it, and gives the focus a place to go: a
    * keyboard user would otherwise be thrown back to the start.
-   * @param draft The draft.
+   * @param change Works out its new draft.
    * @param verb The permission to go to, or null for the first one.
    */
-  #settle(draft: RuleDraft, verb: string | null): void {
-    this._draft = draft;
+  #settle(change: (draft: RuleDraft) => RuleDraft, verb: string | null): void {
+    this.#change(change);
     void this.updateComplete.then(() => this.#focusVerb(verb));
   }
 
   /** Closes the sidebar, after asking if that would throw choices away. */
   async #requestClose(): Promise<void> {
     if (this.#asking) return;
-    if (isDraftTouched(this._draft)) {
+    if (areRulesTouched(this._rules)) {
       this.#asking = true;
       try {
         if (!(await confirmDiscardUnsavedChanges(this, this.#localize, 'uap_rulesDiscardBody'))) return;
@@ -268,10 +373,10 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
   /** Hands the changes to the host and closes. Does nothing while a change by somebody else waits for a decision. */
   #apply(): void {
-    if (!canApplyDraft(this._draft)) return;
-    const changes = draftChanges(this._draft);
-    if (changes.length > 0) {
-      this.dispatchEvent(new CustomEvent<UapRulesApplyDetail>('uap-rules-apply', { detail: { changes } }));
+    if (!canApplyRules(this._rules)) return;
+    const rules = rulesChanges(this._rules);
+    if (rules.length > 0) {
+      this.dispatchEvent(new CustomEvent<UapRulesApplyDetail>('uap-rules-apply', { detail: { rules } }));
     }
     this._dialog.close();
   }
@@ -294,19 +399,19 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
    * @param e The click.
    */
   #onClick(e: MouseEvent): void {
-    if (e.target === this._dialog && this.#pressedBeside && !isDraftTouched(this._draft)) this._dialog.close();
+    if (e.target === this._dialog && this.#pressedBeside && !areRulesTouched(this._rules)) this._dialog.close();
   }
 
   /** Forgets what was shown, so nothing of it is left when the sidebar opens again, and tells the host. */
   #onClosed(): void {
     window.removeEventListener('resize', this.#fit);
-    this._draft = new Map();
+    this._rules = new Map();
     this.dispatchEvent(new CustomEvent('uap-rules-closed'));
   }
 
-  /** Looks up a text, in the words that fit what the permissions belong to. */
-  get #term(): (key: string, ...args: unknown[]) => string {
-    return wordedFor(this._input!.surface, (key, ...args) => this.#localize.term(key, ...args));
+  /** Asks the host for a rule for another page type. */
+  #add(): void {
+    this.dispatchEvent(new CustomEvent<UapRulesAddDetail>('uap-rules-add', { detail: { targets: [...this._rules.keys()] } }));
   }
 
   /** Opens the help at the concepts behind the choices. */
@@ -315,24 +420,27 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   }
 
   /**
-   * Which columns there are: one when no permission has two sides, as for the defaults.
+   * Which columns there are: one when no permission has two sides, as for the defaults and for a page type.
+   * @param draft The permissions of the rule.
+   * @returns The columns.
    */
-  get #sides(): Side[] {
-    const layouts = [...this._draft.values()].map((cell) => cell.layout);
-    return layouts.some((l) => !l.isVirtualRoot && l.descApplicable) ? ['node', 'desc'] : ['node'];
+  #sidesOf(draft: RuleDraft): Side[] {
+    const layouts = [...draft.values()].map((cell) => cell.layout);
+    return layouts.some((l) => !isSingleChoice(l)) ? ['node', 'desc'] : ['node'];
   }
 
   /**
    * Renders one side of a permission: its three choices and its priority override.
+   * @param rule The rule.
    * @param verb The permission.
    * @param name The permission's name.
    * @param cell Its state.
    * @param side The side.
    * @returns The table cell.
    */
-  #renderSide(verb: string, name: string, cell: DraftCell, side: Side): TemplateResult {
+  #renderSide(rule: RuleTarget, verb: string, name: string, cell: DraftCell, side: Side): TemplateResult {
     const { layout, choice } = cell;
-    const heading = side === 'node' ? this._input!.nodeLabel : this._input!.belowLabel;
+    const heading = side === 'node' ? rule.nodeLabel : rule.belowLabel;
     // Where there is one choice it is kept as the node's, whichever column it is shown in.
     const own = side === 'node' || isSingleChoice(layout);
     const follows = !own && choice.sameAsNode;
@@ -350,10 +458,10 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               : html`<button
                   type="button"
                   class="choice inherit"
-                  data-label=${this._input!.sameLabel}
+                  data-label=${rule.sameLabel}
                   aria-pressed=${follows ? 'true' : 'false'}
-                  @click=${() => { this._draft = followNode(this._draft, verb); }}>
-                  ${this._input!.sameLabel}
+                  @click=${() => this.#change((d) => followNode(d, verb))}>
+                  ${rule.sameLabel}
                 </button>`}
             ${CHOICES.map(({ state, label: key }) => html`
               <button
@@ -361,7 +469,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
                 class="choice ${state}"
                 data-label=${this.#localize.term(key)}
                 aria-pressed=${!follows && chosen === state ? 'true' : 'false'}
-                @click=${() => { this._draft = (own ? chooseNode : chooseDesc)(this._draft, verb, state); }}>
+                @click=${() => this.#change((d) => (own ? chooseNode : chooseDesc)(d, verb, state))}>
                 ${this.#localize.term(key)}
               </button>
             `)}
@@ -371,10 +479,11 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
             class="override"
             aria-pressed=${override ? 'true' : 'false'}
             aria-label="${label}: ${overrideLabel}"
-            title=${overrideLabel}
+            title=${this.#localize.term('uap_rulesOverrideText')}
             ?hidden=${follows || chosen === 'inherit'}
-            @click=${() => { this._draft = (own ? toggleNodeOverride : toggleDescOverride)(this._draft, verb); }}>
+            @click=${() => this.#change((d) => (own ? toggleNodeOverride : toggleDescOverride)(d, verb))}>
             <umb-icon name="icon-flag" aria-hidden="true"></umb-icon>
+            <span data-label=${overrideLabel}>${overrideLabel}</span>
           </button>
         </div>
       </td>
@@ -384,15 +493,16 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
   /**
    * Renders the news that somebody else changed a permission: the choice to make, and afterwards, if the
    * user kept their own, a reminder of what applying replaces.
+   * @param rule The rule.
    * @param verb The permission.
    * @param cell Its state.
    * @returns The warning, or nothing when there is no such news.
    */
-  #renderConflict(verb: string, cell: DraftCell): TemplateResult | typeof nothing {
+  #renderConflict(rule: RuleTarget, verb: string, cell: DraftCell): TemplateResult | typeof nothing {
     const { status, stored } = cell.open;
     if (status === 'current' || stored === undefined) return nothing;
 
-    const term = this.#term;
+    const term = wordedFor(rule.surface, (key, ...args) => this.#localize.term(key, ...args));
     const storedText = describeScopeState(scopeStateFromEntries(stored, cell.layout), cell.layout, term);
 
     if (status === 'keeping') {
@@ -413,12 +523,12 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
               look="primary"
               compact
               label=${term('uap_scopeConflictUseStored')}
-              @click=${() => this.#settle(useStoredValue(this._draft, verb), verb)}></uui-button>
+              @click=${() => this.#settle((d) => useStoredValue(d, verb), verb)}></uui-button>
             <uui-button
               look="outline"
               compact
               label=${term('uap_scopeConflictKeepMine')}
-              @click=${() => this.#settle(keepOwnChoice(this._draft, verb), verb)}></uui-button>
+              @click=${() => this.#settle((d) => keepOwnChoice(d, verb), verb)}></uui-button>
           </div>
         </div>
       </div>
@@ -427,99 +537,146 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
   /**
    * Renders the name of a permission with its explanation.
+   * @param rule The rule.
    * @param verb The permission.
    * @param name The permission's name.
    * @returns The table header.
    */
-  #renderName(verb: string, name: string): TemplateResult {
-    const help = verbHelpKey(verb);
+  #renderName(rule: RuleTarget, verb: string, name: string): TemplateResult {
+    const key = verbHelpKey(verb);
+    const help = rule.verbHelp?.[verb] ?? (key ? this.#localize.term(key) : '');
     return html`
       <th scope="row">
         <span class="verb">
           ${name}
-          ${help
-            ? html`<uap-help-tip label=${this.#localize.term('uap_rulesHelp', name)} text=${this.#localize.term(help)}></uap-help-tip>`
-            : nothing}
+          ${help ? html`<uap-help-tip label=${this.#localize.term('uap_rulesHelp', name)} text=${help}></uap-help-tip>` : nothing}
         </span>
       </th>
     `;
   }
 
   /**
-   * Renders one permission with its choices and the block the grid will show for them. Below it comes what
-   * the choice does, if there is one, and the warning if there is one.
+   * Renders one permission with its choices, and below it the warning if there is one.
+   * @param rule The rule.
    * @param verb The permission.
    * @param name The permission's name.
    * @param sides The columns.
    * @returns The table rows.
    */
-  #renderVerb(verb: string, name: string, sides: ReadonlyArray<Side>): TemplateResult | typeof nothing {
-    const cell = this._draft.get(verb);
-    if (!cell) return nothing;
+  #renderVerb(rule: RuleTarget, verb: string, name: string, sides: ReadonlyArray<Side>): TemplateResult {
+    const cell = this._rules.get(rule.target)?.get(verb);
+    if (!cell) {
+      const notApplicable = this.#localize.term('uap_naChip');
+      const why = rule.notApplicableHelp?.[verb];
+      return html`
+        <tr>
+          ${this.#renderName(rule, verb, name)}
+          <td colspan=${sides.length}>
+            <span class="na">
+              ${notApplicable}
+              ${why ? html`<uap-help-tip label=${this.#localize.term('uap_rulesMeaning', notApplicable)} text=${why}></uap-help-tip>` : nothing}
+            </span>
+          </td>
+        </tr>
+      `;
+    }
 
-    const conflict = this.#renderConflict(verb, cell);
-    const showsResult = !isUnset(cell);
-    const start = verb === this._input!.focusVerb ? 'start' : '';
+    const conflict = this.#renderConflict(rule, verb, cell);
     return html`
-      <tr data-verb=${verb} class="${start} ${conflict === nothing && !showsResult ? '' : 'has-more'}">
-        ${this.#renderName(verb, name)}
-        ${sides.map((side) => this.#renderSide(verb, name, cell, side))}
-        <td class="block" data-heading=${this.#localize.term('uap_dialogResult')}>
-          <uap-perm-block
-            .info=${scopeStateInfo(cell.choice, cell.layout)}
-            priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
-        </td>
+      <tr data-verb=${verb} class=${conflict === nothing ? '' : 'has-more'}>
+        ${this.#renderName(rule, verb, name)}
+        ${sides.map((side) => this.#renderSide(rule, verb, name, cell, side))}
       </tr>
-      ${showsResult
-        ? html`<tr class="result ${start} ${conflict === nothing ? '' : 'has-more'}">
-            <td></td>
-            <td colspan=${sides.length + 1}>${describeScopeState(cell.choice, cell.layout, this.#term)}</td>
-          </tr>`
-        : nothing}
-      ${conflict === nothing ? nothing : html`<tr class="news"><td colspan=${sides.length + 2}>${conflict}</td></tr>`}
+      ${conflict === nothing ? nothing : html`<tr class="news"><td colspan=${sides.length + 1}>${conflict}</td></tr>`}
     `;
   }
 
   /**
-   * Renders one entry of the explanation.
-   * @param sample What it is about, as it looks elsewhere.
-   * @param name Its name.
-   * @param text What it means, behind a question mark. Empty when the name says it all.
-   * @returns The entry.
+   * Renders the heading of a column with choices, with the explanation of the first choice below it.
+   * @param rule The rule.
+   * @param side The column.
+   * @returns The table header.
    */
-  #renderMeaning(sample: TemplateResult, name: string, text = ''): TemplateResult {
+  #renderHeading(rule: RuleTarget, side: Side): TemplateResult {
+    const [heading, help, choice] = side === 'node'
+      ? [rule.nodeLabel, rule.nodeHelp, this.#localize.term('uap_rulesNotSet')]
+      : [rule.belowLabel, rule.belowHelp, rule.sameLabel];
     return html`
-      <li>
-        <span class="sample">${sample}</span>
-        <strong>${name}</strong>
-        ${text ? html`<uap-help-tip label=${this.#localize.term('uap_rulesMeaning', name)} text=${text}></uap-help-tip>` : nothing}
-      </li>
+      <th>
+        <span class="verb">
+          ${heading}
+          <uap-help-tip label=${this.#localize.term('uap_rulesMeaning', choice)} text=${help}></uap-help-tip>
+        </span>
+      </th>
     `;
   }
 
   /**
-   * Renders what to do here and what the choices mean. Kept small, so that the permissions stay in view.
+   * Renders one rule in the list: what it applies to, and a block per permission as in the table behind the
+   * sidebar. The blocks show what is chosen now.
+   * @param rule The rule.
    * @param input What is shown.
-   * @param hasBelow Whether there are separate choices for what is below the node.
+   * @returns The table row.
+   */
+  #renderRule(rule: RuleTarget, input: RulesSidebarInput): TemplateResult {
+    const draft = this._rules.get(rule.target);
+    const isChosen = rule.target === this._chosen;
+    const waits = waitsForDecision(this._rules, rule.target);
+    return html`
+      <tr class=${isChosen ? 'chosen' : ''} @click=${() => this.#choose(rule.target)}>
+        <th scope="row" class="who">
+          <button type="button" class="rule" aria-pressed=${isChosen ? 'true' : 'false'} title=${rule.label}>
+            <umb-icon name=${rule.icon} aria-hidden="true"></umb-icon>
+            <span class="label">${rule.label}</span>
+            ${waits
+              ? html`<uui-icon class="waits" name="icon-alert" title=${this.#localize.term('uap_scopeConflictTitle')}></uui-icon>`
+              : nothing}
+          </button>
+        </th>
+        ${input.verbs.map(({ verb, displayName }) => {
+          const cell = draft?.get(verb);
+          const go = (e: Event): void => {
+            e.stopPropagation();
+            this.#choose(rule.target, cell ? verb : undefined);
+          };
+          return html`
+            <td title=${cell ? verbName(this.#localize, verb, displayName) : (rule.notApplicableHelp?.[verb] ?? '')} @click=${go}>
+              ${cell
+                ? html`<uap-perm-block
+                    .info=${scopeStateInfo(cell.choice, cell.layout)}
+                    priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>`
+                : html`<uap-perm-block na></uap-perm-block>`}
+            </td>
+          `;
+        })}
+        <td class="end"></td>
+      </tr>
+    `;
+  }
+
+  /**
+   * Renders the list of rules.
+   * @param input What is shown.
    * @returns The box.
    */
-  #renderExplanation(input: RulesSidebarInput, hasBelow: boolean): TemplateResult {
-    const block = (info: CellInfo): TemplateResult => html`<uap-perm-block .info=${info}></uap-perm-block>`;
-    const term = (key: string): string => this.#localize.term(key);
+  #renderList(input: RulesSidebarInput): TemplateResult {
     return html`
-      <uui-box class="explanation">
-        ${input.text ? html`<p>${input.text}</p>` : nothing}
-        <ul>
-          ${this.#renderMeaning(block(SAMPLES.allow), term('uap_allow'))}
-          ${this.#renderMeaning(block(SAMPLES.deny), term('uap_deny'))}
-          ${this.#renderMeaning(block(SAMPLES.notSet), term('uap_rulesNotSet'), input.notSetText)}
-          ${hasBelow ? this.#renderMeaning(block(SAMPLES.split), term('uap_rulesSplit'), input.splitText) : nothing}
-          ${this.#renderMeaning(
-            html`<umb-icon class="flag" name="icon-flag"></umb-icon>`,
-            term('uap_priorityOverride'),
-            term('uap_rulesOverrideText'),
-          )}
-        </ul>
+      <uui-box class="rules" headline=${input.listTitle}>
+        <div class="scroller">
+          <table>
+            <thead>
+              <tr>
+                <th class="who">${this.#localize.term('uap_rulesAppliesTo')}</th>
+                ${input.verbs.map((v) => html`<th title=${verbName(this.#localize, v.verb, v.displayName)}>${v.displayName}</th>`)}
+                <td class="end"></td>
+              </tr>
+            </thead>
+            <tbody>${this._targets.map((rule) => this.#renderRule(rule, input))}</tbody>
+          </table>
+        </div>
+        ${input.addLabel
+          ? html`<uui-button class="add" look="placeholder" label=${input.addLabel} @click=${() => this.#add()}></uui-button>`
+          : nothing}
       </uui-box>
     `;
   }
@@ -530,7 +687,12 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
    * @returns The layout.
    */
   #renderContent(input: RulesSidebarInput): TemplateResult {
-    const sides = this.#sides;
+    const rule = this._targets.find((t) => t.target === this._chosen) ?? this._targets[0];
+    const draft = rule ? this._rules.get(rule.target) : undefined;
+    // The sidebar is closed, and empties itself.
+    if (!rule || !draft) return html``;
+    const sides = this.#sidesOf(draft);
+    const removeLabel = this._targets.length > 1 ? (rule.removeAmongLabel ?? rule.removeLabel) : rule.removeLabel;
     return html`
       <umb-body-layout>
         <div slot="header" class="header">
@@ -547,38 +709,38 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
             ${this.#localize.term('uap_help_learnMore')}
           </uui-button>
         </div>
-        ${this.#renderExplanation(input, sides.length > 1)}
-        <uui-box class="permissions">
+        ${this.#renderList(input)}
+        <uui-box class="permissions" headline=${rule.label}>
+          ${rule.text ? html`<p class="lead">${rule.text}</p>` : nothing}
           <table>
             <thead>
               <tr>
                 <th>${this.#localize.term('uap_rulesPermission')}</th>
-                ${sides.map((side) => html`<th>${side === 'node' ? input.nodeLabel : input.belowLabel}</th>`)}
-                <th class="block">${this.#localize.term('uap_dialogResult')}</th>
+                ${sides.map((side) => this.#renderHeading(rule, side))}
               </tr>
             </thead>
             <tbody>
-              ${input.verbs.map((v) => this.#renderVerb(v.verb, verbName(this.#localize, v.verb, v.displayName), sides))}
+              ${input.verbs.map((v) => this.#renderVerb(rule, v.verb, verbName(this.#localize, v.verb, v.displayName), sides))}
             </tbody>
           </table>
         </uui-box>
-        ${!input.removeLabel
+        ${!removeLabel
           ? nothing
           : html`<uui-button
               slot="footer-info"
               class="remove"
               color="danger"
               look="default"
-              label=${input.removeLabel}
-              ?disabled=${isDraftEmpty(this._draft)}
-              @click=${() => this.#settle(clearDraft(this._draft), null)}></uui-button>`}
+              label=${removeLabel}
+              ?disabled=${isDraftEmpty(draft)}
+              @click=${() => this.#settle(clearDraft, null)}></uui-button>`}
         <div slot="actions">
           <uui-button label=${this.#localize.term('uap_cancel')} @click=${() => void this.#requestClose()}></uui-button>
           <uui-button
             look="primary"
             color="positive"
             label=${this.#localize.term('uap_apply')}
-            ?disabled=${!canApplyDraft(this._draft)}
+            ?disabled=${!canApplyRules(this._rules)}
             @click=${() => this.#apply()}></uui-button>
         </div>
       </umb-body-layout>
@@ -604,7 +766,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     dialog {
       box-sizing: border-box;
-      width: min(960px, 100vw);
+      width: min(1100px, 100vw);
       max-width: none;
       height: 100dvh;
       max-height: none;
@@ -633,27 +795,51 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     /* Lines the text up with the content above: the button has room around it. */
     .remove { margin-left: var(--uui-size-space-2); }
 
-    .explanation {
-      --uui-box-default-padding: var(--uui-size-space-4) var(--uui-size-space-5);
-      margin-bottom: var(--uui-size-space-5);
+    .rules, .permissions { --uui-box-default-padding: 0; }
+    .rules { margin-bottom: var(--uui-size-space-5); }
+    .rules .scroller { overflow-x: auto; }
+    /* Fixed, so that the columns stay where they are when the blocks change. */
+    .rules table { min-width: 860px; table-layout: fixed; }
+    .rules :is(th, td) { padding: 4px 2px; text-align: center; }
+    .rules thead th {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--uui-color-text-alt);
+      font-size: var(--uui-type-small-size, 12px);
     }
-    .explanation p { margin: 0 0 var(--uui-size-space-3); line-height: 1.5; }
-    .explanation ul {
+    .rules .who { width: 200px; padding-left: var(--uui-size-space-5); text-align: left; }
+    /* The room at the end, in a column of its own: otherwise the last block would be narrower than the others. */
+    .rules .end { width: calc(var(--uui-size-space-5) - 2px); padding: 0; }
+    .rules tbody tr { cursor: pointer; }
+    .rules tbody tr:last-child > * { border-bottom: 1px solid var(--uui-color-border); }
+    .rules tbody tr:hover > * { background: var(--uui-color-surface-emphasis); }
+    /* Not Umbraco's own colour for something chosen, which looks like a Deny here. */
+    .rules .chosen > * { background: var(--uui-color-surface-alt); }
+    .rules .chosen > .who { box-shadow: inset 4px 0 0 var(--uui-color-selected); }
+    .rule {
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--uui-size-space-3) var(--uui-size-space-6);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+      align-items: center;
+      gap: var(--uui-size-space-2);
+      width: 100%;
+      padding: 4px 0;
+      border: none;
+      background: none;
+      color: inherit;
+      text-align: left;
     }
-    .explanation li { display: flex; align-items: center; gap: var(--uui-size-space-2); white-space: nowrap; }
-    .explanation strong { font-weight: normal; }
-    .sample { display: inline-flex; min-width: 40px; }
-    .sample uap-perm-block { width: 40px; --uap-perm-block-height: 24px; pointer-events: none; }
-    .sample:has(.flag) { min-width: 0; }
-    .flag { display: inline-flex; padding: 5px; border-radius: var(--uui-border-radius); background: oklch(85% 0.15 90); color: #3b2c00; }
+    .rule :is(umb-icon, uui-icon) { flex: none; font-size: 16px; }
+    .rule .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chosen .label { font-weight: bold; }
+    .waits { margin-left: auto; color: var(--uui-color-danger); }
+    .rules uap-perm-block { --uap-perm-block-height: 24px; }
+    .add { display: block; margin: var(--uui-size-space-3) var(--uui-size-space-5) var(--uui-size-space-4); }
 
-    .permissions { --uui-box-default-padding: 0; }
+    .lead {
+      margin: 0;
+      padding: var(--uui-size-space-4) var(--uui-size-space-5);
+      border-bottom: 1px solid var(--uui-color-border);
+      line-height: 1.5;
+    }
     table { width: 100%; border-collapse: collapse; }
     th:first-child { padding-left: var(--uui-size-space-5); }
     th, td {
@@ -662,23 +848,25 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
       vertical-align: middle;
       border-bottom: 1px solid var(--uui-color-border);
     }
-    tbody tr:last-child > * { border-bottom: none; }
+    .permissions tbody tr:last-child > * { border-bottom: none; }
     thead th { white-space: nowrap; }
     tbody th { font-weight: normal; }
+    /* The same for every permission, whatever is chosen, so that nothing jumps. */
+    .permissions tbody tr:not(.news) { height: 45px; box-sizing: border-box; }
+    .permissions tbody th { white-space: nowrap; }
+    /* The names are as wide in every rule, so that the choices stay in place when another rule is opened. The
+       column takes the width of the longest name, which is the same in every rule, and never less than this. */
+    .permissions th:first-child { width: 1px; }
+    .permissions .verb { min-width: 210px; }
     /* Lights up the permission that was clicked in the grid, and then lets it be like the others. */
-    tr.start > * { animation: arrived 2s ease-out; }
+    tr.arrived > * { animation: arrived 2s ease-out; }
     @keyframes arrived {
       from { background-color: color-mix(in srgb, var(--uui-color-focus) 22%, transparent); }
     }
     tr.has-more > * { border-bottom: none; }
-    tr.has-more > * { padding-bottom: 0; }
-    tr.result > td { padding-top: 4px; padding-bottom: 10px; line-height: 1.4; }
-    th.block, td.block { width: 52px; padding-right: var(--uui-size-space-5); text-align: center; }
-    td.block uap-perm-block { width: 52px; --uap-perm-block-height: 28px; }
-    td.block uap-perm-block { pointer-events: none; }
     .verb { display: inline-flex; align-items: center; gap: var(--uui-size-space-2); }
 
-    .side { display: flex; align-items: center; gap: var(--uui-size-space-1); }
+    .side { display: flex; align-items: center; gap: var(--uui-size-space-2); }
     .choices {
       display: inline-flex;
       border: 1px solid var(--uui-color-border-standalone);
@@ -696,7 +884,7 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     }
     .choice:first-child { border-left: none; }
     /* Keeps room for the bold text, so that nothing moves when a choice is made. */
-    .choice::after {
+    :is(.choice, .override span)::after {
       content: attr(data-label);
       display: block;
       height: 0;
@@ -719,34 +907,46 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
 
     .override {
       display: inline-flex;
-      padding: 5px;
-      border: none;
+      align-items: center;
+      gap: var(--uui-size-space-2);
+      padding: 3px 10px;
+      border: 1px solid var(--uui-color-border-standalone);
       border-radius: var(--uui-border-radius);
-      background: none;
-      color: var(--uui-color-disabled-contrast);
+      background: var(--uui-color-surface);
+      color: var(--uui-color-text-alt);
+      white-space: nowrap;
     }
-    /* Keeps its room, so the choices don't move when it appears. */
+    /* Keeps its room, so that nothing moves when it appears. */
     .override[hidden] { visibility: hidden; }
-    .override:hover { color: var(--uui-color-text); }
-    .override[aria-pressed='true'] { background: oklch(85% 0.15 90); color: #3b2c00; }
+    .override:hover { background: var(--uui-color-surface-emphasis); color: var(--uui-color-text); }
+    .override[aria-pressed='true'] {
+      border-color: transparent;
+      background: oklch(85% 0.15 90);
+      color: #3b2c00;
+      font-weight: bold;
+    }
 
+    .na { display: inline-flex; align-items: center; gap: var(--uui-size-space-2); color: var(--uui-color-text-alt); font-size: var(--uui-type-small-size, 12px); }
 
     /* Too narrow for columns: the choices go below the permission, each with its own heading. See #fit. */
-    .stacked thead { display: none; }
-    .stacked :is(tbody, tr, tbody th, td) { display: block; }
-    .stacked :is(tbody th, td) { border-bottom: none; padding: 4px var(--uui-size-space-5); }
-    .stacked tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
-    .stacked tr.has-more { border-bottom: none; padding-bottom: 0; }
-    .stacked tr.result > td:first-child { display: none; }
-    .stacked td.block { display: flex; align-items: center; width: auto; }
-    .stacked tbody th { font-weight: bold; }
-    .stacked :is(.side, td.block)::before {
+    .stacked .permissions thead { display: none; }
+    .stacked .permissions :is(tbody, tr, tbody th, td) { display: block; }
+    .stacked .permissions :is(tbody th, td) { border-bottom: none; padding: 4px var(--uui-size-space-5); }
+    .stacked .permissions tbody tr:not(.news) { height: auto; }
+    .stacked .permissions tr { padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
+    .stacked .permissions tr.has-more { border-bottom: none; padding-bottom: 0; }
+    .stacked .permissions tbody th { width: auto; font-weight: bold; }
+    .stacked .permissions .verb { min-width: 0; }
+    .stacked .side::before {
       content: attr(data-heading);
-      flex: 0 0 9em;
+      flex: 0 0 7em;
       color: var(--uui-color-text-alt);
       text-align: start;
     }
     .stacked .side { flex-wrap: wrap; }
+    /* It can end up on a line of its own here, and an empty line looks like a mistake. */
+    .stacked .override[hidden] { display: none; }
+    .stacked .na { display: flex; }
 
     /* The same tinted look as the scope dialog's warning and the grid's banner. */
     .conflict {

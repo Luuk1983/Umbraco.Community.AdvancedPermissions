@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AuditForNodeData, AuditForNodeErrors, AuditForNodeResponses, BatchSaveDocTypePermissionsData, BatchSaveDocTypePermissionsErrors, BatchSaveDocTypePermissionsResponses, BatchSavePermissionsData, BatchSavePermissionsErrors, BatchSavePermissionsResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetNodesWithRulesData, GetNodesWithRulesErrors, GetNodesWithRulesResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PathEntriesData, PathEntriesErrors, PathEntriesResponses, SaveData, SaveErrors, SavePermissionsData, SavePermissionsErrors, SavePermissionsResponses, SaveResponses } from './types.gen';
+import type { AuditForNodeData, AuditForNodeErrors, AuditForNodeResponses, BatchSaveDocTypePermissionsData, BatchSaveDocTypePermissionsErrors, BatchSaveDocTypePermissionsResponses, BatchSavePermissionsData, BatchSavePermissionsErrors, BatchSavePermissionsResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetContentTypeRulesData, GetContentTypeRulesErrors, GetContentTypeRulesForPathData, GetContentTypeRulesForPathErrors, GetContentTypeRulesForPathResponses, GetContentTypeRulesResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetNewPagePermissionsData, GetNewPagePermissionsErrors, GetNewPagePermissionsResponses, GetNodesWithRulesData, GetNodesWithRulesErrors, GetNodesWithRulesResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PathEntriesData, PathEntriesErrors, PathEntriesResponses, SaveData, SaveErrors, SavePermissionsData, SavePermissionsErrors, SavePermissionsResponses, SaveResponses, SaveRulesData, SaveRulesErrors, SaveRulesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -19,6 +19,22 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 export class AdvancedPermissionsService {
+    /**
+     * Gets what a rule for a document type forbids the current user on a new page.
+     */
+    public static getNewPagePermissions<ThrowOnError extends boolean = false>(options?: Options<GetNewPagePermissionsData, ThrowOnError>) {
+        return (options?.client ?? client).get<GetNewPagePermissionsResponses, GetNewPagePermissionsErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/advanced-permissions/current-user/new-page',
+            ...options
+        });
+    }
+    
     /**
      * Gets all doc-type permission entries for a (role, content-type) combination.
      */
@@ -271,6 +287,58 @@ export class AdvancedPermissionsService {
                 }
             ],
             url: '/umbraco/management/api/v1/advanced-permissions/roles',
+            ...options
+        });
+    }
+    
+    /**
+     * Saves general rules and rules for one document type at once, all or nothing.
+     */
+    public static saveRules<ThrowOnError extends boolean = false>(options?: Options<SaveRulesData, ThrowOnError>) {
+        return (options?.client ?? client).put<SaveRulesResponses, SaveRulesErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/advanced-permissions/rules/batch',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers
+            }
+        });
+    }
+    
+    /**
+     * Gets every rule for one document type of a role.
+     */
+    public static getContentTypeRules<ThrowOnError extends boolean = false>(options?: Options<GetContentTypeRulesData, ThrowOnError>) {
+        return (options?.client ?? client).get<GetContentTypeRulesResponses, GetContentTypeRulesErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/advanced-permissions/rules/content-types',
+            ...options
+        });
+    }
+    
+    /**
+     * Gets the rules for one document type that take part in a permission on a node.
+     */
+    public static getContentTypeRulesForPath<ThrowOnError extends boolean = false>(options?: Options<GetContentTypeRulesForPathData, ThrowOnError>) {
+        return (options?.client ?? client).get<GetContentTypeRulesForPathResponses, GetContentTypeRulesForPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/advanced-permissions/rules/for-path',
             ...options
         });
     }

@@ -13,7 +13,7 @@ export function describeScopeState(
   term: (key: string, ...args: unknown[]) => string,
 ): string {
   const { nodeState, descState, sameAsNode } = state;
-  const { isVirtualRoot } = layout;
+  const { isVirtualRoot, nodeApplicable } = layout;
   const label = (s: TriState): string => term(s === 'allow' ? 'uap_allow' : 'uap_deny');
   const nodeOverride = nodeState !== 'inherit' && state.nodeOverride;
 
@@ -26,7 +26,9 @@ export function describeScopeState(
 
   if (isSingleChoice(layout)) {
     if (nodeState === 'inherit') return term(isVirtualRoot ? 'uap_previewVirtualInherit' : 'uap_previewBothInherit');
-    const base = term(isVirtualRoot ? 'uap_previewVirtualSet' : 'uap_previewNodeOnly', label(nodeState));
+    // The one choice there is counts below the node when it can't be about the node itself.
+    const set = nodeApplicable ? 'uap_previewNodeOnly' : 'uap_previewDescOnly';
+    const base = term(isVirtualRoot ? 'uap_previewVirtualSet' : set, label(nodeState));
     return withNote(base, nodeOverride, nodeOverride);
   }
 

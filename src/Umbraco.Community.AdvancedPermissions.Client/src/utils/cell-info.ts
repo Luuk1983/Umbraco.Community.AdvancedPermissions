@@ -1,6 +1,6 @@
 import type { PermissionState, PermissionScope } from '../models/permission.models.js';
 import { decomposeEntries } from './decompose-entries.js';
-import { entriesFromScopeState, type ScopeLayout, type ScopeState } from './scope-dialog-state.js';
+import { entriesFromScopeState, isSingleChoice, type ScopeLayout, type ScopeState } from './scope-dialog-state.js';
 
 /**
  * Visual layout description for a permission cell.
@@ -17,6 +17,11 @@ export interface CellInfo {
   descClass: 'allow' | 'deny' | 'inherit';
   nodeOverride?: boolean;
   descOverride?: boolean;
+  /**
+   * Marks the node (left) half as "not applicable", which is drawn as a hatched N/A half. A rule for one document
+   * type never covers the page it is on, only the pages below it.
+   */
+  nodeNa?: boolean;
 }
 
 /**
@@ -62,5 +67,16 @@ export function getCellInfo(
  * @returns The shape.
  */
 export function scopeStateInfo(state: ScopeState, layout: ScopeLayout): CellInfo {
-  return getCellInfo(entriesFromScopeState(state, layout));
+  if (layout.isVirtualRoot || layout.nodeApplicable || !isSingleChoice(layout)) {
+    return getCellInfo(entriesFromScopeState(state, layout));
+  }
+
+  const { nodeState } = state;
+  return {
+    split: true,
+    nodeNa: true,
+    nodeClass: 'inherit',
+    descClass: nodeState,
+    descOverride: nodeState !== 'inherit' && state.nodeOverride,
+  };
 }

@@ -233,7 +233,7 @@ public sealed class DocTypePermissionRepository(IDbContextFactory<AdvancedPermis
     /// <param name="db">The context to query.</param>
     /// <param name="nodeKey">The node.</param>
     /// <param name="roleAlias">The user group alias.</param>
-    /// <param name="contentTypeKey">The document or element type.</param>
+    /// <param name="contentTypeKey">The document type.</param>
     /// <param name="keptVerbs">The verbs to leave alone. None gives every row of the triple.</param>
     /// <returns>The query.</returns>
     private static IQueryable<DocTypePermissionEntity> Rows(

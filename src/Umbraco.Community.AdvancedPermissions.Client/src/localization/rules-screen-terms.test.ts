@@ -112,3 +112,13 @@ describe('rules screen terms in every language', () => {
     }
   }
 });
+
+describe('the explanation of Create Document Blueprint', () => {
+  // Since Umbraco 19 the user also needs access to Document Blueprints. Umbraco 18 has no such access, so naming it
+  // here would send somebody looking for a setting that doesn't exist.
+  it.each(languages)('%s only says what the permission does', (_path, module) => {
+    const text = String(module.default.uap['verbHelp_CreateBlueprint']);
+
+    expect(text.match(/Document Blueprint|inhoudssjablo/g)).toHaveLength(1);
+  });
+});

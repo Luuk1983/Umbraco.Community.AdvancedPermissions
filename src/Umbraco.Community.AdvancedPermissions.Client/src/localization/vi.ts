@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Tạo bản sao của một trang.',
     verbHelp_Move: 'Di chuyển một trang đến vị trí khác trong cây nội dung.',
     verbHelp_Sort: 'Thay đổi thứ tự các trang bên dưới một trang.',
-    verbHelp_CreateBlueprint: 'Lưu một trang thành Document Blueprint: điểm khởi đầu có sẵn cho các trang mới. Người dùng cũng cần quyền truy cập Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Lưu một trang thành Document Blueprint: điểm khởi đầu có sẵn cho các trang mới.',
     verbHelp_Notifications: 'Chọn nhận email khi có điều gì đó xảy ra với một trang.',
     verbHelp_CultureAndHostnames: 'Đặt ngôn ngữ và địa chỉ web của một trang.',
     verbHelp_PublicAccess: 'Quyết định ai được xem một trang trên trang web, ví dụ chỉ các thành viên đã đăng nhập.',

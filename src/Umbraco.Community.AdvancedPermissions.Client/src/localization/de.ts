@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Eine Kopie einer Seite erstellen.',
     verbHelp_Move: 'Eine Seite an eine andere Stelle im Inhaltsbaum verschieben.',
     verbHelp_Sort: 'Die Reihenfolge der Seiten unterhalb einer Seite ändern.',
-    verbHelp_CreateBlueprint: 'Eine Seite als Document Blueprint speichern: ein fertiger Ausgangspunkt für neue Seiten. Der Benutzer braucht außerdem Zugriff auf Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Eine Seite als Document Blueprint speichern: ein fertiger Ausgangspunkt für neue Seiten.',
     verbHelp_Notifications: 'Eine E-Mail erhalten, wenn mit einer Seite etwas geschieht.',
     verbHelp_CultureAndHostnames: 'Die Sprache und die Webadressen einer Seite festlegen.',
     verbHelp_PublicAccess: 'Festlegen, wer eine Seite auf der Website besuchen darf, zum Beispiel nur angemeldete Mitglieder.',

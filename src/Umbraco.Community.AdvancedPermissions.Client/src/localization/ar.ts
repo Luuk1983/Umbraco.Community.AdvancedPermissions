@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'إنشاء نسخة من صفحة.',
     verbHelp_Move: 'نقل صفحة إلى مكان آخر في شجرة المحتوى.',
     verbHelp_Sort: 'تغيير ترتيب الصفحات الموجودة تحت صفحة.',
-    verbHelp_CreateBlueprint: 'حفظ صفحة كـ Document Blueprint: نقطة بداية جاهزة للصفحات الجديدة. يحتاج المستخدم أيضًا إلى الوصول إلى Document Blueprints.',
+    verbHelp_CreateBlueprint: 'حفظ صفحة كـ Document Blueprint: نقطة بداية جاهزة للصفحات الجديدة.',
     verbHelp_Notifications: 'اختيار تلقي بريد إلكتروني عند حدوث شيء لصفحة.',
     verbHelp_CultureAndHostnames: 'تعيين لغة الصفحة وعناوين الويب الخاصة بها.',
     verbHelp_PublicAccess: 'تحديد من يمكنه زيارة صفحة على الموقع، مثل الأعضاء المسجلين الدخول فقط.',

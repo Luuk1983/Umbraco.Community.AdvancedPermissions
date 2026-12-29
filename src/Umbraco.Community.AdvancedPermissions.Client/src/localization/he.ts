@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'ליצור עותק של דף.',
     verbHelp_Move: 'להעביר דף למקום אחר בעץ התוכן.',
     verbHelp_Sort: 'לשנות את סדר הדפים שמתחת לדף.',
-    verbHelp_CreateBlueprint: 'לשמור דף כ-Document Blueprint: נקודת התחלה מוכנה לדפים חדשים. המשתמש זקוק גם לגישה ל-Document Blueprints.',
+    verbHelp_CreateBlueprint: 'לשמור דף כ-Document Blueprint: נקודת התחלה מוכנה לדפים חדשים.',
     verbHelp_Notifications: 'לבחור לקבל דוא״ל כשקורה משהו בדף.',
     verbHelp_CultureAndHostnames: 'להגדיר את השפה ואת כתובות האינטרנט של דף.',
     verbHelp_PublicAccess: 'להחליט מי רשאי לבקר בדף באתר, למשל רק חברים מחוברים.',

@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Робити копію сторінки.',
     verbHelp_Move: 'Переміщувати сторінку в інше місце дерева вмісту.',
     verbHelp_Sort: 'Змінювати порядок сторінок під сторінкою.',
-    verbHelp_CreateBlueprint: 'Зберігати сторінку як Document Blueprint: готову основу для нових сторінок. Користувачеві також потрібен доступ до Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Зберігати сторінку як Document Blueprint: готову основу для нових сторінок.',
     verbHelp_Notifications: 'Обирати отримання листа, коли зі сторінкою щось відбувається.',
     verbHelp_CultureAndHostnames: 'Задавати мову та вебадреси сторінки.',
     verbHelp_PublicAccess: 'Вирішувати, хто може відвідувати сторінку на сайті, наприклад лише учасники, які ввійшли.',

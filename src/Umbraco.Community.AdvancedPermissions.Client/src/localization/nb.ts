@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Lage en kopi av en side.',
     verbHelp_Move: 'Flytte en side til et annet sted i innholdstreet.',
     verbHelp_Sort: 'Endre rekkefølgen på sidene under en side.',
-    verbHelp_CreateBlueprint: 'Lagre en side som Document Blueprint: et ferdig utgangspunkt for nye sider. Brukeren trenger også tilgang til Document Blueprints.',
+    verbHelp_CreateBlueprint: 'Lagre en side som Document Blueprint: et ferdig utgangspunkt for nye sider.',
     verbHelp_Notifications: 'Velge å få en e-post når det skjer noe med en side.',
     verbHelp_CultureAndHostnames: 'Angi språket og nettadressene for en side.',
     verbHelp_PublicAccess: 'Bestemme hvem som kan besøke en side på nettstedet, for eksempel bare medlemmer som er logget inn.',

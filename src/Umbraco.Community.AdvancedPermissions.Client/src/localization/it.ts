@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Fare una copia di una pagina.',
     verbHelp_Move: 'Spostare una pagina in un altro punto dell’albero dei contenuti.',
     verbHelp_Sort: 'Cambiare l’ordine delle pagine sotto una pagina.',
-    verbHelp_CreateBlueprint: 'Salvare una pagina come Document Blueprint: un punto di partenza già pronto per nuove pagine. L’utente deve anche avere accesso ai Document Blueprint.',
+    verbHelp_CreateBlueprint: 'Salvare una pagina come Document Blueprint: un punto di partenza già pronto per nuove pagine.',
     verbHelp_Notifications: 'Scegliere di ricevere un’e-mail quando succede qualcosa a una pagina.',
     verbHelp_CultureAndHostnames: 'Impostare la lingua e gli indirizzi web di una pagina.',
     verbHelp_PublicAccess: 'Decidere chi può visitare una pagina sul sito web, per esempio solo i membri che hanno effettuato l’accesso.',

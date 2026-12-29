@@ -92,7 +92,7 @@ export default {
     verbHelp_Duplicate: 'Een kopie van een pagina maken.',
     verbHelp_Move: 'Een pagina verplaatsen naar een andere plek in de contentboom.',
     verbHelp_Sort: 'De volgorde van de pagina’s onder een pagina wijzigen.',
-    verbHelp_CreateBlueprint: 'Een pagina opslaan als inhoudssjabloon: een kant-en-klaar begin voor nieuwe pagina’s. De gebruiker heeft ook toegang tot inhoudssjablonen nodig.',
+    verbHelp_CreateBlueprint: 'Een pagina opslaan als inhoudssjabloon: een kant-en-klaar begin voor nieuwe pagina’s.',
     verbHelp_Notifications: 'Kiezen om een e-mail te krijgen als er iets met een pagina gebeurt.',
     verbHelp_CultureAndHostnames: 'De taal en de webadressen van een pagina instellen.',
     verbHelp_PublicAccess: 'Bepalen wie een pagina op de website mag bezoeken, bijvoorbeeld alleen ingelogde leden.',

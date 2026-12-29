@@ -70,7 +70,7 @@ export default {
     verbHelp_Duplicate: 'Bir sayfanın kopyasını oluşturma.',
     verbHelp_Move: 'Bir sayfayı içerik ağacında başka bir yere taşıma.',
     verbHelp_Sort: 'Bir sayfanın altındaki sayfaların sırasını değiştirme.',
-    verbHelp_CreateBlueprint: 'Bir sayfayı Document Blueprint olarak kaydetme: yeni sayfalar için hazır bir başlangıç. Kullanıcının Document Blueprints erişimi de olmalıdır.',
+    verbHelp_CreateBlueprint: 'Bir sayfayı Document Blueprint olarak kaydetme: yeni sayfalar için hazır bir başlangıç.',
     verbHelp_Notifications: 'Bir sayfayla ilgili bir şey olduğunda e-posta almayı seçme.',
     verbHelp_CultureAndHostnames: 'Bir sayfanın dilini ve web adreslerini ayarlama.',
     verbHelp_PublicAccess: 'Bir sayfayı web sitesinde kimlerin ziyaret edebileceğine karar verme, örneğin yalnızca oturum açmış üyeler.',

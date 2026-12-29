@@ -13,6 +13,10 @@ Deze weergave toont de **effectieve** (volledig opgeloste) machtiging voor elke 
 3. **Klik op een cel** om de onderbouwing te openen: welke groep bijdroeg, vanaf welk knooppunt, en of het expliciet of geërfd was.
 4. Wanneer een **Prioriteitsoverschrijving** het resultaat veranderde, toont de onderbouwing wat het zonder die overschrijving zou zijn geweest.
 
+## Regels voor één paginatype
+
+Een regel kan beperkt zijn tot één paginatype (zie **Concepten**). De tabel toont per pagina het resultaat, met die regels meegerekend. In de onderbouwing staat zo’n regel op een eigen rij, met het type achter de groep: "Schrijvers, alleen Nieuwsitem". De ster staat bij de rij die het resultaat bepaalde, ook als één groep op dezelfde pagina twee regels heeft die elkaar tegenspreken.
+
 ## Startnodes
 
 De weergave houdt ook rekening met de **startnodes** van het onderwerp, omdat Umbraco elke node daarbuiten blokkeert voordat er naar machtigingen wordt gekeken.

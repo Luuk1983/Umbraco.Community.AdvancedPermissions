@@ -2,8 +2,11 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
+using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Services.StartNodes;
@@ -33,6 +36,27 @@ public sealed class AdvancedPermissionsEffectiveController(
     IPermissionManagementAuthorizer authorizer)
     : AdvancedPermissionsControllerBase
 {
+    private readonly ContentTypeOfNodeCache? _contentTypes;
+
+    /// <summary>
+    /// Creates the controller with the caches in which it leaves the document type of the node, so that a rule
+    /// for one document type doesn't cost an extra read per node. The one the framework uses.
+    /// </summary>
+    /// <param name="permissionService">The advanced permission service.</param>
+    /// <param name="entityService">The Umbraco entity service (for path resolution).</param>
+    /// <param name="startNodeAccessService">Classifies the node against the subject's start nodes.</param>
+    /// <param name="authorizer">Decides which users the current user may look at.</param>
+    /// <param name="appCaches">Umbraco's application caches.</param>
+    [ActivatorUtilitiesConstructor]
+    public AdvancedPermissionsEffectiveController(
+        IAdvancedPermissionService permissionService,
+        IEntityService entityService,
+        IStartNodeAccessService startNodeAccessService,
+        IPermissionManagementAuthorizer authorizer,
+        AppCaches appCaches)
+        : this(permissionService, entityService, startNodeAccessService, authorizer) =>
+        _contentTypes = new ContentTypeOfNodeCache(appCaches);
+
     /// <summary>
     /// Resolves all effective permissions for a specific user at a content node.
     /// Includes reasoning for each verb showing which role(s) contributed and at what scope.
@@ -65,12 +89,14 @@ public sealed class AdvancedPermissionsEffectiveController(
         }
 
         var path = GetDocumentPath(nodeKey, entityService);
-        var pathFromRoot = path is null ? [] : BuildPathFromRoot(path, entityService);
+        Guid? contentTypeKey = null;
+        var pathFromRoot = path is null ? [] : BuildPathFromRoot(path, entityService, out contentTypeKey);
         if (path is null || pathFromRoot.Count == 0)
         {
             return Ok(new EffectivePermissionsResponseModel(nodeKey, [], nameof(StartNodeAccess.NotVisible)));
         }
 
+        _contentTypes?.Offer(userKey, nodeKey, contentTypeKey);
         var resolved = await permissionService.ResolveAllAsync(userKey, nodeKey, pathFromRoot, cancellationToken: cancellationToken);
         var items = resolved.Values.Select(MapEffective).ToList();
         var access = Classify(await startNodeAccessService.GetScopeForUserAsync(userKey, StartNodeTree.Content), path);
@@ -100,12 +126,14 @@ public sealed class AdvancedPermissionsEffectiveController(
         Guid nodeKey)
     {
         var path = GetDocumentPath(nodeKey, entityService);
-        var pathFromRoot = path is null ? [] : BuildPathFromRoot(path, entityService);
+        Guid? contentTypeKey = null;
+        var pathFromRoot = path is null ? [] : BuildPathFromRoot(path, entityService, out contentTypeKey);
         if (path is null || pathFromRoot.Count == 0)
         {
             return Ok(new EffectivePermissionsResponseModel(nodeKey, [], nameof(StartNodeAccess.NotVisible)));
         }
 
+        _contentTypes?.Offer(roleAlias, nodeKey, contentTypeKey);
         var resolved = await permissionService.ResolveForRoleAsync(
             roleAlias, nodeKey, pathFromRoot, cancellationToken: cancellationToken);
 

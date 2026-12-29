@@ -29,16 +29,16 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Models;
 /// The role alias (user group alias or <c>$everyone</c>).
 /// </param>
 /// <param name="Verb">
-/// The doc-type verb. v1 ships only <c>Umb.Document.CreateOfType</c>; the column exists so
-/// future of-type verbs can join without schema work.
+/// What the entry is about. <c>Umb.Document.CreateOfType</c> and <c>Umb.Element.CreateOfType</c> are create
+/// rules: which types may be created. The verbs of <c>ContentTypeRuleVerbs</c> are rules for one document
+/// type: what may be done with the pages of that type.
 /// </param>
 /// <param name="State">Whether this entry allows or denies the verb for the matched type/role.</param>
 /// <param name="Scope">The scope at which this entry takes effect within the tree.</param>
 /// <param name="IsPriorityOverride">
-/// When <see langword="true"/> on an entry that applies at the target parent node itself (depth 0),
-/// the resolver switches into a "consider only priority-override entries on this parent, for this
-/// (verb, content-type)" mode. Same node-local semantics as <see cref="AdvancedPermissionEntry"/>'s
-/// flag — does not inherit, does not affect other nodes/verbs/content-types.
+/// Decides between the user groups of one user, for this verb and document type, exactly as the flag on
+/// <see cref="AdvancedPermissionEntry"/> does: among entries at the same level, on the node itself or
+/// inherited, only the flagged ones count as soon as there is one.
 /// </param>
 public sealed record DocTypePermissionEntry(
     Guid Id,

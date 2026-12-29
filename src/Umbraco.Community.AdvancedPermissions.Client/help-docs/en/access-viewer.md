@@ -13,6 +13,10 @@ This viewer shows the **effective** (fully resolved) permission for any user or 
 3. **Click a cell** to open its reasoning chain: which group contributed, from which node, and whether it was explicit or inherited.
 4. When a **Priority Override** changed the outcome, the reasoning shows what the result would have been without it.
 
+## Rules for one page type
+
+A rule can be limited to one page type (see **Concepts**). The table shows the result for each page, with those rules taken into account. In the reasoning such a rule has a line of its own, with the type behind the group: "Writers, only News item". The star marks the line that decided the result, also when one group has two rules on the same page that disagree.
+
 ## Start nodes
 
 The viewer also takes the subject's **start nodes** into account, because Umbraco blocks every node outside them before any permission is checked.

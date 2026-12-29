@@ -24,10 +24,8 @@ import '../start-nodes/uap-start-node-strip.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
 import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type {
-  UapReasoningDialogElement,
-  ReasoningRoleEntries,
-} from '../shared/components/uap-reasoning-dialog.element.js';
+import type { UapReasoningDialogElement } from '../shared/components/uap-reasoning-dialog.element.js';
+import type { ReasoningRoleEntries } from '../utils/reasoning-rows.js';
 import { describeError } from '../utils/describe-error.js';
 
 /** The canonical element-type create verb the audit resolves. */

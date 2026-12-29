@@ -7,6 +7,7 @@ using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Security;
 using Umbraco.Community.AdvancedPermissions.Services;
@@ -24,12 +25,16 @@ namespace Umbraco.Community.AdvancedPermissions.Controllers;
 /// <param name="repository">The store of content permission entries.</param>
 /// <param name="entityService">The Umbraco entity service.</param>
 /// <param name="authorizer">Decides which nodes the current user may see.</param>
+/// <param name="docTypeRepository">
+/// The store of the rules for one document type. A node that only has such a rule is a node with rules too.
+/// </param>
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthorizationPolicies.SectionAccessUsers)]
 public sealed class AdvancedPermissionsRuleTreeController(
     IAdvancedPermissionRepository repository,
     IEntityService entityService,
-    IPermissionManagementAuthorizer authorizer)
+    IPermissionManagementAuthorizer authorizer,
+    IDocTypePermissionRepository? docTypeRepository = null)
     : AdvancedPermissionsControllerBase
 {
     /// <summary>
@@ -51,9 +56,16 @@ public sealed class AdvancedPermissionsRuleTreeController(
     {
         var entriesByNode = (await repository.GetByRoleAsync(request.RoleAlias, cancellationToken))
             .ToLookup(entry => entry.NodeKey, MapEntry);
+        var contentTypeRules = docTypeRepository is null
+            ? []
+            : DocTypePermissionCache.SelectContentTypeRules(
+                await docTypeRepository.GetByRoleAsync(request.RoleAlias, cancellationToken));
 
         var nodes = RuleTree.Build(
-            entriesByNode.Select(group => group.Key).Concat(request.IncludeNodeKeys ?? []),
+            entriesByNode
+                .Select(group => group.Key)
+                .Concat(contentTypeRules.Select(rule => rule.NodeKey))
+                .Concat(request.IncludeNodeKeys ?? []),
             keys => entityService.GetAll(UmbracoObjectTypes.Document, keys),
             ids => entityService.GetAll(UmbracoObjectTypes.Document, ids),
             authorizer.CanSeeNode,

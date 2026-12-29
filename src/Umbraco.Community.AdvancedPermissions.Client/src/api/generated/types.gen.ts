@@ -87,6 +87,11 @@ export type BatchResponseModelMemberTypeResponseModel = {
     items: Array<MemberTypeResponseModel>;
 };
 
+export type BatchResponseModelUserResponseModel = {
+    total: number;
+    items: Array<UserResponseModel>;
+};
+
 export type BatchSaveConflict = {
     nodeKey: string;
     roleAlias: string;
@@ -174,6 +179,23 @@ export type ConsentLevelPresentationModel = {
     description: string;
 };
 
+export type ContentSortFieldModel = 'Name' | 'CreateDate' | 'UpdateDate';
+
+export type ContentTypeRuleResponseModel = {
+    nodeKey: string;
+    contentTypeKey: string;
+    name: string;
+    icon: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+    stamp: string;
+};
+
+export type ContentTypeRulesForPathResponseModel = {
+    contentTypeKey: null | string;
+    contentTypeName: null | string;
+    entries: Array<PermissionEntryResponseModel>;
+};
+
 export type CopyDataTypeRequestModel = {
     target?: null | ReferenceByIdModel;
 };
@@ -198,6 +220,25 @@ export type CopyMediaTypeRequestModel = {
 
 export type CopyMemberTypeRequestModel = {
     target?: null | ReferenceByIdModel;
+};
+
+export type CreateAndPublishDocumentRequestModel = {
+    culturesToPublish: Array<string>;
+    template: null | ReferenceByIdModel;
+    documentType: ReferenceByIdModel;
+    parent?: null | ReferenceByIdModel;
+    id?: null | string;
+    values: Array<DocumentValueModel>;
+    variants: Array<DocumentVariantRequestModel>;
+};
+
+export type CreateAndPublishElementRequestModel = {
+    culturesToPublish: Array<string>;
+    documentType: ReferenceByIdModel;
+    parent?: null | ReferenceByIdModel;
+    id?: null | string;
+    values: Array<ElementValueModel>;
+    variants: Array<ElementVariantRequestModel>;
 };
 
 export type CreateDataTypeRequestModel = {
@@ -433,6 +474,7 @@ export type CreatePackageRequestModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -774,6 +816,7 @@ export type DocumentBlueprintResponseModel = {
 
 export type DocumentBlueprintTreeItemResponseModel = {
     documentType?: null | DocumentTypeReferenceResponseModel;
+    variants: Array<DocumentVariantItemResponseModel>;
     isFolder: boolean;
     noAccess: boolean;
     name: string;
@@ -791,6 +834,7 @@ export type DocumentCollectionResponseModel = {
     updater?: null | string;
     creator?: null | string;
     sortOrder: number;
+    hasChildren: boolean;
     id: string;
     flags: Array<FlagModel>;
     values: Array<DocumentValueResponseModel>;
@@ -981,6 +1025,7 @@ export type DocumentTypeTreeItemResponseModel = {
 export type DocumentUrlInfoModel = {
     message: null | string;
     provider: string;
+    isExternal: boolean;
     culture: null | string;
     url: null | string;
 };
@@ -1631,13 +1676,16 @@ export type ManifestResponseModel = {
     name: string;
     id?: null | string;
     version?: null | string;
+    cacheBuster?: null | string;
     extensions: Array<unknown>;
 };
 
 export type MediaCollectionResponseModel = {
     mediaType: MediaTypeCollectionReferenceResponseModel;
+    extension?: null | string;
     creator?: null | string;
     sortOrder: number;
+    hasChildren: boolean;
     id: string;
     flags: Array<FlagModel>;
     values: Array<MediaValueResponseModel>;
@@ -1654,6 +1702,7 @@ export type MediaItemResponseModel = {
     parent?: null | ReferenceByIdModel;
     hasChildren: boolean;
     mediaType: MediaTypeReferenceResponseModel;
+    extension?: null | string;
     variants: Array<VariantItemResponseModel>;
     id: string;
     flags: Array<FlagModel>;
@@ -1679,6 +1728,7 @@ export type MediaResponseModel = {
 
 export type MediaTreeItemResponseModel = {
     mediaType: MediaTypeReferenceResponseModel;
+    extension?: null | string;
     variants: Array<VariantItemResponseModel>;
     noAccess: boolean;
     isTrashed: boolean;
@@ -2057,6 +2107,10 @@ export type NamedItemResponseModel = {
     flags: Array<FlagModel>;
 };
 
+export type NewPagePermissionsResponseModel = {
+    isPublishDenied: boolean;
+};
+
 export type NewsDashboardItemResponseModel = {
     priority: string;
     header: string;
@@ -2106,6 +2160,7 @@ export type PackageDefinitionResponseModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -2589,6 +2644,15 @@ export type PublishedDocumentResponseModel = {
     variants: Array<DocumentVariantResponseModel>;
 };
 
+export type PublishedElementResponseModel = {
+    isTrashed: boolean;
+    documentType: DocumentTypeReferenceResponseModel;
+    id: string;
+    flags: Array<FlagModel>;
+    values: Array<ElementValueResponseModel>;
+    variants: Array<ElementVariantResponseModel>;
+};
+
 export type PublishElementRequestModel = {
     publishSchedules: Array<CultureAndScheduleRequestModel>;
 };
@@ -2606,6 +2670,7 @@ export type ReasoningItem = {
     sourceScope: null | string;
     isFromGroupDefault: boolean;
     isPriorityOverride: boolean;
+    contentTypeKey?: null | string;
 };
 
 export type RebuildStatusModel = {
@@ -2738,6 +2803,13 @@ export type SaveDocTypePermissionsRequestModel = {
     force: boolean;
 };
 
+export type SavedRuleStamp = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    stamp: string;
+};
+
 export type SavePermissionEntryItem = {
     verb: string;
     state: string;
@@ -2750,6 +2822,31 @@ export type SavePermissionsRequestModel = {
     roleAlias: string;
     entries: Array<SavePermissionEntryItem>;
     expectedStamp?: null | string;
+    force: boolean;
+};
+
+export type SaveRulesConflict = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    currentEntries: Array<PermissionEntryResponseModel>;
+    currentStamp: string;
+};
+
+export type SaveRulesConflictResponseModel = {
+    conflicts: Array<SaveRulesConflict>;
+};
+
+export type SaveRulesNode = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey: null | string;
+    entries: Array<SavePermissionEntryItem>;
+    expectedStamp?: null | string;
+};
+
+export type SaveRulesRequestModel = {
+    nodes: Array<SaveRulesNode>;
     force: boolean;
 };
 
@@ -2835,9 +2932,20 @@ export type SignalRClientSettingsResponseModel = {
     skipNegotiation: boolean;
 };
 
+export type SortDocumentChildrenByFieldRequestModel = {
+    culture?: null | string;
+    field: ContentSortFieldModel;
+    direction: DirectionModel;
+};
+
 export type SortingRequestModel = {
     parent?: null | ReferenceByIdModel;
     sorting: Array<ItemSortingRequestModel>;
+};
+
+export type SortMediaChildrenByFieldRequestModel = {
+    field: ContentSortFieldModel;
+    direction: DirectionModel;
 };
 
 export type StartNodeItemResponseModel = {
@@ -3114,6 +3222,19 @@ export type UnpublishElementRequestModel = {
     cultures?: null | Array<string>;
 };
 
+export type UpdateAndPublishDocumentRequestModel = {
+    culturesToPublish: Array<string>;
+    template?: null | ReferenceByIdModel;
+    values: Array<DocumentValueModel>;
+    variants: Array<DocumentVariantRequestModel>;
+};
+
+export type UpdateAndPublishElementRequestModel = {
+    culturesToPublish: Array<string>;
+    values: Array<ElementValueModel>;
+    variants: Array<ElementVariantRequestModel>;
+};
+
 export type UpdateCurrentUserRequestModel = {
     languageIsoCode: string;
 };
@@ -3316,6 +3437,7 @@ export type UpdatePackageRequestModel = {
     contentLoadChildNodes: boolean;
     mediaIds: Array<string>;
     mediaLoadChildNodes: boolean;
+    elementIds?: null | Array<string>;
     documentTypes: Array<string>;
     mediaTypes: Array<string>;
     dataTypes: Array<string>;
@@ -3607,6 +3729,7 @@ export type WebhookLogResponseModel = {
     key: string;
     webhookKey: string;
     statusCode: string;
+    httpStatusCode?: null | number;
     isSuccessStatusCode: boolean;
     date: string;
     eventAlias: string;
@@ -3631,6 +3754,32 @@ export type WebhookResponseModel = {
         [key: string]: string;
     };
 };
+
+export type GetNewPagePermissionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        contentTypeKey?: string;
+        parentKey?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/current-user/new-page';
+};
+
+export type GetNewPagePermissionsErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+};
+
+export type GetNewPagePermissionsResponses = {
+    /**
+     * OK
+     */
+    200: NewPagePermissionsResponseModel;
+};
+
+export type GetNewPagePermissionsResponse = GetNewPagePermissionsResponses[keyof GetNewPagePermissionsResponses];
 
 export type GetForEditorData = {
     body?: never;
@@ -4633,6 +4782,102 @@ export type GetRolesResponses = {
 };
 
 export type GetRolesResponse = GetRolesResponses[keyof GetRolesResponses];
+
+export type PutRulesBatchData = {
+    body: SaveRulesRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/batch';
+};
+
+export type PutRulesBatchErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Conflict
+     */
+    409: SaveRulesConflictResponseModel;
+};
+
+export type PutRulesBatchError = PutRulesBatchErrors[keyof PutRulesBatchErrors];
+
+export type PutRulesBatchResponses = {
+    /**
+     * OK
+     */
+    200: Array<SavedRuleStamp>;
+};
+
+export type PutRulesBatchResponse = PutRulesBatchResponses[keyof PutRulesBatchResponses];
+
+export type GetContentTypeRulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        roleAlias?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/content-types';
+};
+
+export type GetContentTypeRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ContentTypeRuleResponseModel>;
+};
+
+export type GetContentTypeRulesResponse = GetContentTypeRulesResponses[keyof GetContentTypeRulesResponses];
+
+export type GetContentTypeRulesForPathData = {
+    body?: never;
+    path?: never;
+    query?: {
+        nodeKey?: string;
+        verb?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/for-path';
+};
+
+export type GetContentTypeRulesForPathErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesForPathResponses = {
+    /**
+     * OK
+     */
+    200: ContentTypeRulesForPathResponseModel;
+};
+
+export type GetContentTypeRulesForPathResponse = GetContentTypeRulesForPathResponses[keyof GetContentTypeRulesForPathResponses];
 
 export type GetStartNodesForUserData = {
     body?: never;

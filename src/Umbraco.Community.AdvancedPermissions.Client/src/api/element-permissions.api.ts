@@ -136,7 +136,7 @@ export async function saveElementPermissions(
 /**
  * Saves several library node-and-user-group pairs at once, all or nothing.
  *
- * Mirrors `savePermissionsBatch` in `advanced-permissions.api.ts` and shares its request, conflict and
+ * Mirrors `saveRules` in `advanced-permissions.api.ts` and shares its request, conflict and
  * result shapes (the server reuses them for the library family): resolves with `ok: false` and the
  * conflicting pairs when the server refuses, rather than throwing, because a conflict is an expected
  * answer this feature exists to produce, not a failure. A `409` that arrives without a `conflicts`

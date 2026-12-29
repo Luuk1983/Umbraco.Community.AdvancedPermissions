@@ -13,7 +13,7 @@ namespace Umbraco.Community.AdvancedPermissions.Tests;
 /// permissions) are privilege-escalation primitives. Those must stay gated on
 /// <see cref="AuthorizationPolicies.SectionAccessUsers"/>.
 ///
-/// The one exception is <see cref="ElementPermissionsEffectiveController.GetEffectiveForCurrentUser"/>
+/// Two endpoints are exempt. The first is <see cref="ElementPermissionsEffectiveController.GetEffectiveForCurrentUser"/>
 /// (<c>GET /element/effective/current-user</c>): it is the seam the replacement element/element-folder
 /// permission conditions call to decide whether the current user may act on a library node. Gating it on
 /// Users-section access meant any content editor without that section got a 403, the conditions denied
@@ -22,6 +22,9 @@ namespace Umbraco.Community.AdvancedPermissions.Tests;
 ///
 /// (Documents are unaffected in v18: their condition uses Umbraco's native per-document current-user
 /// endpoint, which is routed through <c>IContentPermissionService</c> and is not Users-section-gated.)
+///
+/// The second is <see cref="AdvancedPermissionsNewPageController"/>, which tells an editor who is creating a page
+/// whether it can be published. It only answers for the current user.
 ///
 /// The gate was previously an <see cref="AuthorizeAttribute"/> on
 /// <see cref="AdvancedPermissionsControllerBase"/>, which inherits to every endpoint and cannot be
@@ -61,6 +64,13 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     }
 
     /// <summary>
+    /// Everybody who creates pages needs this one, with or without the Users section.
+    /// </summary>
+    [Fact]
+    public void NewPageController_IsNotSectionGated() =>
+        Assert.False(TypeIsSectionGated(typeof(AdvancedPermissionsNewPageController)));
+
+    /// <summary>
     /// The management controllers must be gated on Users-section access: they power the package's
     /// management UIs and expose the mutating (save/delete) endpoints.
     /// </summary>
@@ -77,6 +87,7 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
     [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
     [InlineData(typeof(ElementPermissionsRuleTreeController))]
+    [InlineData(typeof(AdvancedPermissionsRulesController))]
     public void ManagementControllers_AreSectionGated(Type controllerType) =>
         Assert.True(
             TypeIsSectionGated(controllerType),
@@ -125,6 +136,7 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
     [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
     [InlineData(typeof(ElementPermissionsRuleTreeController))]
+    [InlineData(typeof(AdvancedPermissionsRulesController))]
     public void ConcreteControllers_DeriveFromBase(Type controllerType) =>
         Assert.True(
             typeof(AdvancedPermissionsControllerBase).IsAssignableFrom(controllerType),

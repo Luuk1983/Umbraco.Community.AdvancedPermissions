@@ -56,5 +56,5 @@ Every release on the
 CycloneDX SBOM per package attached, as `<package id>.<version>.cdx.json`. It lists what the package
 brings with it, at the versions it was built and tested against. That includes the JavaScript bundled
 inside it, which NuGet's dependency list does not show: today only `marked`, which renders the in-app
-help. A version published without a GitHub release (a 19.x prerelease) keeps its SBOMs on the
+help. A version published without a GitHub release (a prerelease) keeps its SBOMs on the
 workflow run that published it.

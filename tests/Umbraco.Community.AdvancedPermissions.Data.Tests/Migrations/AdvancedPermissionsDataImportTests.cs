@@ -79,6 +79,30 @@ public sealed class AdvancedPermissionsDataImportTests : IAsyncLifetime
         await _connection.DisposeAsync();
     }
 
+    /// <summary>
+    /// Without general rules, but with a rule for one document type, the package is in use. Importing would give
+    /// every group its native permissions back.
+    /// </summary>
+    [Fact]
+    public async Task HandleAsync_OnlyRulesForADocumentType_ImportsNothing()
+    {
+        _dbContext.DocTypePermissions.Add(new DocTypePermissionEntity
+        {
+            Id = Guid.NewGuid(),
+            NodeKey = AdvancedPermissionsConstants.VirtualRootNodeKey,
+            ContentTypeKey = Guid.NewGuid(),
+            RoleAlias = "editors",
+            Verb = ContentTypeRuleVerbs.All[0],
+            State = PermissionState.Allow,
+            Scope = PermissionScope.ThisNodeAndDescendants,
+        });
+        await _dbContext.SaveChangesAsync();
+
+        await CreateHandler().HandleAsync(RunNotification(), CancellationToken.None);
+
+        Assert.Empty(await _dbContext.Permissions.ToListAsync());
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

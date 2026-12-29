@@ -39,6 +39,11 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <DeterministicSourcePaths Condition="'$(GITHUB_ACTIONS)' == 'true'">true</DeterministicSourcePaths>
 
+    <!-- Compares the packed assemblies with the latest release of this major, and fails the pack when a
+         member something was compiled against is gone or changed. Raise the version after each release. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>17.5.3</PackageValidationBaselineVersion>
+
     <!-- Bundle project-referenced DLLs into this package instead of declaring them as NuGet dependencies -->
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>

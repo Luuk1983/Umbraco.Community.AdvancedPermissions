@@ -135,7 +135,10 @@ public static class ResolutionEngine
                     IsExplicit: depth == 0,
                     SourceNodeKey: nodeKey,
                     SourceScope: entry.Scope,
-                    IsPriorityOverride: entry.IsPriorityOverride);
+                    IsPriorityOverride: entry.IsPriorityOverride)
+                {
+                    ContentTypeKey = entry.ContentTypeKey,
+                };
             }
         }
 
@@ -158,7 +161,10 @@ public static class ResolutionEngine
                 IsExplicit: false,
                 SourceNodeKey: AdvancedPermissionsConstants.VirtualRootNodeKey,
                 SourceScope: entry.Scope,
-                IsPriorityOverride: entry.IsPriorityOverride);
+                IsPriorityOverride: entry.IsPriorityOverride)
+            {
+                ContentTypeKey = entry.ContentTypeKey,
+            };
         }
 
         return null;
@@ -260,5 +266,8 @@ public static class ResolutionEngine
             SourceNodeKey: r.SourceNodeKey,
             SourceScope: r.SourceScope,
             IsFromGroupDefault: r.SourceNodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey,
-            IsPriorityOverride: r.IsPriorityOverride);
+            IsPriorityOverride: r.IsPriorityOverride)
+        {
+            ContentTypeKey = r.ContentTypeKey,
+        };
 }

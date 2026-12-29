@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Api.Management.Controllers;
 using Umbraco.Cms.Api.Management.Routing;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
 
@@ -33,16 +35,22 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
     /// <param name="nodeKey">The key of the target content node.</param>
     /// <param name="entityService">The Umbraco entity service.</param>
     /// <returns>An ordered list of node keys from root to the target node (inclusive).</returns>
-    protected static IReadOnlyList<Guid> BuildPathFromRoot(Guid nodeKey, IEntityService entityService)
-    {
-        var paths = entityService.GetAllPaths(UmbracoObjectTypes.Document, nodeKey);
-        var pathEntry = paths.FirstOrDefault();
-        if (pathEntry is null)
-        {
-            return [];
-        }
+    protected internal static IReadOnlyList<Guid> BuildPathFromRoot(Guid nodeKey, IEntityService entityService) =>
+        GetDocumentPath(nodeKey, entityService) is { } path ? BuildPathFromRoot(path, entityService, out _) : [];
 
-        var pathIds = pathEntry.Path
+    /// <summary>
+    /// Builds an ordered list of content node keys from the tree root to (and including) the node a
+    /// materialised path ends at, and gives the document type of that node, which comes along with the
+    /// nodes. For callers that already read the path.
+    /// </summary>
+    /// <param name="path">The document's materialised path, e.g. <c>-1,1050,1063</c>.</param>
+    /// <param name="entityService">The Umbraco entity service.</param>
+    /// <param name="contentTypeKey">The document type of the last node, if known.</param>
+    /// <returns>An ordered list of node keys from root to the target node (inclusive).</returns>
+    protected static IReadOnlyList<Guid> BuildPathFromRoot(string path, IEntityService entityService, out Guid? contentTypeKey)
+    {
+        contentTypeKey = null;
+        var pathIds = path
             .Split(',')
             .Select(s => int.TryParse(s, out var id) ? id : 0)
             .Where(id => id > 0)
@@ -53,16 +61,17 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
             return [];
         }
 
-        var idToKey = entityService
+        var idToNode = entityService
             .GetAll(UmbracoObjectTypes.Document, pathIds)
-            .ToDictionary(e => e.Id, e => e.Key);
+            .ToDictionary(e => e.Id);
 
         var result = new List<Guid>(pathIds.Length);
         foreach (var id in pathIds)
         {
-            if (idToKey.TryGetValue(id, out var key))
+            if (idToNode.TryGetValue(id, out IEntitySlim? node))
             {
-                result.Add(key);
+                result.Add(node.Key);
+                contentTypeKey = ContentTypeOfNodeCache.ContentTypeOf(node);
             }
         }
 
@@ -147,5 +156,8 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
             r.SourceNodeKey,
             r.SourceScope?.ToString(),
             r.IsFromGroupDefault,
-            r.IsPriorityOverride);
+            r.IsPriorityOverride)
+        {
+            ContentTypeKey = r.ContentTypeKey,
+        };
 }

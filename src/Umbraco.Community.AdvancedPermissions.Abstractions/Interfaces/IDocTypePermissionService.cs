@@ -160,4 +160,42 @@ public interface IDocTypePermissionService
     Task SaveManyAsync(
         IReadOnlyList<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Does what <c>SaveManyAsync</c> does, but leaves the entries with certain verbs alone: they are not
+    /// removed, not part of the stamp and not in a reported conflict.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Create rules and rules for one document type are stored under the same key. Whoever edits one of the two
+    /// passes the verbs of the other, or the save would remove what it never read.
+    /// </para>
+    /// <para>
+    /// The default implementation is for an implementation written before this member existed: it reads what is
+    /// stored under those verbs, and saves it along through <c>SaveManyAsync</c>. Implement this member to do both
+    /// in one transaction.
+    /// </para>
+    /// </remarks>
+    /// <param name="batch">
+    /// The triple, replacement entries and expected stamp for each. The stamp is over the entries without the
+    /// verbs that are left alone.
+    /// </param>
+    /// <param name="keptVerbs">The verbs to leave alone.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <exception cref="Exceptions.DocTypePermissionConcurrencyException">
+    /// One or more triples supplied an expected stamp that no longer matches the stored entries. Nothing was
+    /// written.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// A triple is in the batch more than once, or an entry has one of the verbs to leave alone.
+    /// </exception>
+    Task SaveManyAsync(
+        IReadOnlyList<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        IReadOnlyCollection<string> keptVerbs,
+        CancellationToken cancellationToken = default) =>
+        KeptVerbsFallback.SaveManyAsync(
+            batch,
+            keptVerbs,
+            (roleAlias, contentTypeKey) => GetEditorEntriesAsync(roleAlias, contentTypeKey, cancellationToken),
+            completed => SaveManyAsync(completed, cancellationToken));
 }

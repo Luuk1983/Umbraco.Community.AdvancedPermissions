@@ -32,4 +32,11 @@ public sealed record PermissionReasoning(
     Guid SourceNodeKey,
     PermissionScope? SourceScope,
     bool IsFromGroupDefault,
-    bool IsPriorityOverride = false);
+    bool IsPriorityOverride = false)
+{
+    /// <summary>
+    /// The document type the contributing rule is limited to, or <see langword="null"/> for a rule for every
+    /// document type.
+    /// </summary>
+    public Guid? ContentTypeKey { get; init; }
+}

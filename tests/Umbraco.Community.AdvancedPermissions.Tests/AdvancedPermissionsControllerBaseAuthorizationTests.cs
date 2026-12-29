@@ -22,6 +22,9 @@ namespace Umbraco.Community.AdvancedPermissions.Tests;
 /// <c>IContentPermissionService</c> and is not Users-section-gated, so the package's own endpoint no
 /// longer needs the exception.
 ///
+/// One endpoint is exempt: <see cref="AdvancedPermissionsNewPageController"/>, which tells an editor who is creating a page
+/// whether it can be published. It only answers for the current user.
+///
 /// The gate was previously an <see cref="AuthorizeAttribute"/> on
 /// <see cref="AdvancedPermissionsControllerBase"/>, which inherits to every endpoint and cannot be
 /// removed by a derived controller — hence it is now applied per management controller/action
@@ -60,6 +63,13 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     }
 
     /// <summary>
+    /// Everybody who creates pages needs this one, with or without the Users section.
+    /// </summary>
+    [Fact]
+    public void NewPageController_IsNotSectionGated() =>
+        Assert.False(TypeIsSectionGated(typeof(AdvancedPermissionsNewPageController)));
+
+    /// <summary>
     /// The management controllers must be gated on Users-section access: they power the package's
     /// management UIs and (for the permission controller) expose mutating endpoints.
     /// </summary>
@@ -72,6 +82,7 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(DocTypePermissionsController))]
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
     [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
+    [InlineData(typeof(AdvancedPermissionsRulesController))]
     public void ManagementControllers_AreSectionGated(Type controllerType) =>
         Assert.True(
             TypeIsSectionGated(controllerType),
@@ -112,6 +123,7 @@ public sealed class AdvancedPermissionsControllerBaseAuthorizationTests
     [InlineData(typeof(DocTypePermissionsController))]
     [InlineData(typeof(AdvancedPermissionsStartNodesController))]
     [InlineData(typeof(AdvancedPermissionsRuleTreeController))]
+    [InlineData(typeof(AdvancedPermissionsRulesController))]
     public void ConcreteControllers_DeriveFromBase(Type controllerType) =>
         Assert.True(
             typeof(AdvancedPermissionsControllerBase).IsAssignableFrom(controllerType),

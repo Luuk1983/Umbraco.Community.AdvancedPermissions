@@ -35,6 +35,30 @@ public sealed class DocTypePermissionService(
     ILogger<DocTypePermissionService> logger)
     : IDocTypePermissionService
 {
+    private readonly AdvancedPermissionCache? _permissionCache;
+
+    /// <summary>
+    /// Creates the service with the cache of resolved content permissions, which a save that replaces rules for
+    /// one document type makes outdated. The one the container uses.
+    /// </summary>
+    /// <param name="repository">The doc-type permission repository.</param>
+    /// <param name="resolver">The pure doc-type permission resolver.</param>
+    /// <param name="userService">The Umbraco user service used to look up group memberships.</param>
+    /// <param name="cache">The two-level doc-type permission cache.</param>
+    /// <param name="eventAggregator">Used to publish a notification after a write.</param>
+    /// <param name="logger">Used to record a notification handler's failure.</param>
+    /// <param name="permissionCache">The cache of resolved content permissions.</param>
+    public DocTypePermissionService(
+        IDocTypePermissionRepository repository,
+        IDocTypePermissionResolver resolver,
+        IUserService userService,
+        DocTypePermissionCache cache,
+        IEventAggregator eventAggregator,
+        ILogger<DocTypePermissionService> logger,
+        AdvancedPermissionCache permissionCache)
+        : this(repository, resolver, userService, cache, eventAggregator, logger) =>
+        _permissionCache = permissionCache;
+
     /// <inheritdoc />
     public async Task<EffectivePermission> ResolveCreateAsync(
         Guid userKey,
@@ -139,6 +163,7 @@ public sealed class DocTypePermissionService(
 
         cache.InvalidateRoleEntries(roleAlias);
         cache.InvalidateAllResolved();
+        _permissionCache?.InvalidateAllResolved();
 
         // Strictly after invalidation, for the reason set out on AdvancedPermissionService: a
         // handler that refetched on this while the cache still held the old value would read the
@@ -149,8 +174,15 @@ public sealed class DocTypePermissionService(
     }
 
     /// <inheritdoc />
+    public Task SaveManyAsync(
+        IReadOnlyList<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        CancellationToken cancellationToken = default) =>
+        SaveManyAsync(batch, [], cancellationToken);
+
+    /// <inheritdoc />
     public async Task SaveManyAsync(
         IReadOnlyList<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        IReadOnlyCollection<string> keptVerbs,
         CancellationToken cancellationToken = default)
     {
         // Nothing was written, so nothing is stale — skip the transaction and the L2 flush.
@@ -159,11 +191,12 @@ public sealed class DocTypePermissionService(
             return;
         }
 
-        await repository.SaveManyAsync(
-            batch.Select(b => (b.NodeKey, b.RoleAlias, b.ContentTypeKey,
-                (IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)>)b.Entries,
-                b.ExpectedStamp)),
-            cancellationToken);
+        var triples = batch.Select(b => (b.NodeKey, b.RoleAlias, b.ContentTypeKey,
+            (IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)>)b.Entries,
+            b.ExpectedStamp));
+        await (keptVerbs.Count == 0
+            ? repository.SaveManyAsync(triples, cancellationToken)
+            : repository.SaveManyAsync(triples, keptVerbs, cancellationToken));
 
         // Invalidated once for the whole batch rather than per triple: L2 is dropped wholesale
         // anyway, and doing it per triple would drop it N times for no further effect.
@@ -173,6 +206,13 @@ public sealed class DocTypePermissionService(
         }
 
         cache.InvalidateAllResolved();
+
+        // Only when rules for one document type can have been among what was replaced: create rules are no part
+        // of the resolved permissions.
+        if (!ContentTypeRuleVerbs.All.All(keptVerbs.Contains))
+        {
+            _permissionCache?.InvalidateAllResolved();
+        }
 
         // Again strictly after invalidation, and one notification per triple so a handler sees the
         // same granularity it would from a single save. Each publish is wrapped individually

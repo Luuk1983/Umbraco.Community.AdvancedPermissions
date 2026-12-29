@@ -116,3 +116,42 @@ export const permissionTableStyles = [treeCellStyles, css`
     outline-offset: 1px;
   }
 `];
+
+/** The width of a table with a column "Applies to", below which it scrolls. */
+const APPLIES_TO_TABLE = 1000;
+
+/** How much of that the names get, in percent. */
+const APPLIES_TO_NAMES = 27;
+
+/**
+ * Styles for a table where a node can have several rules, each on a row of its own. A second column says what
+ * the rule applies to. Goes with {@link permissionTableStyles}; the tables without that column don't use it.
+ */
+export const appliesToStyles = css`
+  :host {
+    --uap-table-min-width: ${APPLIES_TO_TABLE}px;
+    --uap-name-width: ${APPLIES_TO_NAMES}%;
+  }
+
+  th.for-header { width: 160px; padding-left: 0; text-align: left; color: var(--uui-color-text, #333); }
+  td.for-cell { padding: 0 8px 0 0; background-color: var(--uui-color-surface, #fff); }
+
+  /* Next to the names, which are this wide whenever there is something to scroll. */
+  .for-header, .for-cell {
+    position: sticky;
+    left: ${(APPLIES_TO_TABLE * APPLIES_TO_NAMES) / 100}px;
+    z-index: 1;
+  }
+  /* The two together would leave little to scroll. */
+  @media (max-width: 999px) {
+    .for-header, .for-cell { position: static; }
+  }
+
+  /* Cut off rather than wider, so that the columns are the same for every name. */
+  .for-name { display: flex; align-items: center; min-width: 0; height: var(--uui-size-12, 36px); white-space: nowrap; }
+  .for-name .node-button { max-width: 100%; }
+  .for-name umb-icon { flex: none; margin-right: var(--uui-size-2, 6px); font-size: 15px; }
+
+  /* The rules of one node belong together: no line between them below the name. */
+  .more-rules td.node-cell { border-bottom-color: transparent; }
+`;

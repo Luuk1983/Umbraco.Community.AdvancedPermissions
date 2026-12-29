@@ -114,7 +114,7 @@ public sealed class AdvancedPermissionsPermissionController(
             return ForbiddenToManage(request.RoleAlias, request.NodeKey);
         }
 
-        if (!TryMapEntries(request.Entries, out var mapped, out var problem))
+        if (!PermissionSaveRequests.TryMapEntries(request.Entries, AdvancedPermissionsConstants.AllVerbs, "permission verb", out var mapped, out var problem))
         {
             return BadRequest(problem);
         }
@@ -182,7 +182,7 @@ public sealed class AdvancedPermissionsPermissionController(
 
         foreach (var node in request.Nodes)
         {
-            if (!TryMapEntries(node.Entries, out var mapped, out var problem))
+            if (!PermissionSaveRequests.TryMapEntries(node.Entries, AdvancedPermissionsConstants.AllVerbs, "permission verb", out var mapped, out var problem))
             {
                 return BadRequest(problem);
             }
@@ -252,63 +252,6 @@ public sealed class AdvancedPermissionsPermissionController(
                     c.CurrentEntries.Select(MapEntry).ToList(),
                     c.CurrentStamp))
                 .ToList()));
-
-    /// <summary>
-    /// Validates and maps the entries of one save, or produces the problem describing why it
-    /// cannot be mapped.
-    /// </summary>
-    /// <param name="items">The raw entries from the request.</param>
-    /// <param name="mapped">The mapped entries, when validation succeeds.</param>
-    /// <param name="problem">The problem to return, when it does not.</param>
-    /// <returns><see langword="true"/> when every entry is valid.</returns>
-    private static bool TryMapEntries(
-        IReadOnlyList<SavePermissionEntryItem> items,
-        out List<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> mapped,
-        out ProblemDetails? problem)
-    {
-        mapped = [];
-        problem = null;
-
-        foreach (var entry in items)
-        {
-            if (!Enum.TryParse<PermissionState>(entry.State, ignoreCase: true, out var state))
-            {
-                problem = new ProblemDetails
-                {
-                    Title = "Invalid state",
-                    Detail = $"'{entry.State}' is not a valid permission state. Use 'Allow' or 'Deny'.",
-                    Status = StatusCodes.Status400BadRequest,
-                };
-                return false;
-            }
-
-            if (!Enum.TryParse<PermissionScope>(entry.Scope, ignoreCase: true, out var scope))
-            {
-                problem = new ProblemDetails
-                {
-                    Title = "Invalid scope",
-                    Detail = $"'{entry.Scope}' is not a valid permission scope. Use 'ThisNodeOnly', 'ThisNodeAndDescendants', or 'DescendantsOnly'.",
-                    Status = StatusCodes.Status400BadRequest,
-                };
-                return false;
-            }
-
-            if (!AdvancedPermissionsConstants.AllVerbs.Contains(entry.Verb, StringComparer.Ordinal))
-            {
-                problem = new ProblemDetails
-                {
-                    Title = "Invalid verb",
-                    Detail = $"'{entry.Verb}' is not a recognized permission verb.",
-                    Status = StatusCodes.Status400BadRequest,
-                };
-                return false;
-            }
-
-            mapped.Add((entry.Verb, state, scope, entry.IsPriorityOverride));
-        }
-
-        return true;
-    }
 
     /// <summary>
     /// Gets the inheritance path from virtual root to a target node, along with all stored

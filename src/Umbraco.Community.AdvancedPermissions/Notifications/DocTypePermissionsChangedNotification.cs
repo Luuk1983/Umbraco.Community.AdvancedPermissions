@@ -17,4 +17,15 @@ namespace Umbraco.Community.AdvancedPermissions.Notifications;
 public sealed record DocTypePermissionsChangedNotification(
     Guid NodeKey,
     string RoleAlias,
-    IReadOnlyList<Guid> ContentTypeKeys) : INotification;
+    IReadOnlyList<Guid> ContentTypeKeys) : INotification
+{
+    /// <summary>
+    /// The verbs that were stored, when the change is to a rule for one document type: verbs of
+    /// <c>ContentTypeRuleVerbs</c>. Empty for a create rule, and when a rule was removed.
+    /// </summary>
+    /// <remarks>
+    /// A rule for one document type changes permissions, so it also raises
+    /// <see cref="AdvancedPermissionsChangedNotification"/>, with the ordinary verbs.
+    /// </remarks>
+    public IReadOnlyList<string> Verbs { get; init; } = [];
+}

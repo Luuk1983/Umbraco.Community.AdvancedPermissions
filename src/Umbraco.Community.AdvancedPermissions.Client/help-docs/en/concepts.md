@@ -22,9 +22,16 @@ Every entry carries a **scope** that controls how far it reaches:
 - **This Node and Descendants** — applies to the node and everything beneath it.
 - **Descendants Only** — applies to the children but not the node itself.
 
-In the Content Permissions Editor you set this with two columns: **This page** and **Pages below**. "Same as this page" is one entry for both. If the two differ, each side gets an entry of its own.
+In the Content Permissions Editor you set this with two columns: **This node** and **Descendants**. "Same as this node" is one entry for both. If the two differ, each side gets an entry of its own.
 
 This lets you express patterns like "lock the branch root, but leave everything beneath it open".
+
+<a id="page-types"></a>
+## Rules for one page type
+
+In the Content Permissions Editor a rule can also be limited to one **page type**, which is what Umbraco calls a document type. Such a rule is about the descendants of that type, however deep, or about the whole site when it is set in the Default permissions. It never counts for the node it is set on.
+
+For the pages it reaches, it is an **inherited** entry like any other. The closest entry of a group counts, and on the same node the rule for the page type goes before the rule for all page types.
 
 <a id="default-row"></a>
 ## The Default permissions
@@ -52,6 +59,8 @@ When deciding whether a user has a permission on a node, the package gathers eve
 2. **Explicit Allow** overrides any inherited permission.
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
+
+A rule for one page type is always inherited, so anything set on the node itself goes before it.
 
 If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited.
 

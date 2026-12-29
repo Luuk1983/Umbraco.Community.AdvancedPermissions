@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Umbraco.Cms.Core.Events;
+using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
@@ -111,6 +112,20 @@ public sealed class UserGroupPermissionSeederTests : IAsyncLifetime
         Assert.Equal(AdvancedPermissionsConstants.VerbRead, verbs[0]);
     }
 
+    /// <summary>
+    /// "Not set" for everything is a choice as well, whether or not the group has rules for one document type. Only
+    /// a group that is being created starts with permissions, never one that is saved again, for example renamed.
+    /// </summary>
+    [Fact]
+    public async Task Handle_ExistingGroupWithNothingSet_SeedsNothing()
+    {
+        var group = BuildGroup("editors", [AdvancedPermissionsConstants.VerbUpdate, AdvancedPermissionsConstants.VerbPublish], isNew: false);
+
+        await CreateHandler().HandleAsync(Saved(group), CancellationToken.None);
+
+        Assert.Empty(await StoredVerbsAsync("editors"));
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private UserGroupPermissionSeeder CreateHandler() =>
@@ -125,11 +140,13 @@ public sealed class UserGroupPermissionSeederTests : IAsyncLifetime
             .ToListAsync();
     }
 
-    private static IUserGroup BuildGroup(string alias, IEnumerable<string> permissions)
+    private static IUserGroup BuildGroup(string alias, IEnumerable<string> permissions, bool isNew = true)
     {
         var group = Substitute.For<IUserGroup>();
         group.Alias.Returns(alias);
         group.Permissions.Returns(new HashSet<string>(permissions, StringComparer.Ordinal));
+        // How Umbraco leaves a group it has just inserted: the id was set by that save.
+        group.WasPropertyDirty(nameof(IEntity.Id)).Returns(isNew);
         return group;
     }
 

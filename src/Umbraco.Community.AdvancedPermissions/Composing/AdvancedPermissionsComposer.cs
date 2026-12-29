@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Api.Common.OpenApi;
@@ -131,6 +132,14 @@ public sealed class AdvancedPermissionsComposer : IComposer
         builder.Services.AddSingleton<DocTypePermissionCache>();
         builder.Services.AddSingleton<IDocTypePermissionService, DocTypePermissionService>();
 
+        // The same service for the endpoints about create rules, which must not notice the rules for one document
+        // type in the same table. It wraps whatever is registered above, also a replacement.
+        builder.Services.AddKeyedSingleton<IDocTypePermissionService, CreateRuleService>(CreateRuleService.ServiceKey);
+
+        // Saves general rules and rules for one document type together
+        builder.Services.AddSingleton<IPermissionRuleRepository, PermissionRuleRepository>();
+        builder.Services.AddSingleton<PermissionRuleService>();
+
         // Start nodes for the viewers (issue #66): reads Umbraco's combined start nodes, never enforces.
         builder.Services.AddSingleton<IStartNodeAccessService, StartNodeAccessService>();
 
@@ -147,6 +156,9 @@ public sealed class AdvancedPermissionsComposer : IComposer
         // Register the IContentTypeFilter that enforces doc-type create restrictions in
         // Umbraco's allowed-children / allowed-at-root pipelines.
         builder.ContentTypeFilters().Append<DocTypeCreateContentTypeFilter>();
+
+        // "Save and publish" on a new page: Umbraco asks about the page above, not about the type of the new one.
+        builder.Services.Configure<MvcOptions>(options => options.Conventions.Add(new NewPagePublishConvention()));
 
         // Server events: publish this package's changes on Umbraco's built-in hub. The authorizer
         // is what makes the sources reachable at all — core delivers no source that no authorizer

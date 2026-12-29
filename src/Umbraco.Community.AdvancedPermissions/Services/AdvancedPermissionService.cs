@@ -4,6 +4,7 @@ using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Core.Models;
 using Umbraco.Community.AdvancedPermissions.Notifications;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Services;
 
@@ -18,6 +19,10 @@ namespace Umbraco.Community.AdvancedPermissions.Services;
 /// This service is the main entry point for the permission resolution pipeline.
 /// It integrates a two-level cache: L1 (stored entries per role) and L2 (resolved
 /// permissions per user+node). See <see cref="AdvancedPermissionCache"/> for details.
+/// </para>
+/// <para>
+/// Rules for one document type only take part when the service is created with the longer constructor, which is
+/// the one the container uses. The shorter one is what earlier releases had; it resolves as they did.
 /// </para>
 /// </remarks>
 /// <param name="repository">The repository for reading and writing raw permission entries.</param>
@@ -41,6 +46,35 @@ public sealed class AdvancedPermissionService(
     ILogger<AdvancedPermissionService> logger)
     : IAdvancedPermissionService
 {
+    private readonly ContentTypeRuleSource? _contentTypeRules;
+
+    /// <summary>
+    /// Creates the service with rules for one document type.
+    /// </summary>
+    /// <param name="repository">The repository for reading and writing raw permission entries.</param>
+    /// <param name="resolver">The pure resolver that applies inheritance and priority rules.</param>
+    /// <param name="userService">The Umbraco user service used to look up user group memberships.</param>
+    /// <param name="cache">The two-level permission cache.</param>
+    /// <param name="eventAggregator">Used to publish a notification after a write.</param>
+    /// <param name="logger">Used to record a notification handler's failure.</param>
+    /// <param name="docTypeRepository">The store the rules for one document type are in.</param>
+    /// <param name="docTypeCache">The cache of that store, shared with the create rules.</param>
+    /// <param name="entityService">Umbraco's entity service, for the document type of a page nobody loaded yet.</param>
+    /// <param name="appCaches">Umbraco's application caches, which hold the document type of pages.</param>
+    public AdvancedPermissionService(
+        IAdvancedPermissionRepository repository,
+        IPermissionResolver resolver,
+        IUserService userService,
+        AdvancedPermissionCache cache,
+        IEventAggregator eventAggregator,
+        ILogger<AdvancedPermissionService> logger,
+        IDocTypePermissionRepository docTypeRepository,
+        DocTypePermissionCache docTypeCache,
+        IEntityService entityService,
+        AppCaches appCaches)
+        : this(repository, resolver, userService, cache, eventAggregator, logger) =>
+        _contentTypeRules = new ContentTypeRuleSource(docTypeRepository, docTypeCache, entityService, appCaches);
+
     /// <inheritdoc />
     public async Task<EffectivePermission> ResolveAsync(
         Guid userKey,
@@ -71,7 +105,9 @@ public sealed class AdvancedPermissionService(
             return FilterVerbs(cached, verbs);
         }
 
-        var context = await BuildUserContextAsync(userKey, nodeKey, pathFromRoot, cancellationToken);
+        var context = await CompleteContextAsync(
+            await BuildUserContextAsync(userKey, nodeKey, pathFromRoot, cancellationToken),
+            cancellationToken);
 
         // Always resolve ALL verbs when caching — never cache a partial result
         var all = resolver.ResolveAll(context, AdvancedPermissionsConstants.AllVerbs);
@@ -122,7 +158,44 @@ public sealed class AdvancedPermissionService(
             StoredEntries: storedEntries);
 
         var verbList = verbs ?? AdvancedPermissionsConstants.AllVerbs;
-        return resolver.ResolveAll(context, verbList);
+        return resolver.ResolveAll(await CompleteContextAsync(context, cancellationToken), verbList);
+    }
+
+    /// <summary>
+    /// Resolves one permission for a page that doesn't exist yet, as far as a rule for its document type has a say
+    /// in it.
+    /// </summary>
+    /// <param name="userKey">The user.</param>
+    /// <param name="parentPath">The path to the page above it, from the root. Empty at the top of the tree.</param>
+    /// <param name="contentTypeKey">The document type of the new page.</param>
+    /// <param name="verb">The permission.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>
+    /// The result, or <see langword="null"/> when no rule for the document type is about this permission here. What
+    /// Umbraco decides for a new page is then left as it is.
+    /// </returns>
+    internal async Task<EffectivePermission?> ResolveForNewPageAsync(
+        Guid userKey,
+        IReadOnlyList<Guid> parentPath,
+        Guid contentTypeKey,
+        string verb,
+        CancellationToken cancellationToken = default)
+    {
+        if (_contentTypeRules is null || !ContentTypeRuleVerbs.TryGetStoredVerb(verb, out var storedVerb))
+        {
+            return null;
+        }
+
+        // A key of its own, and nothing is cached: the page may never be made.
+        var newPage = Guid.NewGuid();
+        var context = await _contentTypeRules.CompleteAsync(
+            await BuildUserContextAsync(userKey, newPage, [.. parentPath, newPage], cancellationToken),
+            contentTypeKey,
+            cancellationToken);
+
+        return context.ContentTypeEntries.Any(rule => rule.Verb == storedVerb)
+            ? resolver.Resolve(context, verb)
+            : null;
     }
 
     /// <summary>
@@ -289,6 +362,18 @@ public sealed class AdvancedPermissionService(
                 notification.RoleAlias);
         }
     }
+
+    /// <summary>
+    /// Adds the rules for the page's document type to a resolution, right before the permissions of a node are
+    /// resolved. Not called when the answer comes from the cache.
+    /// </summary>
+    /// <param name="context">The context, with the general rules.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>The context to resolve with. The one that came in when no such rule can reach the page.</returns>
+    private Task<PermissionResolutionContext> CompleteContextAsync(
+        PermissionResolutionContext context,
+        CancellationToken cancellationToken) =>
+        _contentTypeRules?.CompleteAsync(context, cancellationToken) ?? Task.FromResult(context);
 
     /// <summary>
     /// Builds the <see cref="PermissionResolutionContext"/> for a given user and node by loading

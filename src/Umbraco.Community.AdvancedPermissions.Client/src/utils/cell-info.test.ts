@@ -19,4 +19,19 @@ describe('scopeStateInfo', () => {
       }
     }
   });
+
+  it('marks the node itself as not applicable where a rule only counts below it', () => {
+    const below: ScopeLayout = { ...FULL, nodeApplicable: false };
+    expect(scopeStateInfo(state({ nodeState: 'allow' }), below))
+      .toMatchObject({ split: true, nodeNa: true, descClass: 'allow', descOverride: false });
+    expect(scopeStateInfo(state({ nodeState: 'deny', nodeOverride: true }), below))
+      .toMatchObject({ split: true, nodeNa: true, descClass: 'deny', descOverride: true });
+    expect(scopeStateInfo(state({}), below)).toMatchObject({ nodeNa: true, descClass: 'inherit' });
+  });
+
+  it('is one block for such a rule in the default permissions, where it covers every page', () => {
+    const info = scopeStateInfo(state({ nodeState: 'deny' }), { ...FULL, isVirtualRoot: true, nodeApplicable: false });
+    expect(info).toMatchObject({ split: false, nodeClass: 'deny' });
+    expect(info.nodeNa).toBeUndefined();
+  });
 });

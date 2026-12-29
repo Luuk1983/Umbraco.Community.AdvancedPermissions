@@ -65,6 +65,8 @@ export interface ReasoningStep {
   isFromGroupDefault: boolean;
   /** True if this contribution came from an entry flagged with priority override. */
   isPriorityOverride: boolean;
+  /** The document type the contributing rule is limited to; null for a rule for every document type. */
+  contentTypeKey?: string | null;
 }
 
 /** Fully resolved permission for a single verb at a node, with reasoning. */
@@ -200,6 +202,49 @@ export interface BatchSaveNode {
   expectedStamp: string | undefined;
 }
 
+/** A role's stored rule for one document type on a node. */
+export interface ContentTypeRule {
+  /** The content node key, or VIRTUAL_ROOT_NODE_KEY for the defaults. */
+  nodeKey: string;
+  /** The document type. */
+  contentTypeKey: string;
+  /** The name of the document type. */
+  name: string;
+  /** The icon of the document type, if it has one. */
+  icon: string | null;
+  /** The stored entries, with the ordinary verbs. */
+  entries: PermissionEntry[];
+  /** The concurrency stamp of the entries. */
+  stamp: string;
+}
+
+/** The rules for one document type that take part in one permission on a node. */
+export interface ContentTypeRulesForPath {
+  /** The document type of the node, or null when it has none. */
+  contentTypeKey: string | null;
+  /** The name of that document type. */
+  contentTypeName: string | null;
+  /** The entries above the node and in the defaults, of every role. */
+  entries: PermissionEntry[];
+}
+
+/** One rule in a save of rules, with the stamp the client read. */
+export interface SaveRule extends BatchSaveNode {
+  /** The document type the rule is for, or null for the general rule. */
+  contentTypeKey: string | null;
+}
+
+/** One rule the server refused because its stored entries moved. */
+export interface SaveRuleConflict extends BatchSaveConflict {
+  /** The document type the rule is for. Null or absent for the general rule. */
+  contentTypeKey?: string | null;
+}
+
+/** The result of a save of rules: either everything was written, or the server named what moved. */
+export type SaveRulesResult =
+  | { ok: true }
+  | { ok: false; conflicts: SaveRuleConflict[] };
+
 /** One pair's new stamp after a successful batch save. */
 export interface BatchSavedStamp {
   /** The content node key. */
@@ -221,8 +266,3 @@ export interface BatchSaveConflict {
   /** The stamp of `currentEntries`, so a resolved conflict can retry without a further read. */
   currentStamp: string;
 }
-
-/** The result of a batch save: either it wrote, or it named what moved. */
-export type BatchSaveResult =
-  | { ok: true; stamps: ReadonlyMap<string, string> }
-  | { ok: false; conflicts: BatchSaveConflict[] };

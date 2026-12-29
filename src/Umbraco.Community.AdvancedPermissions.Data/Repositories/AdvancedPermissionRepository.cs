@@ -261,31 +261,7 @@ public sealed class AdvancedPermissionRepository(IDbContextFactory<AdvancedPermi
 
         foreach (var (nodeKey, roleAlias, entries, _) in pairs)
         {
-            // Remove all existing entries for this node+role combination in a single DELETE
-            // statement, executed immediately. This makes the delete provably precede the insert of
-            // the replacement rows below: without it, replacing an entry with the same verb+scope
-            // but a different state (the everyday Permissions Editor save) would depend on EF
-            // Core's internal command-batch ordering to avoid colliding with
-            // IX_AdvancedPermission_Unique. It must stay a predicate delete: loading the rows and
-            // removing them tracked would put the ordering back in EF's hands, and would add a
-            // SELECT. ReplaceWriteStatementTests guards both by looking at the SQL actually sent.
-            await db.Permissions
-                .Where(p => p.NodeKey == nodeKey && p.RoleAlias == roleAlias)
-                .ExecuteDeleteAsync(cancellationToken);
-
-            foreach (var (verb, state, scope, isPriorityOverride) in entries)
-            {
-                db.Permissions.Add(new AdvancedPermissionEntity
-                {
-                    Id = Guid.NewGuid(),
-                    NodeKey = nodeKey,
-                    RoleAlias = roleAlias,
-                    Verb = verb,
-                    State = state,
-                    Scope = scope,
-                    IsPriorityOverride = isPriorityOverride,
-                });
-            }
+            await ReplacePairAsync(db, nodeKey, roleAlias, entries, cancellationToken);
         }
 
         // The deletes above already executed immediately against the database; the inserts are
@@ -294,6 +270,51 @@ public sealed class AdvancedPermissionRepository(IDbContextFactory<AdvancedPermi
         // immediate delete and deferred insert — and every pair in the batch — atomic together.
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Replaces the entries of one node and user group on the given context: deletes the existing rows at once,
+    /// and stages the replacement rows for the caller to flush with <c>SaveChangesAsync</c>. The caller owns the
+    /// transaction that makes the two one operation. Shared with <see cref="PermissionRuleRepository"/>.
+    /// </summary>
+    /// <param name="db">The context to delete and stage on.</param>
+    /// <param name="nodeKey">The node the entries belong to.</param>
+    /// <param name="roleAlias">The user group alias the entries belong to.</param>
+    /// <param name="entries">The replacement entries. None leaves the pair without rows.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>A task that completes once the delete has executed and the inserts are staged.</returns>
+    internal static async Task ReplacePairAsync(
+        AdvancedPermissionsDbContext db,
+        Guid nodeKey,
+        string roleAlias,
+        IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> entries,
+        CancellationToken cancellationToken)
+    {
+        // Remove all existing entries for this node+role combination in a single DELETE
+        // statement, executed immediately. This makes the delete provably precede the insert of
+        // the replacement rows below: without it, replacing an entry with the same verb+scope
+        // but a different state (the everyday Permissions Editor save) would depend on EF
+        // Core's internal command-batch ordering to avoid colliding with
+        // IX_AdvancedPermission_Unique. It must stay a predicate delete: loading the rows and
+        // removing them tracked would put the ordering back in EF's hands, and would add a
+        // SELECT. ReplaceWriteStatementTests guards both by looking at the SQL actually sent.
+        await db.Permissions
+            .Where(p => p.NodeKey == nodeKey && p.RoleAlias == roleAlias)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        foreach (var (verb, state, scope, isPriorityOverride) in entries)
+        {
+            db.Permissions.Add(new AdvancedPermissionEntity
+            {
+                Id = Guid.NewGuid(),
+                NodeKey = nodeKey,
+                RoleAlias = roleAlias,
+                Verb = verb,
+                State = state,
+                Scope = scope,
+                IsPriorityOverride = isPriorityOverride,
+            });
+        }
     }
 
     /// <inheritdoc />
@@ -341,6 +362,6 @@ public sealed class AdvancedPermissionRepository(IDbContextFactory<AdvancedPermi
     /// </summary>
     /// <param name="entity">The entity to map.</param>
     /// <returns>The corresponding domain model.</returns>
-    private static AdvancedPermissionEntry MapToDomain(AdvancedPermissionEntity entity) =>
+    internal static AdvancedPermissionEntry MapToDomain(AdvancedPermissionEntity entity) =>
         new(entity.Id, entity.NodeKey, entity.RoleAlias, entity.Verb, entity.State, entity.Scope, entity.IsPriorityOverride);
 }

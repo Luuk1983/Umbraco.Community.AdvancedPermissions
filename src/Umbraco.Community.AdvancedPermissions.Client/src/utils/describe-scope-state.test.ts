@@ -46,6 +46,12 @@ describe('describeScopeState', () => {
       .toBe('uap_previewVirtualSet:uap_deny uap_previewPriorityBoth');
   });
 
+  it('describes a choice that only counts below the node', () => {
+    const below = { ...FULL, nodeApplicable: false };
+    expect(say({}, below)).toBe('uap_previewBothInherit');
+    expect(say({ nodeState: 'allow' }, below)).toBe('uap_previewDescOnly:uap_allow');
+  });
+
   it('describes a choice on an item without anything below it', () => {
     expect(say({}, LEAF)).toBe('uap_previewBothInherit');
     expect(say({ nodeState: 'allow' }, LEAF)).toBe('uap_previewNodeOnly:uap_allow');

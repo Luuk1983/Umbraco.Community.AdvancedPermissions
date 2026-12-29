@@ -9,6 +9,7 @@ using Umbraco.Cms.Core.Services.AuthorizationStatus;
 using Umbraco.Extensions;
 using Umbraco.Community.AdvancedPermissions.Core.Constants;
 using Umbraco.Community.AdvancedPermissions.Core.Interfaces;
+using Umbraco.Community.AdvancedPermissions.Caching;
 
 namespace Umbraco.Community.AdvancedPermissions.Services;
 
@@ -43,6 +44,12 @@ public sealed class AdvancedContentPermissionService(
     IUserService userService)
     : IContentPermissionService
 {
+    /// <summary>
+    /// Where the document type of a page is left for the resolution, which would have to read the page again
+    /// otherwise.
+    /// </summary>
+    private readonly ContentTypeOfNodeCache _contentTypes = new(appCaches);
+
     /// <inheritdoc />
     public async Task<ContentAuthorizationStatus> AuthorizeAccessAsync(
         IUser user,
@@ -77,13 +84,13 @@ public sealed class AdvancedContentPermissionService(
         }
 
         // Resolve advanced security permissions for each content item — all verbs in one call.
-        // Share a single ID-to-Key cache across all path lookups to avoid redundant DB calls.
-        var idToKeyCache = new Dictionary<int, Guid>();
+        // Share a single cache of loaded pages across all path lookups to avoid redundant DB calls.
+        var idToPageCache = new Dictionary<int, PathPage>();
         foreach (TreeEntityPath entityPath in entityPaths)
         {
-            IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(entityPath.Path, idToKeyCache);
+            DocumentPath path = BuildPathFromRoot(entityPath.Path, idToPageCache);
 
-            if (!await AreAllowedAsync(user, entityPath.Key, pathFromRoot, entityPath.Path, permissionsToCheck))
+            if (!await AreAllowedAsync(user, entityPath.Key, path, entityPath.Path, permissionsToCheck))
             {
                 return ContentAuthorizationStatus.UnauthorizedMissingPermissionAccess;
             }
@@ -110,8 +117,8 @@ public sealed class AdvancedContentPermissionService(
             return ContentAuthorizationStatus.NotFound;
         }
 
-        // Share a single ID-to-Key cache across all descendant path lookups
-        var idToKeyCache = new Dictionary<int, Guid>();
+        // Share a single cache of loaded pages across all descendant path lookups
+        var idToPageCache = new Dictionary<int, PathPage>();
 
         while (page * pageSize < total)
         {
@@ -134,9 +141,9 @@ public sealed class AdvancedContentPermissionService(
                     continue;
                 }
 
-                IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(descendant.Path, idToKeyCache);
+                DocumentPath path = BuildPathFromRoot(descendant.Path, idToPageCache);
 
-                if (!await AreAllowedAsync(user, descendant.Key, pathFromRoot, descendant.Path, permissionsToCheck))
+                if (!await AreAllowedAsync(user, descendant.Key, path, descendant.Path, permissionsToCheck))
                 {
                     denied.Add(descendant);
                 }
@@ -212,7 +219,7 @@ public sealed class AdvancedContentPermissionService(
             : AreAllowedAsync(
                 user,
                 AdvancedPermissionsConstants.VirtualRootNodeKey,
-                [AdvancedPermissionsConstants.VirtualRootNodeKey],
+                new DocumentPath([AdvancedPermissionsConstants.VirtualRootNodeKey], null),
                 umbracoPath,
                 permissionsToCheck);
 
@@ -234,14 +241,14 @@ public sealed class AdvancedContentPermissionService(
     /// </remarks>
     /// <param name="user">The user to authorize.</param>
     /// <param name="nodeKey">The node key, or the virtual root for the content root and recycle bin.</param>
-    /// <param name="pathFromRoot">The node keys from the root to the node.</param>
+    /// <param name="path">The node keys from the root to the node, and the node's document type.</param>
     /// <param name="umbracoPath">The materialised path Umbraco checks the unmanaged verbs on.</param>
     /// <param name="permissionsToCheck">The verbs that must all be allowed.</param>
     /// <returns><see langword="true"/> when every verb is allowed.</returns>
     private async Task<bool> AreAllowedAsync(
         IUser user,
         Guid nodeKey,
-        IReadOnlyList<Guid> pathFromRoot,
+        DocumentPath path,
         string umbracoPath,
         ISet<string> permissionsToCheck)
     {
@@ -254,7 +261,8 @@ public sealed class AdvancedContentPermissionService(
 
         if (managed.Count > 0)
         {
-            var resolved = await advancedPermissionService.ResolveAllAsync(user.Key, nodeKey, pathFromRoot, managed);
+            _contentTypes.Offer(user, nodeKey, path.ContentTypeKey);
+            var resolved = await advancedPermissionService.ResolveAllAsync(user.Key, nodeKey, path.PathFromRoot, managed);
             if (!managed.All(verb => resolved.TryGetValue(verb, out var permission) && permission.IsAllowed))
             {
                 return false;
@@ -317,7 +325,7 @@ public sealed class AdvancedContentPermissionService(
         }
 
         var startNodeIds = user.CalculateContentStartNodeIds(entityService, appCaches);
-        var idToKeyCache = new Dictionary<int, Guid>();
+        var idToPageCache = new Dictionary<int, PathPage>();
 
         foreach (TreeEntityPath entityPath in entityPaths)
         {
@@ -327,9 +335,9 @@ public sealed class AdvancedContentPermissionService(
                 continue;
             }
 
-            IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(entityPath.Path, idToKeyCache);
+            DocumentPath path = BuildPathFromRoot(entityPath.Path, idToPageCache);
 
-            if (await AreAllowedAsync(user, entityPath.Key, pathFromRoot, entityPath.Path, permissionsToCheck))
+            if (await AreAllowedAsync(user, entityPath.Key, path, entityPath.Path, permissionsToCheck))
             {
                 authorizedKeys.Add(entityPath.Key);
             }
@@ -378,19 +386,20 @@ public sealed class AdvancedContentPermissionService(
             .GetAllPaths(UmbracoObjectTypes.Document, keysArray)
             .ToDictionary(p => p.Key, p => p.Path);
 
-        // Share a single ID-to-Key cache across all path lookups to avoid redundant DB calls.
-        var idToKeyCache = new Dictionary<int, Guid>();
+        // Share a single cache of loaded pages across all path lookups to avoid redundant DB calls.
+        var idToPageCache = new Dictionary<int, PathPage>();
 
         foreach (Guid key in keysArray)
         {
             var allowedVerbs = new HashSet<string>();
 
-            if (pathsByKey.TryGetValue(key, out var path))
+            if (pathsByKey.TryGetValue(key, out var umbracoPath))
             {
-                IReadOnlyList<Guid> pathFromRoot = BuildPathFromRoot(path, idToKeyCache);
-                if (pathFromRoot.Count > 0)
+                DocumentPath path = BuildPathFromRoot(umbracoPath, idToPageCache);
+                if (path.PathFromRoot.Count > 0)
                 {
-                    var resolved = await advancedPermissionService.ResolveAllAsync(user.Key, key, pathFromRoot);
+                    _contentTypes.Offer(user, key, path.ContentTypeKey);
+                    var resolved = await advancedPermissionService.ResolveAllAsync(user.Key, key, path.PathFromRoot);
                     foreach (var permission in resolved.Values)
                     {
                         if (permission.IsAllowed)
@@ -438,8 +447,8 @@ public sealed class AdvancedContentPermissionService(
 
     /// <summary>
     /// Parses an Umbraco content path string (e.g. <c>"-1,1001,1002,1003"</c>) and returns the ordered
-    /// list of content node Guids from the root down to the target node.
-    /// Maintains an in-memory cache of ID-to-Key mappings to reduce database calls when resolving
+    /// list of content node Guids from the root down to the target node, with the target's document type.
+    /// Maintains an in-memory cache of the loaded pages to reduce database calls when resolving
     /// multiple paths within a single authorization operation.
     /// </summary>
     /// <remarks>
@@ -447,58 +456,50 @@ public sealed class AdvancedContentPermissionService(
     /// Group defaults cover the "virtual root" layer via the resolution algorithm.
     /// </remarks>
     /// <param name="path">The Umbraco path string, e.g. <c>"-1,1001,1002"</c>.</param>
-    /// <param name="idToKeyCache">
-    /// Optional dictionary that accumulates ID-to-Key mappings across multiple calls.
-    /// Prevents repeated database lookups for ancestors shared by sibling content nodes.
+    /// <param name="idToPageCache">
+    /// Accumulates the loaded pages across multiple calls. Prevents repeated database lookups for ancestors
+    /// shared by sibling content nodes.
     /// </param>
-    /// <returns>An ordered list of Guids for the real content nodes in the path.</returns>
-    private IReadOnlyList<Guid> BuildPathFromRoot(string path, Dictionary<int, Guid>? idToKeyCache = null)
+    /// <returns>The keys of the real content nodes in the path, and the document type of the last one.</returns>
+    private DocumentPath BuildPathFromRoot(string path, Dictionary<int, PathPage> idToPageCache)
     {
         var pathIds = path.Split(',')
             .Select(int.Parse)
             .Where(id => id > 0)
             .ToArray();
 
-        if (pathIds.Length == 0)
-        {
-            return [];
-        }
-
         // Find IDs that are not yet cached
-        var uncachedIds = idToKeyCache is null
-            ? pathIds
-            : pathIds.Where(id => !idToKeyCache.ContainsKey(id)).ToArray();
+        var uncachedIds = pathIds.Where(id => !idToPageCache.ContainsKey(id)).ToArray();
 
         if (uncachedIds.Length > 0)
         {
-            var fetched = entityService
-                .GetAll(UmbracoObjectTypes.Document, uncachedIds)
-                .ToDictionary(e => e.Id, e => e.Key);
-
-            if (idToKeyCache is not null)
+            foreach (IEntitySlim page in entityService.GetAll(UmbracoObjectTypes.Document, uncachedIds))
             {
-                foreach (var kvp in fetched)
-                {
-                    idToKeyCache[kvp.Key] = kvp.Value;
-                }
-            }
-            else
-            {
-                idToKeyCache = fetched;
+                idToPageCache[page.Id] = new PathPage(page.Key, ContentTypeOfNodeCache.ContentTypeOf(page));
             }
         }
 
-        idToKeyCache ??= [];
-
-        var result = new List<Guid>(pathIds.Length);
+        var pathFromRoot = new List<Guid>(pathIds.Length);
+        Guid? contentTypeKey = null;
         foreach (var id in pathIds)
         {
-            if (idToKeyCache.TryGetValue(id, out var key))
+            if (idToPageCache.TryGetValue(id, out PathPage page))
             {
-                result.Add(key);
+                pathFromRoot.Add(page.Key);
+                contentTypeKey = page.ContentTypeKey;
             }
         }
 
-        return result;
+        return new DocumentPath(pathFromRoot, contentTypeKey);
     }
+
+    /// <summary>What is remembered of a loaded page during one operation.</summary>
+    /// <param name="Key">The page's key.</param>
+    /// <param name="ContentTypeKey">Its document type, if known.</param>
+    private readonly record struct PathPage(Guid Key, Guid? ContentTypeKey);
+
+    /// <summary>The way from the root to a page.</summary>
+    /// <param name="PathFromRoot">The keys from the root down to and including the page.</param>
+    /// <param name="ContentTypeKey">The page's document type, if known.</param>
+    private readonly record struct DocumentPath(IReadOnlyList<Guid> PathFromRoot, Guid? ContentTypeKey);
 }

@@ -33,6 +33,22 @@ public interface IDocTypePermissionRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets all entries for a specific content type, across all roles, nodes and verbs. Used when a content type
+    /// is deleted, to know whose permissions change.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation returns nothing, so that an implementation written before this member existed
+    /// keeps compiling. Deleting a document type then doesn't tell open screens that rules for it are gone.
+    /// </remarks>
+    /// <param name="contentTypeKey">The doc-type key.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>All matching entries.</returns>
+    Task<IReadOnlyList<DocTypePermissionEntry>> GetByContentTypeAsync(
+        Guid contentTypeKey,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DocTypePermissionEntry>>([]);
+
+    /// <summary>
     /// Replaces all entries for a (node, role, content-type) triple with the supplied entries -
     /// <b>without any concurrency check</b>. Retained only for compatibility; implement the overload
     /// that takes an <c>expectedStamp</c> instead.
@@ -80,7 +96,7 @@ public interface IDocTypePermissionRepository
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Atomic: implemented as a single-triple <see cref="SaveManyAsync"/>, so a failure while
+    /// Atomic: implemented as a single-triple <c>SaveManyAsync</c>, so a failure while
     /// writing the replacement rows leaves the previously stored entries intact rather than wiped.
     /// </para>
     /// <para>
@@ -99,7 +115,7 @@ public interface IDocTypePermissionRepository
     /// <param name="entries">The verb+state+scope tuples to persist.</param>
     /// <param name="expectedStamp">
     /// The stamp the writer read these entries under, or <see langword="null"/> to skip the
-    /// concurrency check. Checked inside the write transaction - see <see cref="SaveManyAsync"/>.
+    /// concurrency check. Checked inside the write transaction - see <c>SaveManyAsync</c>.
     /// </param>
     /// <param name="cancellationToken">Token to support cancellation.</param>
     /// <exception cref="Exceptions.DocTypePermissionConcurrencyException">
@@ -142,6 +158,46 @@ public interface IDocTypePermissionRepository
     Task SaveManyAsync(
         IEnumerable<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Does what <c>SaveManyAsync</c> does, but leaves the entries with certain verbs alone: they are not
+    /// removed, not part of the stamp and not in a reported conflict.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Create rules and rules for one document type are stored under the same key. Whoever edits one of the two
+    /// passes the verbs of the other, or the save would remove what it never read.
+    /// </para>
+    /// <para>
+    /// The default implementation is for an implementation written before this member existed: it reads what is
+    /// stored under those verbs, and saves it along through <c>SaveManyAsync</c>. Implement this member to do both
+    /// in one transaction.
+    /// </para>
+    /// </remarks>
+    /// <param name="batch">
+    /// The triple, replacement entries and expected stamp for each. The stamp is over the entries without the
+    /// verbs that are left alone.
+    /// </param>
+    /// <param name="keptVerbs">The verbs to leave alone.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <exception cref="Exceptions.DocTypePermissionConcurrencyException">
+    /// One or more triples supplied an expected stamp that no longer matches the stored entries. Nothing was
+    /// written.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// A triple is in the batch more than once, or an entry has one of the verbs to leave alone.
+    /// </exception>
+    Task SaveManyAsync(
+        IEnumerable<(Guid NodeKey, string RoleAlias, Guid ContentTypeKey, IEnumerable<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> Entries, string? ExpectedStamp)> batch,
+        IReadOnlyCollection<string> keptVerbs,
+        CancellationToken cancellationToken = default) =>
+        KeptVerbsFallback.SaveManyAsync(
+            [.. batch.Select(item => (item.NodeKey, item.RoleAlias, item.ContentTypeKey, (IReadOnlyList<(string, PermissionState, PermissionScope, bool)>)item.Entries.ToList(), item.ExpectedStamp))],
+            keptVerbs,
+            (roleAlias, contentTypeKey) => GetByRoleAndContentTypeAsync(roleAlias, contentTypeKey, cancellationToken),
+            completed => SaveManyAsync(
+                completed.Select(item => (item.NodeKey, item.RoleAlias, item.ContentTypeKey, (IEnumerable<(string, PermissionState, PermissionScope, bool)>)item.Entries, item.ExpectedStamp)),
+                cancellationToken));
 
     /// <summary>
     /// Removes all entries that reference the given node, across all roles, content types, and verbs.

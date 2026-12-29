@@ -211,6 +211,21 @@ export enum ContentSortFieldModel {
     UPDATE_DATE = 'UpdateDate'
 }
 
+export type ContentTypeRuleResponseModel = {
+    nodeKey: string;
+    contentTypeKey: string;
+    name: string;
+    icon?: string | null;
+    entries: Array<PermissionEntryResponseModel>;
+    stamp: string;
+};
+
+export type ContentTypeRulesForPathResponseModel = {
+    contentTypeKey?: string | null;
+    contentTypeName?: string | null;
+    entries: Array<PermissionEntryResponseModel>;
+};
+
 export type CopyDataTypeRequestModel = {
     target?: ReferenceByIdModel | null;
 };
@@ -1934,6 +1949,10 @@ export type NamedItemResponseModel = {
     name: string;
 };
 
+export type NewPagePermissionsResponseModel = {
+    isPublishDenied: boolean;
+};
+
 export type NewsDashboardItemResponseModel = {
     priority: string;
     header: string;
@@ -2475,6 +2494,7 @@ export type ReasoningItemModel = {
     sourceScope?: string | null;
     isFromGroupDefault: boolean;
     isPriorityOverride: boolean;
+    contentTypeKey?: string | null;
 };
 
 export type RebuildStatusModel = {
@@ -2627,6 +2647,31 @@ export type SavePermissionsRequestModel = {
     force: boolean;
 };
 
+export type SaveRulesConflictModel = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey?: string | null;
+    currentEntries: Array<PermissionEntryResponseModel>;
+    currentStamp: string;
+};
+
+export type SaveRulesConflictResponseModel = {
+    conflicts: Array<SaveRulesConflictModel>;
+};
+
+export type SaveRulesNodeModel = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey?: string | null;
+    entries: Array<SavePermissionEntryItemModel>;
+    expectedStamp?: string | null;
+};
+
+export type SaveRulesRequestModel = {
+    nodes: Array<SaveRulesNodeModel>;
+    force: boolean;
+};
+
 export type SavedLogSearchRequestModel = {
     name: string;
     query: string;
@@ -2635,6 +2680,13 @@ export type SavedLogSearchRequestModel = {
 export type SavedLogSearchResponseModel = {
     name: string;
     query: string;
+};
+
+export type SavedRuleStampModel = {
+    nodeKey: string;
+    roleAlias: string;
+    contentTypeKey?: string | null;
+    stamp: string;
 };
 
 export type ScheduleRequestModel = {
@@ -3626,6 +3678,32 @@ export type UpgradeSettingsResponseModelWritable = {
     oldVersion: string;
 };
 
+export type GetNewPagePermissionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        contentTypeKey?: string;
+        parentKey?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/current-user/new-page';
+};
+
+export type GetNewPagePermissionsErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+};
+
+export type GetNewPagePermissionsResponses = {
+    /**
+     * OK
+     */
+    200: NewPagePermissionsResponseModel;
+};
+
+export type GetNewPagePermissionsResponse = GetNewPagePermissionsResponses[keyof GetNewPagePermissionsResponses];
+
 export type GetForEditorData = {
     body?: never;
     path?: never;
@@ -4102,6 +4180,102 @@ export type GetRolesResponses = {
 };
 
 export type GetRolesResponse = GetRolesResponses[keyof GetRolesResponses];
+
+export type SaveRulesData = {
+    body?: SaveRulesRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/batch';
+};
+
+export type SaveRulesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Conflict
+     */
+    409: SaveRulesConflictResponseModel;
+};
+
+export type SaveRulesError = SaveRulesErrors[keyof SaveRulesErrors];
+
+export type SaveRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<SavedRuleStampModel>;
+};
+
+export type SaveRulesResponse = SaveRulesResponses[keyof SaveRulesResponses];
+
+export type GetContentTypeRulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        roleAlias?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/content-types';
+};
+
+export type GetContentTypeRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ContentTypeRuleResponseModel>;
+};
+
+export type GetContentTypeRulesResponse = GetContentTypeRulesResponses[keyof GetContentTypeRulesResponses];
+
+export type GetContentTypeRulesForPathData = {
+    body?: never;
+    path?: never;
+    query?: {
+        nodeKey?: string;
+        verb?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/rules/for-path';
+};
+
+export type GetContentTypeRulesForPathErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetContentTypeRulesForPathResponses = {
+    /**
+     * OK
+     */
+    200: ContentTypeRulesForPathResponseModel;
+};
+
+export type GetContentTypeRulesForPathResponse = GetContentTypeRulesForPathResponses[keyof GetContentTypeRulesForPathResponses];
 
 export type GetStartNodesForUserData = {
     body?: never;

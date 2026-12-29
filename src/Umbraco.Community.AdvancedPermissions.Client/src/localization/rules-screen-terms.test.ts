@@ -17,7 +17,7 @@ const english = en.uap as Record<string, unknown>;
 
 /** The explanations and the sentences that say what a choice does, taken from English so that none is forgotten. */
 const GENERATED: ReadonlyArray<string> = Object.keys(english)
-  .filter((key) => /^(rulesResult|verbHelp_|rulesNotSet.*Text|rulesSplitText|rulesOverrideText)/.test(key));
+  .filter((key) => /^(rulesResult|verbHelp_|rulesNotSet.*Text|rulesOverrideText)/.test(key));
 
 /** Whole sentences, so a translation can never equal the English text. */
 const SENTENCES: ReadonlyArray<string> = [
@@ -35,7 +35,6 @@ const TERMS: ReadonlyArray<string> = [
   'rulesSame',
   'rulesMeaning',
   'rulesHelp',
-  'rulesSplit',
   'rulesHeadline',
   'rulesPermission',
   'rulesThisNode',
@@ -52,7 +51,6 @@ const TERMS: ReadonlyArray<string> = [
 /** The terms that name something, and so need the placeholder for it. */
 const WITH_PLACEHOLDER: ReadonlyArray<string> = [
   'rulesHeadline', 'rulesEdit', 'rulesNone', 'rulesMeaning', 'rulesHelp',
-  ...TERMS.filter((key) => /rulesResult(Both|Here|Below|Split)$/.test(key)),
 ];
 
 /** The explanations name the columns of the table below them. */
@@ -61,6 +59,13 @@ const NAMES_COLUMNS: ReadonlyArray<readonly [string, string, string]> = [
 ];
 
 describe('rules screen terms in every language', () => {
+  it('names the place of a rule in the tree as the older dialogs do', () => {
+    expect([english['rulesThisNode'], english['rulesBelow']]).toEqual(['This node', 'Descendants']);
+    for (const key of Object.keys(english).filter((k) => /^rules/.test(k) && k !== 'rulesTypeCreateText')) {
+      expect(english[key], key).not.toMatch(/this (page|item|folder)|(pages|items) (below|inside)/i);
+    }
+  });
+
   it('covers all 28 languages', () => {
     expect(languages.length).toBe(28);
   });
@@ -79,8 +84,7 @@ describe('rules screen terms in every language', () => {
     it(`${path} keeps the placeholders`, () => {
       for (const key of TERMS) {
         expect(terms[key]!.includes('%0%'), `${path} ${key}`).toBe(WITH_PLACEHOLDER.includes(key));
-        // Only the split sentence names two choices.
-        expect(terms[key]!.includes('%1%'), `${path} ${key}`).toBe(key.endsWith('rulesResultSplit'));
+        expect(terms[key]!.includes('%1%'), `${path} ${key}`).toBe(false);
       }
     });
 
@@ -96,4 +100,14 @@ describe('rules screen terms in every language', () => {
       });
     }
   }
+});
+
+describe('the explanation of Create Document Blueprint', () => {
+  // Since Umbraco 19 the user also needs access to Document Blueprints. Umbraco 17 has no such access, so naming it
+  // here would send somebody looking for a setting that doesn't exist.
+  it.each(languages)('%s only says what the permission does', (_path, module) => {
+    const text = String(module.default.uap['verbHelp_CreateBlueprint']);
+
+    expect(text.match(/Document Blueprint|inhoudssjablo/g)).toHaveLength(1);
+  });
 });

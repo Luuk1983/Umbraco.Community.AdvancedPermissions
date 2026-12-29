@@ -23,7 +23,7 @@ Een regel geldt normaal voor alle paginatypes. Je kunt ook een regel maken voor 
 2. **Klik op "Paginatype toevoegen"** en kies het type. De regel krijgt een eigen rij in de lijst bovenaan het zijpaneel.
 3. **Kies Toestaan, Weigeren of Niet ingesteld** per machtiging, en klik op Toepassen.
 
-In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt voor** zie je welke regel voor "Alle paginatypes" is en welke voor "Alleen Nieuwsitem". De linkerhelft van de cellen toont N.v.t., omdat de regel niet voor de pagina zelf geldt.
+In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt voor** zie je welke regel voor "Alle paginatypes" is en welke voor "Alleen Nieuwsitem". De linkerhelft van de cellen toont N/A, omdat de regel niet voor de pagina zelf geldt.
 
 - **Het gaat om de onderliggende pagina’s.** Een typeregel op Nieuws geldt voor elk Nieuwsitem daaronder, hoe diep ook, en voor nieuwe. Hij geldt nooit voor Nieuws zelf, ook niet als dat zelf een Nieuwsitem is. In de Standaardmachtigingen geldt hij voor elke pagina van dat type.
 - **Binnen één groep gaat de dichtstbijzijnde regel voor,** zoals altijd. Heeft één pagina allebei, dan gaat de regel voor het paginatype vóór de regel voor alle paginatypes. Een regel voor alle paginatypes op een pagina ertussen gaat dus vóór een typeregel hogerop.

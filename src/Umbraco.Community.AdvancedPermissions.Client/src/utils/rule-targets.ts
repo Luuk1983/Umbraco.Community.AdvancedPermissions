@@ -101,6 +101,18 @@ export function includeTypeRule(rules: ReadonlyArray<TypeRule>, rule: TypeRule):
 }
 
 /**
+ * Adds the rule the user is only just adding to the ones shown on its page. A colleague may have saved one for the
+ * same document type while the user was picking it. Then theirs is shown, with what is stored in it.
+ * @param shown The rules that are shown.
+ * @param added The rule that is being added, or null when there is none.
+ * @returns The rules, each once.
+ */
+export function includeAddedRule(shown: ReadonlyArray<TypeRule>, added: TypeRule | null): ReadonlyArray<TypeRule> {
+  if (added === null || shown.some((rule) => rule.target === added.target)) return shown;
+  return [...shown, added];
+}
+
+/**
  * Adds the rules an editor can't do without to a freshly read list: one with unsaved work has to stay, or a
  * save would skip the work without saying so. The server doesn't return a rule somebody else removed, nor a
  * new one that was never saved.

@@ -402,8 +402,12 @@ export class UapPermissionRulesSidebarElement extends UmbLitElement {
     if (e.target === this._dialog && this.#pressedBeside && !areRulesTouched(this._rules)) this._dialog.close();
   }
 
-  /** Forgets what was shown, so nothing of it is left when the sidebar opens again, and tells the host. */
+  /**
+   * Forgets what was shown, so nothing of it is left when the sidebar opens again, and tells the host. Not when it
+   * is open again already: the browser reports closing a moment late, and what is shown by then is the new page.
+   */
   #onClosed(): void {
+    if (this._dialog.open) return;
     window.removeEventListener('resize', this.#fit);
     this._rules = new Map();
     this.dispatchEvent(new CustomEvent('uap-rules-closed'));

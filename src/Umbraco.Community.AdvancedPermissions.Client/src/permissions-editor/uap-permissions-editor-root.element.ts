@@ -40,6 +40,7 @@ import { buildRuleRows, keepHeld, retainNodes } from '../utils/rule-rows.js';
 import {
   adoptTypeRules,
   canLimitToType,
+  includeAddedRule,
   includeTypeRule,
   newTypeRule,
   parseTargetKey,
@@ -728,7 +729,7 @@ export class UapPermissionsEditorRootElement extends UmbLitElement {
 
     this.#openNodeKey = node.key;
     const isVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
-    const typeRules = typeRulesOf([...this.#shownTypeRules(node.key), ...(added ? [added] : [])], node.key);
+    const typeRules = typeRulesOf(includeAddedRule(this.#shownTypeRules(node.key), added), node.key);
     this.#sidebarRules = new Map(typeRules.map((rule) => [rule.target, rule]));
 
     this._sidebar.open({

@@ -46,6 +46,14 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Services;
 /// — the override is the escape hatch for the otherwise-unbeatable cross-role Explicit Deny, and
 /// it respects each rule's scope rather than introducing any new inheritance.
 /// </para>
+/// <para>
+/// <b>Rules for one document type.</b> A rule for one document type
+/// (<see cref="ResolutionEntry.IsForOneType"/>) is more specific than a general one. Within a role the
+/// caller takes care of that, by putting it in front. Between roles, within the active tier, a general result
+/// gives way when another result is for one type and comes from the same node or one closer to the target.
+/// Group defaults are the furthest away. A flagged result only gives way to a flagged one. Without a result
+/// for one type this step does nothing.
+/// </para>
 /// </remarks>
 public static class ResolutionEngine
 {
@@ -139,6 +147,8 @@ public static class ResolutionEngine
                     IsPriorityOverride: entry.IsPriorityOverride)
                 {
                     ContentTypeKey = entry.ContentTypeKey,
+                    IsForOneType = entry.IsForOneType,
+                    Distance = depth,
                 };
             }
         }
@@ -165,6 +175,8 @@ public static class ResolutionEngine
                 IsPriorityOverride: entry.IsPriorityOverride)
             {
                 ContentTypeKey = entry.ContentTypeKey,
+                IsForOneType = entry.IsForOneType,
+                Distance = int.MaxValue,
             };
         }
 
@@ -193,6 +205,7 @@ public static class ResolutionEngine
     /// Selects the active tier (explicit if any role has an explicit entry on the target node,
     /// otherwise implicit), then applies the priority-override tie-breaker <em>within</em> that
     /// tier: if any candidate in the active tier is flagged, only flagged candidates count.
+    /// Then general candidates give way to one for a single document type that isn't further away.
     /// Finally Deny beats Allow among the surviving candidates.
     /// </remarks>
     /// <param name="verb">The permission verb (label only).</param>
@@ -226,6 +239,13 @@ public static class ResolutionEngine
         var overrideActive = flaggedInTier.Count > 0;
         var effectiveTier = overrideActive ? flaggedInTier : activeTier;
 
+        // General rules give way to a rule for one document type that is at least as close.
+        var gaveWay = FindResultsThatGiveWay(activeTier);
+        if (gaveWay is not null)
+        {
+            effectiveTier = Without(effectiveTier, gaveWay);
+        }
+
         // Deny beats Allow among the surviving candidates.
         var denies = effectiveTier.Where(r => r.State == PermissionState.Deny).ToList();
         var allows = effectiveTier.Where(r => r.State == PermissionState.Allow).ToList();
@@ -251,8 +271,68 @@ public static class ResolutionEngine
             IsExplicit: isExplicitTier,
             Reasoning: reasoning,
             WasPriorityOverrideActive: overrideActive,
-            SuppressedReasoning: suppressedReasoning);
+            SuppressedReasoning: suppressedReasoning)
+        {
+            GaveWayReasoning = gaveWay?.Select(MapToReasoning).ToList(),
+        };
     }
+
+    /// <summary>
+    /// Finds the general results that give way to a result for one document type of another role.
+    /// </summary>
+    /// <remarks>
+    /// A result without the priority override gives way to any result for one type, also when an override
+    /// elsewhere in the tier already pushed it aside. That tells apart what the override decided and what it
+    /// didn't.
+    /// </remarks>
+    /// <param name="activeTier">The results in the tier that decides the outcome.</param>
+    /// <returns>The results that give way, or <see langword="null"/> when there are none.</returns>
+    private static List<RolePermissionResult>? FindResultsThatGiveWay(List<RolePermissionResult> activeTier)
+    {
+        int? closest = null;
+        int? closestFlagged = null;
+
+        foreach (var result in activeTier)
+        {
+            if (!result.IsForOneType)
+            {
+                continue;
+            }
+
+            closest = Math.Min(closest ?? int.MaxValue, result.Distance);
+            if (result.IsPriorityOverride)
+            {
+                closestFlagged = Math.Min(closestFlagged ?? int.MaxValue, result.Distance);
+            }
+        }
+
+        if (closest is null)
+        {
+            return null;
+        }
+
+        List<RolePermissionResult>? gaveWay = null;
+
+        foreach (var result in activeTier)
+        {
+            if (!result.IsForOneType
+                && (result.IsPriorityOverride ? closestFlagged : closest) <= result.Distance)
+            {
+                (gaveWay ??= []).Add(result);
+            }
+        }
+
+        return gaveWay;
+    }
+
+    /// <summary>Leaves out the results that gave way.</summary>
+    /// <param name="results">The results.</param>
+    /// <param name="gaveWay">The results to leave out.</param>
+    /// <returns>The results that are left, in the same order.</returns>
+    private static List<RolePermissionResult> Without(
+        List<RolePermissionResult> results,
+        List<RolePermissionResult> gaveWay) =>
+        results.FindAll(result => !gaveWay.Contains(result));
 
     /// <summary>
     /// Maps a <see cref="RolePermissionResult"/> to a <see cref="PermissionReasoning"/> entry.

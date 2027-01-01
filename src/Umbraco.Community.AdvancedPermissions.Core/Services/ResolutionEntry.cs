@@ -9,8 +9,8 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Services;
 /// The engine is verb-agnostic and content-type-agnostic. Callers pre-filter entries
 /// (e.g. by verb or by content-type-key) and map their domain records to this shape.
 /// Anything beyond <c>NodeKey</c>, <c>RoleAlias</c>, <c>State</c>, and <c>Scope</c>
-/// is irrelevant to the resolution algorithm. <see cref="ContentTypeKey"/> is only carried along to the
-/// reasoning.
+/// is irrelevant to the walk of one role. <see cref="IsPriorityOverride"/> and <see cref="IsForOneType"/> count
+/// between roles. <see cref="ContentTypeKey"/> is only carried along to the reasoning.
 /// </remarks>
 /// <param name="NodeKey">
 /// The key of the node the entry is set on. Use
@@ -35,4 +35,10 @@ public sealed record ResolutionEntry(
     /// engine doesn't look at it: it only reports it.
     /// </summary>
     public Guid? ContentTypeKey { get; init; }
+
+    /// <summary>
+    /// Whether the entry is a rule for one document type, which makes it more specific than a general one:
+    /// general entries of other roles give way to it when they are on the same node or further away.
+    /// </summary>
+    public bool IsForOneType { get; init; }
 }

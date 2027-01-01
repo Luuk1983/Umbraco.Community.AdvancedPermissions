@@ -34,4 +34,16 @@ internal sealed record RolePermissionResult(
     /// type.
     /// </summary>
     public Guid? ContentTypeKey { get; init; }
+
+    /// <summary>
+    /// Whether the determining entry is a rule for one document type, to which general ones of other roles
+    /// can give way.
+    /// </summary>
+    public bool IsForOneType { get; init; }
+
+    /// <summary>
+    /// How many steps above the target the determining entry was found: 0 is the target itself, and
+    /// <see cref="int.MaxValue"/> the group defaults.
+    /// </summary>
+    public int Distance { get; init; }
 }

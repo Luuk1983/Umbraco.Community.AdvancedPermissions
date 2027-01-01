@@ -130,7 +130,9 @@ public class UpgradeEquivalenceTests
 
     /// <summary>
     /// The other direction, so that the test above can't pass because nothing ever counts: a rule for the type
-    /// on the page above gives the same as the general rule there would, stored in front of the others.
+    /// on the page above gives the same as the general rule there would, stored in front of the others. That is
+    /// for a user in one group. What changes between groups is in
+    /// <see cref="BetweenGroups_TheNewOrderOnlyTurnsADenyIntoAnAllow"/>.
     /// </summary>
     [Fact]
     public void RuleForTheTypeAbove_GivesWhatAGeneralRuleInFrontWouldGive()
@@ -154,6 +156,7 @@ public class UpgradeEquivalenceTests
             var forType = new DocTypePermissionEntry(
                 Guid.NewGuid(), place, pageType, general.RoleAlias, "Umb.Document.UpdateOfType", general.State, general.Scope, general.IsPriorityOverride);
 
+            context = context with { RoleAliases = [general.RoleAlias] };
             var expected = _reference.Resolve(context with { StoredEntries = [general, .. context.StoredEntries] }, verb);
             var actual = _current.Resolve(context with { TargetContentTypeKey = pageType, ContentTypeEntries = [forType] }, verb);
 
@@ -164,5 +167,79 @@ public class UpgradeEquivalenceTests
         }
 
         Assert.True(compared > 1000);
+    }
+
+    /// <summary>
+    /// What the order between groups changes, compared with the order before it, where a rule for a type was
+    /// an inherited rule like any other: nothing for a user in one group, and otherwise only a Deny that
+    /// becomes an Allow.
+    /// </summary>
+    [Fact]
+    public void BetweenGroups_TheNewOrderOnlyTurnsADenyIntoAnAllow()
+    {
+        var generator = new RuleSetGenerator(seed: 115);
+        var random = generator.Random;
+        var verb = AdvancedPermissionsConstants.VerbUpdate;
+        var different = 0;
+
+        for (var i = 0; i < RuleSets; i++)
+        {
+            var context = generator.Next();
+            var pageType = Guid.NewGuid();
+            List<Guid> places = [.. context.PathFromRoot, AdvancedPermissionsConstants.VirtualRootNodeKey];
+            var forType = Enumerable.Range(0, random.Next(1, 5)).Select(_ =>
+            {
+                var place = places[random.Next(places.Count)];
+                return new DocTypePermissionEntry(
+                    Guid.NewGuid(),
+                    place,
+                    pageType,
+                    generator.NextRole(),
+                    "Umb.Document.UpdateOfType",
+                    generator.NextState(),
+                    place == AdvancedPermissionsConstants.VirtualRootNodeKey
+                        ? PermissionScope.ThisNodeAndDescendants
+                        : PermissionScope.DescendantsOnly,
+                    generator.NextFlag());
+            }).ToList();
+
+            // A rule for a type on the page itself is about the pages below it, so it never counts here.
+            var before = ReferenceEngine.Resolve(
+                context.PathFromRoot,
+                context.RoleAliases,
+                [
+                    .. forType
+                        .Where(e => context.PathFromRoot.Count == 0 || e.NodeKey != context.PathFromRoot[^1])
+                        .Select(e => new ReferenceEntry(e.NodeKey, e.RoleAlias, e.State, e.Scope, e.IsPriorityOverride)),
+                    .. context.StoredEntries
+                        .Where(e => e.Verb == verb)
+                        .Select(e => new ReferenceEntry(e.NodeKey, e.RoleAlias, e.State, e.Scope, e.IsPriorityOverride)),
+                ],
+                verb,
+                PermissionState.Deny);
+            var input = context with { TargetContentTypeKey = pageType, ContentTypeEntries = forType };
+            var now = _current.Resolve(input, verb);
+
+            Assert.False(before.IsAllowed && !now.IsAllowed, "An Allow became a Deny.");
+            Assert.Equal(
+                (before.IsExplicit, before.WasPriorityOverrideActive),
+                (now.IsExplicit, now.WasPriorityOverrideActive));
+
+            if (context.RoleAliases.Count == 1)
+            {
+                // The order before didn't name the document type; everything else has to be the same.
+                RuleSetGenerator.AssertSame(
+                    before,
+                    now with { Reasoning = [.. now.Reasoning.Select(reason => reason with { ContentTypeKey = null })] },
+                    input);
+            }
+
+            if (before.IsAllowed != now.IsAllowed)
+            {
+                different++;
+            }
+        }
+
+        Assert.True(different >= 100, $"Only {different} sets gave another answer.");
     }
 }

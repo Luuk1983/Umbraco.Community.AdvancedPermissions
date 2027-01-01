@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PermissionEntry, PermissionScope, PermissionState } from '../models/permission.models.js';
-import { buildReasoningRows, isDeterminingRow } from './reasoning-rows.js';
+import type { EffectivePermission, PermissionEntry, PermissionScope, PermissionState, ReasoningStep } from '../models/permission.models.js';
+import { buildReasoningRows, decisiveDenies, hasTypeRule, isDeterminingRow } from './reasoning-rows.js';
 
 const entry = (nodeKey: string, roleAlias: string, state: PermissionState, scope: PermissionScope = 'ThisNodeAndDescendants'): PermissionEntry =>
   ({ id: `${nodeKey}-${roleAlias}-${state}-${scope}`, nodeKey, roleAlias, verb: 'Update', state, scope, isPriorityOverride: false });
@@ -48,6 +48,19 @@ describe('buildReasoningRows', () => {
     expect(build([entry('home', 'writers', 'Deny')], type('Allow')).showStars).toBe(true);
     expect(build([entry('home', 'writers', 'Allow')], type('Allow')).showStars).toBe(false);
   });
+
+  it('stars the outcome when a rule for one page type and a rule on another page disagree', () => {
+    const type = (state: PermissionState): PermissionEntry[] => [entry('blogs', 'writers', state, 'DescendantsOnly')];
+    expect(build([entry('home', 'editors', 'Deny')], type('Allow')).showStars).toBe(true);
+    expect(build([entry('home', 'editors', 'Allow')], type('Allow')).showStars).toBe(false);
+  });
+});
+
+describe('hasTypeRule', () => {
+  it('tells whether a rule for one page type is among the lines', () => {
+    expect(hasTypeRule(build([entry('home', 'writers', 'Deny')]).byNode)).toBe(false);
+    expect(hasTypeRule(build([entry('page', 'writers', 'Deny')], [entry('home', 'editors', 'Allow', 'DescendantsOnly')]).byNode)).toBe(true);
+  });
 });
 
 describe('isDeterminingRow', () => {
@@ -70,5 +83,35 @@ describe('isDeterminingRow', () => {
 
   it('is nobody without a step', () => {
     expect(isDeterminingRow({ role: 'writers', entries: [] }, 'home', undefined)).toBe(false);
+  });
+});
+
+const step = (contributingRole: string, state: PermissionState, sourceNodeKey = 'home', contentTypeKey: string | null = null): ReasoningStep =>
+  ({ contributingRole, state, isExplicit: false, sourceNodeKey, sourceScope: null, isFromGroupDefault: false, isPriorityOverride: false, contentTypeKey });
+
+describe('decisiveDenies', () => {
+  const overridden = (extra: Partial<EffectivePermission>): EffectivePermission => ({
+    verb: 'Delete',
+    isAllowed: true,
+    isExplicit: false,
+    reasoning: [step('writers', 'Allow', 'home', 'blog')],
+    wasPriorityOverrideActive: true,
+    suppressedReasoning: [step('editors', 'Deny'), step('translators', 'Allow')],
+    ...extra,
+  });
+
+  it('gives the denies that would have won without the override', () => {
+    expect(decisiveDenies(overridden({})).map((s) => s.contributingRole)).toEqual(['editors']);
+  });
+
+  it('leaves out a deny that would have given way anyway', () => {
+    expect(decisiveDenies(overridden({ gaveWayReasoning: [step('editors', 'Deny')] }))).toEqual([]);
+    expect(decisiveDenies(overridden({ gaveWayReasoning: [step('editors', 'Deny', 'elsewhere')] }))).toHaveLength(1);
+  });
+
+  it('gives nothing when the result is Deny or no override was active', () => {
+    expect(decisiveDenies(overridden({ isAllowed: false }))).toEqual([]);
+    expect(decisiveDenies(overridden({ wasPriorityOverrideActive: false }))).toEqual([]);
+    expect(decisiveDenies(null)).toEqual([]);
   });
 });

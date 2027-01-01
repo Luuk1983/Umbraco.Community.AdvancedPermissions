@@ -33,6 +33,8 @@ In the Content Permissions Editor a rule can also be limited to one **page type*
 
 For the pages it reaches, it is an **inherited** entry like any other. The closest entry of a group counts, and on the same node the rule for the page type goes before the rule for all page types.
 
+Between user groups it is a level of its own too. On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. For example: nobody may delete on Home, and one group may delete News items there. Then that group can delete the News items below Home, and nothing else.
+
 <a id="default-row"></a>
 ## The Default permissions
 
@@ -43,7 +45,7 @@ They also cover the places that have no node to set an entry on: the top of the 
 <a id="all-users"></a>
 ## The All Users Group
 
-The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
+The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself. It also gives way to an Allow for one page type of another group, if that is set on the same node or closer to the page.
 
 <a id="priority-override"></a>
 ## Priority Override
@@ -60,9 +62,11 @@ When deciding whether a user has a permission on a node, the package gathers eve
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
+On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group.
+
 A rule for one page type is always inherited, so anything set on the node itself goes before it.
 
-If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited.
+If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited. If several entries at that level have Priority Override, the order above decides between them.
 
 <a id="start-nodes"></a>
 ## Start nodes

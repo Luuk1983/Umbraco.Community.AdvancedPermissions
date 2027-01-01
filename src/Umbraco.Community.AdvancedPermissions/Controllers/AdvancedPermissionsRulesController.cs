@@ -71,7 +71,8 @@ public sealed class AdvancedPermissionsRulesController(
             .Where(rule => rule.Entries.Count > 0)
             .ToList();
 
-        var visibleNodes = GetVisibleNodes(rules.Select(rule => rule.NodeKey), cancellationToken);
+        var visibleNodes = GetVisibleNodes(
+            rules.Select(rule => rule.NodeKey), entityService, authorizer, cancellationToken);
         var documentTypes = rules.Count == 0
             ? []
             : contentTypeService.GetAll().Where(type => !type.IsElement).ToDictionary(type => type.Key);
@@ -258,29 +259,6 @@ public sealed class AdvancedPermissionsRulesController(
         change = new PermissionRuleChange(
             node.NodeKey, node.RoleAlias, node.ContentTypeKey, entries, force ? null : node.ExpectedStamp);
         return true;
-    }
-
-    /// <summary>
-    /// Finds out which nodes the current user can see in the content tree.
-    /// </summary>
-    /// <param name="nodeKeys">The nodes to look at. The virtual root is always visible.</param>
-    /// <param name="cancellationToken">Checked before every batch.</param>
-    /// <returns>The nodes that exist, are not in the recycle bin and are within the user's start-node branch.</returns>
-    private HashSet<Guid> GetVisibleNodes(IEnumerable<Guid> nodeKeys, CancellationToken cancellationToken)
-    {
-        HashSet<Guid> visible = [AdvancedPermissionsConstants.VirtualRootNodeKey];
-
-        // In batches, and never with an empty list: see RuleTree.
-        foreach (var keys in nodeKeys.Distinct().Where(key => !visible.Contains(key)).ToList().Chunk(RuleTree.BatchSize))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            visible.UnionWith(entityService
-                .GetAll(UmbracoObjectTypes.Document, keys)
-                .Where(node => !node.Trashed && authorizer.CanSeeNode(node.Path))
-                .Select(node => node.Key));
-        }
-
-        return visible;
     }
 
     /// <summary>Describes a mistake in the request.</summary>

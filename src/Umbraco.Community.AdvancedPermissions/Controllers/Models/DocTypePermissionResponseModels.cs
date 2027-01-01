@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Umbraco.Community.AdvancedPermissions.Controllers.Models;
 
 /// <summary>
@@ -102,7 +104,15 @@ public sealed record DocTypeAuditForNodeRowResponseModel(
     bool IsInAllowedChildren,
     IReadOnlyList<ReasoningItem> Reasoning,
     bool WasPriorityOverrideActive = false,
-    IReadOnlyList<ReasoningItem>? SuppressedReasoning = null);
+    IReadOnlyList<ReasoningItem>? SuppressedReasoning = null)
+{
+    /// <summary>
+    /// The default behaviours that gave way to a rule for this document type, set on the same node or closer to
+    /// the audited one. <see langword="null"/> when nothing gave way, and then left out of the answer.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ReasoningItem>? GaveWayReasoning { get; init; }
+}
 
 /// <summary>
 /// Top-level response of <c>GET /doc-type-permissions/audit-for-node</c>: the audited node
@@ -120,7 +130,18 @@ public sealed record DocTypeAuditForNodeRowResponseModel(
 public sealed record DocTypeAuditForNodeResponseModel(
     Guid NodeKey,
     IReadOnlyList<DocTypeAuditForNodeRowResponseModel> Results,
-    string StartNodeAccess);
+    string StartNodeAccess)
+{
+    /// <summary>
+    /// Whether the subject has the Create permission at the node. Without it there is no Create menu, whatever
+    /// <see cref="Results"/> says. For a user group All Users counts as well, like in <see cref="Results"/>.
+    /// <see langword="null"/>, and then left out of the answer, when it isn't known: for a node that doesn't
+    /// exist, for the element-type audit, and for a user group when the site replaced the permission service by
+    /// one that can't tell.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EffectivePermissionItem? CreatePermission { get; init; }
+}
 
 /// <summary>
 /// A doc-type permission entry shown along the inheritance path in the reasoning dialog.

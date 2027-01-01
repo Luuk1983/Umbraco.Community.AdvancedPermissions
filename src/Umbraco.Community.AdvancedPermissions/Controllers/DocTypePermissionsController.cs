@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Entities;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Web.Common.Authorization;
+using Umbraco.Community.AdvancedPermissions.Caching;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
@@ -60,6 +62,44 @@ public sealed class DocTypePermissionsController(
 
     /// <summary>What the accepted verb set is called in a validation error message.</summary>
     private const string AcceptedVerbsDescription = "doc-type or element-type permission verb";
+
+    private readonly IAdvancedPermissionService? _permissionService;
+    private readonly ContentTypeOfNodeCache? _contentTypes;
+
+    /// <summary>
+    /// Creates the controller with what the audit needs to say whether the subject may create at a node at all.
+    /// The one the framework uses.
+    /// </summary>
+    /// <param name="docTypeService">The doc-type permission service, without the rules for one document type.</param>
+    /// <param name="docTypeRepository">The doc-type permission repository.</param>
+    /// <param name="contentTypeService">The Umbraco content-type service used to list doc-types.</param>
+    /// <param name="entityService">Used to resolve content node paths for the audit.</param>
+    /// <param name="userService">Used to look up the audited user's groups.</param>
+    /// <param name="startNodeAccessService">Classifies the audited node against the subject's start nodes.</param>
+    /// <param name="authorizer">Decides which groups, nodes and users the current user may change or see.</param>
+    /// <param name="permissionService">
+    /// Resolves the Create permission. Without it the audit leaves that out, like in earlier releases.
+    /// </param>
+    /// <param name="appCaches">
+    /// Umbraco's application caches, in which the audit leaves the document type of the node, so that a rule for
+    /// one document type doesn't cost an extra read per node.
+    /// </param>
+    [ActivatorUtilitiesConstructor]
+    public DocTypePermissionsController(
+        [FromKeyedServices(CreateRuleService.ServiceKey)] IDocTypePermissionService docTypeService,
+        IDocTypePermissionRepository docTypeRepository,
+        IContentTypeService contentTypeService,
+        IEntityService entityService,
+        IUserService userService,
+        IStartNodeAccessService startNodeAccessService,
+        IPermissionManagementAuthorizer authorizer,
+        IAdvancedPermissionService? permissionService = null,
+        AppCaches? appCaches = null)
+        : this(docTypeService, docTypeRepository, contentTypeService, entityService, userService, startNodeAccessService, authorizer)
+    {
+        _permissionService = permissionService;
+        _contentTypes = appCaches is null ? null : new ContentTypeOfNodeCache(appCaches);
+    }
 
     /// <summary>
     /// Lists every non-element document type. Used by the editor's doc-type picker.
@@ -294,10 +334,12 @@ public sealed class DocTypePermissionsController(
         var isVirtualRoot = nodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey;
         // Read once: the same path resolves the rows and classifies the node against start nodes.
         var nodePath = isVirtualRoot ? Constants.System.RootString : GetDocumentPath(nodeKey, entityService);
+        Guid? contentTypeOfNode = null;
         IReadOnlyList<Guid> path = isVirtualRoot
             ? [AdvancedPermissionsConstants.VirtualRootNodeKey]
-            : nodePath is null ? [] : BuildPathFromRoot(nodePath, entityService);
-        if (path.Count == 0)
+            : nodePath is null ? [] : BuildPathFromRoot(nodePath, entityService, out contentTypeOfNode);
+        var nodeExists = path.Count > 0;
+        if (!nodeExists)
         {
             path = [AdvancedPermissionsConstants.VirtualRootNodeKey];
         }
@@ -326,9 +368,12 @@ public sealed class DocTypePermissionsController(
                 IsAllowed: effective.IsAllowed,
                 IsExplicit: effective.IsExplicit,
                 IsInAllowedChildren: allowedChildren.Contains(ct.Key),
-                Reasoning: effective.Reasoning.Select(MapReasoningItem).ToList(),
+                Reasoning: effective.Reasoning.Select(MapReasoning).ToList(),
                 WasPriorityOverrideActive: effective.WasPriorityOverrideActive,
-                SuppressedReasoning: (effective.SuppressedReasoning ?? []).Select(MapReasoningItem).ToList()));
+                SuppressedReasoning: (effective.SuppressedReasoning ?? []).Select(MapReasoning).ToList())
+            {
+                GaveWayReasoning = effective.GaveWayReasoning?.Select(MapReasoning).ToList(),
+            });
         }
 
         var scope = hasUser
@@ -340,7 +385,35 @@ public sealed class DocTypePermissionsController(
                 ? StartNodeAccess.NotVisible
                 : startNodeAccessService.Classify(scope, nodePath);
 
-        return Ok(new DocTypeAuditForNodeResponseModel(nodeKey, rows, access.ToString()));
+        EffectivePermission? create = null;
+        if (nodeExists && _permissionService is not null)
+        {
+            if (hasUser)
+            {
+                _contentTypes?.Offer(userKey!.Value, nodeKey, contentTypeOfNode);
+                create = await _permissionService.ResolveAsync(
+                    userKey!.Value, nodeKey, path, AdvancedPermissionsConstants.VerbCreate, cancellationToken);
+            }
+            else
+            {
+                foreach (var alias in roleAliases)
+                {
+                    _contentTypes?.Offer(alias, nodeKey, contentTypeOfNode);
+                }
+
+                create = await _permissionService.ResolveForRolesAsync(
+                    [.. roleAliases.Distinct(StringComparer.Ordinal)],
+                    nodeKey,
+                    path,
+                    AdvancedPermissionsConstants.VerbCreate,
+                    cancellationToken);
+            }
+        }
+
+        return Ok(new DocTypeAuditForNodeResponseModel(nodeKey, rows, access.ToString())
+        {
+            CreatePermission = create is null ? null : MapEffective(create),
+        });
     }
 
     /// <summary>
@@ -434,9 +507,9 @@ public sealed class DocTypePermissionsController(
                 IsAllowed: effective.IsAllowed,
                 IsExplicit: effective.IsExplicit,
                 IsInAllowedChildren: true,
-                Reasoning: effective.Reasoning.Select(MapReasoningItem).ToList(),
+                Reasoning: effective.Reasoning.Select(MapReasoning).ToList(),
                 WasPriorityOverrideActive: effective.WasPriorityOverrideActive,
-                SuppressedReasoning: (effective.SuppressedReasoning ?? []).Select(MapReasoningItem).ToList()));
+                SuppressedReasoning: (effective.SuppressedReasoning ?? []).Select(MapReasoning).ToList()));
         }
 
         // Element-type creation is section-global, so the verdict is per subject: blocked only when the
@@ -468,40 +541,9 @@ public sealed class DocTypePermissionsController(
         Guid nodeKey,
         Guid contentTypeKey)
     {
-        var isVirtualRoot = nodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey;
-
-        // The path lists the names of the node and its ancestors: only show it for a node in the user's own
-        // start-node branch.
-        var documentPath = isVirtualRoot ? null : GetDocumentPath(nodeKey, entityService);
-        if (documentPath is not null && !authorizer.CanSeeNode(documentPath))
+        if (GetCreateRulePath(nodeKey, entityService, authorizer) is not { } pathNodes)
         {
             return ForbiddenProblem("This node is outside your start nodes.");
-        }
-
-        var contentPath = documentPath is null ? [] : BuildPathFromRoot(documentPath, entityService);
-
-        var pathNodes = new List<PathNodeModel>
-        {
-            new(
-                AdvancedPermissionsConstants.VirtualRootNodeKey,
-                AdvancedPermissionsConstants.EveryoneRoleDisplayName,
-                "icon-globe"),
-        };
-
-        if (contentPath.Count > 0)
-        {
-            var entities = entityService
-                .GetAll(UmbracoObjectTypes.Document, contentPath.ToArray())
-                .ToDictionary(e => e.Key);
-
-            foreach (var key in contentPath)
-            {
-                if (entities.TryGetValue(key, out var entity))
-                {
-                    var icon = entity is IContentEntitySlim contentSlim ? contentSlim.ContentTypeIcon : null;
-                    pathNodes.Add(new PathNodeModel(key, entity.Name ?? string.Empty, icon));
-                }
-            }
         }
 
         var entries = CreateRuleService.WithoutContentTypeRules(await docTypeRepository.GetByContentTypeAndNodesAsync(
@@ -509,19 +551,7 @@ public sealed class DocTypePermissionsController(
             pathNodes.Select(p => p.Key),
             cancellationToken));
 
-        var mapped = entries
-            .Select(e => new DocTypePathEntryResponseModel(
-                e.Id,
-                e.NodeKey,
-                e.ContentTypeKey,
-                e.RoleAlias,
-                e.Verb,
-                e.State.ToString(),
-                e.Scope.ToString(),
-                e.IsPriorityOverride))
-            .ToList();
-
-        return Ok(new DocTypePathEntriesResponseModel(pathNodes, mapped));
+        return Ok(new DocTypePathEntriesResponseModel(pathNodes, entries.Select(MapPathEntry).ToList()));
     }
 
     /// <summary>
@@ -565,36 +595,4 @@ public sealed class DocTypePermissionsController(
             .Where(k => k != Guid.Empty)
             .ToHashSet());
     }
-
-    /// <summary>
-    /// Maps a domain entry to the API response shape.
-    /// </summary>
-    /// <param name="entry">The domain entry.</param>
-    /// <returns>The response model.</returns>
-    private static DocTypePermissionEntryResponseModel MapDocTypeEntry(DocTypePermissionEntry entry) =>
-        new(
-            entry.Id,
-            entry.NodeKey,
-            entry.ContentTypeKey,
-            entry.RoleAlias,
-            entry.Verb,
-            entry.State.ToString(),
-            entry.Scope.ToString(),
-            entry.IsPriorityOverride);
-
-    /// <summary>
-    /// Maps a domain reasoning entry to the API <see cref="ReasoningItem"/> shape, threading
-    /// the priority-override flag through to the response.
-    /// </summary>
-    /// <param name="r">The domain reasoning entry.</param>
-    /// <returns>The mapped API item.</returns>
-    private static ReasoningItem MapReasoningItem(PermissionReasoning r) =>
-        new(
-            r.ContributingRole,
-            r.State.ToString(),
-            r.IsExplicit,
-            r.SourceNodeKey,
-            r.SourceScope?.ToString(),
-            r.IsFromGroupDefault,
-            r.IsPriorityOverride);
 }

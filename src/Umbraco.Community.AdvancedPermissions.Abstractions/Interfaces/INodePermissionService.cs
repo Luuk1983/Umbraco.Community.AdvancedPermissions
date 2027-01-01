@@ -222,6 +222,30 @@ public interface INodePermissionService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Resolves one verb at a node for a set of user groups together, without a user. Exactly the given groups
+    /// count: unlike <see cref="ResolveForRoleAsync"/> this can include the <c>$everyone</c> role.
+    /// </summary>
+    /// <remarks>
+    /// Has a default implementation that answers "not known", so that an implementation written for an earlier
+    /// release keeps working.
+    /// </remarks>
+    /// <param name="roleAliases">The aliases of the user groups.</param>
+    /// <param name="nodeKey">The key of the node.</param>
+    /// <param name="pathFromRoot">
+    /// The ordered list of node keys from root to the target node (inclusive).
+    /// </param>
+    /// <param name="verb">The verb to resolve.</param>
+    /// <param name="cancellationToken">Token to support cancellation.</param>
+    /// <returns>The effective permission, or <see langword="null"/> when the implementation can't tell.</returns>
+    Task<EffectivePermission?> ResolveForRolesAsync(
+        IReadOnlyList<string> roleAliases,
+        Guid nodeKey,
+        IReadOnlyList<Guid> pathFromRoot,
+        string verb,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<EffectivePermission?>(null);
+
+    /// <summary>
     /// Removes a specific permission entry (reverts it to inherit).
     /// Invalidates the relevant cache entries.
     /// </summary>

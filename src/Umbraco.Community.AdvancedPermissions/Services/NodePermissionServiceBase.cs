@@ -183,6 +183,23 @@ public abstract class NodePermissionServiceBase<TNotification>(
         return resolver.ResolveAll(await CompleteContextAsync(context, cancellationToken), verbList);
     }
 
+    /// <inheritdoc />
+    public async Task<EffectivePermission?> ResolveForRolesAsync(
+        IReadOnlyList<string> roleAliases,
+        Guid nodeKey,
+        IReadOnlyList<Guid> pathFromRoot,
+        string verb,
+        CancellationToken cancellationToken = default)
+    {
+        var context = new PermissionResolutionContext(
+            TargetNodeKey: nodeKey,
+            PathFromRoot: pathFromRoot,
+            RoleAliases: roleAliases,
+            StoredEntries: await GetEntriesForRolesAndPathAsync(roleAliases, pathFromRoot, cancellationToken));
+
+        return resolver.Resolve(await CompleteContextAsync(context, cancellationToken), verb);
+    }
+
     /// <summary>
     /// Saves the entries for a node and user group with no concurrency check, by delegating to the
     /// stamped overload with a <see langword="null"/> stamp.

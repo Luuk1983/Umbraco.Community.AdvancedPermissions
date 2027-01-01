@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: '%0% türündeki sayfalar',
     rulesAddType: 'Sayfa türü ekle',
     rulesTypeText: '%1% sayfasının %0% türündeki tüm alt düğümleri için geçerlidir, yeni olanlar dahil. Buradaki tüm sayfa türleri kuralından önce gelir, başka bir kullanıcı grubununkinden de. %1% sayfasının kendisi dahil değildir.',
-    rulesTypeDefaultText: 'Sitedeki %0% türündeki her sayfa için geçerlidir, yeni olanlar dahil. Tüm sayfa türlerinin varsayılan izinlerinden önce gelir, başka bir kullanıcı grubununkilerden de. Sayfanın kendisindeki veya üstündeki bir sayfadaki kural bundan önce gelir.',
+    rulesTypeDefaultText: 'Sitedeki %0% türündeki her sayfa için geçerlidir, yeni olanlar dahil. Tüm sayfa türlerinin varsayılan izinlerinden önce gelir, başka bir kullanıcı grubununkilerden de. Sayfanın kendisindeki kural bundan önce gelir. Bu kullanıcı grubunun üstteki bir sayfadaki kuralı için de aynısı geçerlidir.',
     rulesTypeNotSetText: '“Ayarlanmadı” şu anlama gelir: burada %0% için kural yok. Bu sayfalar tüm sayfa türlerinin kuralını izler.',
     rulesTypeHint: 'Yalnızca %1% sayfasının %0% türündeki alt düğümleri',
     rulesTypeDefaultHint: 'Yalnızca %0% türündeki sayfalar',

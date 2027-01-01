@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Pages de type %0%',
     rulesAddType: 'Ajouter un type de page',
     rulesTypeText: 'S’applique à tous les descendants de %1% de type %0%, y compris les nouveaux. Passe avant la règle définie ici pour tous les types de page, même celle d’un autre groupe d’utilisateurs. %1% n’est pas concernée.',
-    rulesTypeDefaultText: 'S’applique à toutes les pages de type %0% du site, y compris les nouvelles. Passe avant les permissions par défaut pour tous les types de page, même celles d’un autre groupe d’utilisateurs. Une règle sur une page elle-même, ou sur une page au-dessus, passe avant celle-ci.',
+    rulesTypeDefaultText: 'S’applique à toutes les pages de type %0% du site, y compris les nouvelles. Passe avant les permissions par défaut pour tous les types de page, même celles d’un autre groupe d’utilisateurs. Une règle sur une page elle-même passe avant celle-ci. C’est aussi le cas d’une règle de ce groupe d’utilisateurs sur une page au-dessus.',
     rulesTypeNotSetText: '« Non défini » signifie : aucune règle pour %0% ici. Ces pages suivent la règle pour tous les types de page.',
     rulesTypeHint: 'Uniquement les descendants de %1% de type %0%',
     rulesTypeDefaultHint: 'Uniquement les pages de type %0%',

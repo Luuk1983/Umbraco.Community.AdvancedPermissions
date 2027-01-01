@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Stranice vrste %0%',
     rulesAddType: 'Dodaj vrstu stranice',
     rulesTypeText: 'Vrijedi za sve podređene čvorove stranice %1% vrste %0%, i za nove. Ima prednost pred ovdašnjim pravilom za sve vrste stranica, i pred pravilom druge grupe korisnika. Sama stranica %1% nije uključena.',
-    rulesTypeDefaultText: 'Vrijedi za svaku stranicu vrste %0% na web-mjestu, i za nove. Ima prednost pred zadanim dozvolama za sve vrste stranica, i pred onima druge grupe korisnika. Pravilo na samoj stranici, ili na stranici iznad nje, ima prednost pred ovim.',
+    rulesTypeDefaultText: 'Vrijedi za svaku stranicu vrste %0% na web-mjestu, i za nove. Ima prednost pred zadanim dozvolama za sve vrste stranica, i pred onima druge grupe korisnika. Pravilo na samoj stranici ima prednost pred ovim. Isto vrijedi i za pravilo ove grupe korisnika na stranici iznad nje.',
     rulesTypeNotSetText: '„Nije postavljeno” znači: ovdje nema pravila za %0%. Te stranice slijede pravilo za sve vrste stranica.',
     rulesTypeHint: 'Samo podređeni čvorovi stranice %1% vrste %0%',
     rulesTypeDefaultHint: 'Samo stranice vrste %0%',

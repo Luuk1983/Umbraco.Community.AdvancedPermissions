@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Seiten vom Typ %0%',
     rulesAddType: 'Seitentyp hinzufügen',
     rulesTypeText: 'Gilt für alle untergeordneten Knoten von %1% vom Typ %0%, auch für neue. Geht vor der Regel hier für alle Seitentypen, auch vor der einer anderen Benutzergruppe. %1% selbst gehört nicht dazu.',
-    rulesTypeDefaultText: 'Gilt für jede Seite vom Typ %0% auf der Website, auch für neue. Geht vor den Standardberechtigungen für alle Seitentypen, auch vor denen einer anderen Benutzergruppe. Eine Regel auf einer Seite selbst oder auf einer Seite darüber geht vor dieser.',
+    rulesTypeDefaultText: 'Gilt für jede Seite vom Typ %0% auf der Website, auch für neue. Geht vor den Standardberechtigungen für alle Seitentypen, auch vor denen einer anderen Benutzergruppe. Eine Regel auf einer Seite selbst geht vor dieser. Das gilt auch für eine Regel dieser Benutzergruppe auf einer Seite darüber.',
     rulesTypeNotSetText: '„Nicht festgelegt“ bedeutet: Hier gibt es keine Regel für %0%. Diese Seiten folgen der Regel für alle Seitentypen.',
     rulesTypeHint: 'Nur untergeordnete Knoten von %1% vom Typ %0%',
     rulesTypeDefaultHint: 'Nur Seiten vom Typ %0%',

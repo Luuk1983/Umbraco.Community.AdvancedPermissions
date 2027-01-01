@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Sidor av typen %0%',
     rulesAddType: 'Lägg till sidtyp',
     rulesTypeText: 'Gäller för alla underordnade noder till %1% av typen %0%, även nya. Går före regeln här för alla sidtyper, även en från en annan användargrupp. Själva %1% ingår inte.',
-    rulesTypeDefaultText: 'Gäller för alla sidor av typen %0% på webbplatsen, även nya. Går före standardbehörigheterna för alla sidtyper, även de från en annan användargrupp. En regel på själva sidan, eller på en sida ovanför, går före den här.',
+    rulesTypeDefaultText: 'Gäller för alla sidor av typen %0% på webbplatsen, även nya. Går före standardbehörigheterna för alla sidtyper, även de från en annan användargrupp. En regel på själva sidan går före den här. Detsamma gäller en regel från den här användargruppen på en sida ovanför.',
     rulesTypeNotSetText: '”Inte angiven” betyder: Det finns ingen regel för %0% här. De här sidorna följer regeln för alla sidtyper.',
     rulesTypeHint: 'Endast underordnade noder till %1% av typen %0%',
     rulesTypeDefaultHint: 'Endast sidor av typen %0%',

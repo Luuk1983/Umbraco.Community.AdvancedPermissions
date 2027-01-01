@@ -45,7 +45,7 @@ Ze gelden ook voor de plekken zonder knooppunt om een invoer op te zetten: boven
 <a id="all-users"></a>
 ## De groep Alle gebruikers
 
-De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, in welke groepen die ook zit. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen: een Weigeren op het knooppunt zelf gaat vóór elke invoer van een andere groep, behalve een met Prioriteitsoverschrijving op datzelfde knooppunt. Een Weigeren dat alleen wordt overgeërfd, of in de Standaardmachtigingen staat, wijkt voor een Toestaan op het knooppunt zelf.
+De **groep Alle gebruikers** is een basislijn die elke backoffice-gebruiker bereikt, in welke groepen die ook zit. Combineer het met een Weigeren om een knooppunt in één invoer voor iedereen te vergrendelen: een Weigeren op het knooppunt zelf gaat vóór elke invoer van een andere groep, behalve een met Prioriteitsoverschrijving op datzelfde knooppunt. Een Weigeren dat alleen wordt overgeërfd, of in de Standaardmachtigingen staat, wijkt voor een Toestaan op het knooppunt zelf. Het wijkt ook voor een Toestaan voor één paginatype van een andere groep, als dat op hetzelfde knooppunt of dichter bij de pagina staat.
 
 <a id="priority-override"></a>
 ## Prioriteitsoverschrijving
@@ -66,7 +66,7 @@ Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één pagina
 
 Een regel voor één paginatype is altijd overgeërfd, dus alles wat op de pagina zelf is ingesteld gaat ervoor.
 
-Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor invoegopties). Een invoer met Prioriteitsoverschrijving gaat vóór de andere op hetzelfde niveau: vóór elke andere expliciete invoer als die op het knooppunt zelf staat, en vóór elke andere overgeërfde invoer als die overgeërfd is.
+Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor invoegopties). Een invoer met Prioriteitsoverschrijving gaat vóór de andere op hetzelfde niveau: vóór elke andere expliciete invoer als die op het knooppunt zelf staat, en vóór elke andere overgeërfde invoer als die overgeërfd is. Hebben meerdere invoeren op dat niveau Prioriteitsoverschrijving, dan beslist de volgorde hierboven daartussen.
 
 <a id="start-nodes"></a>
 ## Startnodes

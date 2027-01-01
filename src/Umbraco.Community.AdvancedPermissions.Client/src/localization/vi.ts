@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Trang thuộc loại %0%',
     rulesAddType: 'Thêm loại trang',
     rulesTypeText: 'Áp dụng cho tất cả nút con cháu của %1% thuộc loại %0%, kể cả nút mới. Được ưu tiên hơn quy tắc ở đây cho tất cả loại trang, kể cả quy tắc của nhóm người dùng khác. Không bao gồm chính %1%.',
-    rulesTypeDefaultText: 'Áp dụng cho mọi trang thuộc loại %0% trên trang web, kể cả trang mới. Được ưu tiên hơn quyền mặc định cho tất cả loại trang, kể cả quyền của nhóm người dùng khác. Quy tắc trên chính trang đó, hoặc trên một trang phía trên, được ưu tiên hơn quy tắc này.',
+    rulesTypeDefaultText: 'Áp dụng cho mọi trang thuộc loại %0% trên trang web, kể cả trang mới. Được ưu tiên hơn quyền mặc định cho tất cả loại trang, kể cả quyền của nhóm người dùng khác. Quy tắc trên chính trang đó được ưu tiên hơn quy tắc này. Quy tắc của nhóm người dùng này trên một trang phía trên cũng vậy.',
     rulesTypeNotSetText: '“Không đặt” nghĩa là: ở đây không có quy tắc cho %0%. Các trang này theo quy tắc cho tất cả loại trang.',
     rulesTypeHint: 'Chỉ các nút con cháu của %1% thuộc loại %0%',
     rulesTypeDefaultHint: 'Chỉ các trang thuộc loại %0%',

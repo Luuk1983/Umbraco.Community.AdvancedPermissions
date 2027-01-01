@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Sider af typen %0%',
     rulesAddType: 'Tilføj sidetype',
     rulesTypeText: 'Gælder for alle undernoder til %1% af typen %0%, også nye. Går forud for reglen her for alle sidetyper, også en fra en anden brugergruppe. Selve %1% er ikke omfattet.',
-    rulesTypeDefaultText: 'Gælder for alle sider af typen %0% på webstedet, også nye. Går forud for standardtilladelserne for alle sidetyper, også dem fra en anden brugergruppe. En regel på selve siden, eller på en side over den, går forud for denne.',
+    rulesTypeDefaultText: 'Gælder for alle sider af typen %0% på webstedet, også nye. Går forud for standardtilladelserne for alle sidetyper, også dem fra en anden brugergruppe. En regel på selve siden går forud for denne. Det samme gælder en regel fra denne brugergruppe på en side over den.',
     rulesTypeNotSetText: '“Ikke indstillet” betyder: Der er ingen regel for %0% her. Disse sider følger reglen for alle sidetyper.',
     rulesTypeHint: 'Kun undernoder til %1% af typen %0%',
     rulesTypeDefaultHint: 'Kun sider af typen %0%',

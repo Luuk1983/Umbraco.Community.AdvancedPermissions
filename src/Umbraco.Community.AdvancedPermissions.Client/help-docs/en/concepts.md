@@ -45,7 +45,7 @@ They also cover the places that have no node to set an entry on: the top of the 
 <a id="all-users"></a>
 ## The All Users Group
 
-The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself.
+The **All Users Group** is a baseline that reaches every backoffice user, whatever groups they belong to. Pair it with a Deny to lock a node down across the board with a single entry: a Deny on the node itself goes before every other group's entry, except one with Priority Override on that same node. A Deny that is only inherited, or set in the Default permissions, gives way to an Allow set on the node itself. It also gives way to an Allow for one page type of another group, if that is set on the same node or closer to the page.
 
 <a id="priority-override"></a>
 ## Priority Override
@@ -66,7 +66,7 @@ On the same node or closer to the page, a rule for one page type goes before a r
 
 A rule for one page type is always inherited, so anything set on the node itself goes before it.
 
-If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited.
+If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited. If several entries at that level have Priority Override, the order above decides between them.
 
 <a id="start-nodes"></a>
 ## Start nodes

@@ -108,7 +108,7 @@ export default {
     rulesPagesOfType: 'Pagina’s van type %0%',
     rulesAddType: 'Paginatype toevoegen',
     rulesTypeText: 'Geldt voor alle onderliggende pagina’s van %1% van type %0%, ook nieuwe. Gaat vóór de regel hier voor alle paginatypes, ook die van een andere gebruikersgroep. %1% zelf hoort er niet bij.',
-    rulesTypeDefaultText: 'Geldt voor elke pagina van type %0% op de site, ook nieuwe. Gaat vóór de standaardmachtigingen voor alle paginatypes, ook die van een andere gebruikersgroep. Een regel op een pagina zelf, of op een pagina erboven, gaat vóór deze.',
+    rulesTypeDefaultText: 'Geldt voor elke pagina van type %0% op de site, ook nieuwe. Gaat vóór de standaardmachtigingen voor alle paginatypes, ook die van een andere gebruikersgroep. Een regel op een pagina zelf gaat vóór deze. Dat geldt ook voor een regel van deze gebruikersgroep op een pagina erboven.',
     rulesTypeNotSetText: '‘Niet ingesteld’ betekent: hier is geen regel voor %0%. Deze pagina’s volgen de regel voor alle paginatypes.',
     rulesTypeHint: 'Alleen onderliggende pagina’s van %1% van type %0%',
     rulesTypeDefaultHint: 'Alleen pagina’s van type %0%',

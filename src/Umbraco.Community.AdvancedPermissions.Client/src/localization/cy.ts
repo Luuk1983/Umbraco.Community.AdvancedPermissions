@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Tudalennau o fath %0%',
     rulesAddType: 'Ychwanegu math o dudalen',
     rulesTypeText: 'Yn gymwys i holl ddisgynyddion %1% o fath %0%, gan gynnwys rhai newydd. Mae’n mynd o flaen y rheol yma ar gyfer pob math o dudalen, gan gynnwys un sydd gan grŵp defnyddiwr arall. Nid yw %1% ei hun wedi’i chynnwys.',
-    rulesTypeDefaultText: 'Yn gymwys i bob tudalen o fath %0% ar y wefan, gan gynnwys rhai newydd. Mae’n mynd o flaen yr hawliau diofyn ar gyfer pob math o dudalen, gan gynnwys rhai grŵp defnyddiwr arall. Mae rheol ar dudalen ei hun, neu ar dudalen uwch ei phen, yn mynd o flaen hon.',
+    rulesTypeDefaultText: 'Yn gymwys i bob tudalen o fath %0% ar y wefan, gan gynnwys rhai newydd. Mae’n mynd o flaen yr hawliau diofyn ar gyfer pob math o dudalen, gan gynnwys rhai grŵp defnyddiwr arall. Mae rheol ar dudalen ei hun yn mynd o flaen hon. Mae hynny’n wir hefyd am reol y grŵp defnyddiwr hwn ar dudalen uwch ei phen.',
     rulesTypeNotSetText: 'Ystyr “Heb ei osod”: does dim rheol ar gyfer %0% yma. Mae’r tudalennau hyn yn dilyn y rheol ar gyfer pob math o dudalen.',
     rulesTypeHint: 'Dim ond disgynyddion %1% o fath %0%',
     rulesTypeDefaultHint: 'Dim ond tudalennau o fath %0%',

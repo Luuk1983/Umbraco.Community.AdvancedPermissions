@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Pagini de tipul %0%',
     rulesAddType: 'Adăugați un tip de pagină',
     rulesTypeText: 'Se aplică tuturor descendenților paginii %1% de tipul %0%, inclusiv celor noi. Are prioritate față de regula de aici pentru toate tipurile de pagină, inclusiv față de cea a altui grup de utilizatori. Pagina %1% nu este inclusă.',
-    rulesTypeDefaultText: 'Se aplică fiecărei pagini de tipul %0% de pe site, inclusiv celor noi. Are prioritate față de permisiunile implicite pentru toate tipurile de pagină, inclusiv față de cele ale altui grup de utilizatori. O regulă pe pagina însăși, sau pe o pagină de deasupra, are prioritate față de aceasta.',
+    rulesTypeDefaultText: 'Se aplică fiecărei pagini de tipul %0% de pe site, inclusiv celor noi. Are prioritate față de permisiunile implicite pentru toate tipurile de pagină, inclusiv față de cele ale altui grup de utilizatori. O regulă pe pagina însăși are prioritate față de aceasta. La fel și o regulă a acestui grup de utilizatori pe o pagină de deasupra.',
     rulesTypeNotSetText: '„Nesetat” înseamnă: aici nu există nicio regulă pentru %0%. Aceste pagini urmează regula pentru toate tipurile de pagină.',
     rulesTypeHint: 'Doar descendenții paginii %1% de tipul %0%',
     rulesTypeDefaultHint: 'Doar pagini de tipul %0%',

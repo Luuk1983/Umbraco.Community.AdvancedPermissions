@@ -86,7 +86,7 @@ export default {
     rulesPagesOfType: 'Sider av typen %0%',
     rulesAddType: 'Legg til sidetype',
     rulesTypeText: 'Gjelder for alle underordnede noder av %1% av typen %0%, også nye. Går foran regelen her for alle sidetyper, også en fra en annen brukergruppe. Selve %1% er ikke inkludert.',
-    rulesTypeDefaultText: 'Gjelder for alle sider av typen %0% på nettstedet, også nye. Går foran standardtillatelsene for alle sidetyper, også dem fra en annen brukergruppe. En regel på selve siden, eller på en side over den, går foran denne.',
+    rulesTypeDefaultText: 'Gjelder for alle sider av typen %0% på nettstedet, også nye. Går foran standardtillatelsene for alle sidetyper, også dem fra en annen brukergruppe. En regel på selve siden går foran denne. Det samme gjelder en regel fra denne brukergruppen på en side over den.',
     rulesTypeNotSetText: '«Ikke angitt» betyr: Det er ingen regel for %0% her. Disse sidene følger regelen for alle sidetyper.',
     rulesTypeHint: 'Bare underordnede noder av %1% av typen %0%',
     rulesTypeDefaultHint: 'Bare sider av typen %0%',

@@ -112,7 +112,7 @@ export default {
     rulesPagesOfType: 'Pages of type %0%',
     rulesAddType: 'Add page type',
     rulesTypeText: 'Applies to all descendants of %1% of type %0%, also new ones. It goes before the rule here for all page types, also one of another user group. %1% itself isn’t included.',
-    rulesTypeDefaultText: 'Applies to every page of type %0% on the site, also new ones. It goes before the default permissions for all page types, also those of another user group. A rule on a page itself, or on a page above it, goes before this one.',
+    rulesTypeDefaultText: 'Applies to every page of type %0% on the site, also new ones. It goes before the default permissions for all page types, also those of another user group. A rule on a page itself goes before this one. So does a rule of this user group on a page above it.',
     rulesTypeNotSetText: '“Not set” means: no rule for %0% here. These pages follow the rule for all page types.',
     rulesTypeHint: 'Only descendants of %1% of type %0%',
     rulesTypeDefaultHint: 'Only pages of type %0%',

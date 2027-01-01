@@ -13,7 +13,7 @@ import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedHeadingTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
 import type { BlueprintAccessNote } from '../../start-nodes/blueprint-access.js';
 import type { CellInfo } from '../../utils/cell-info.js';
-import { isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
+import { decisiveDenies, hasTypeRule, isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
 import './uap-perm-block.element.js';
 
 /**
@@ -272,14 +272,16 @@ export class UapReasoningDialogElement extends UmbLitElement {
   }
 
   /**
-   * Names a rule: by its role, and by the page type when it is limited to one.
+   * Names a rule: by its role, and by the page type when it is limited to one. When there is such a rule, the
+   * others say that they are for all page types.
    * @param role The role alias.
    * @param contentTypeKey The document type the rule is limited to, if any.
    * @returns The name.
    */
   #ruleName(role: string, contentTypeKey: string | null | undefined): string {
     const name = this.roleNameLookup(role);
-    return contentTypeKey ? this.#localize.term('uap_roleOnlyType', name, this.contentTypeName) : name;
+    if (contentTypeKey) return this.#localize.term('uap_roleOnlyType', name, this.contentTypeName);
+    return hasTypeRule(this.entriesByNode) ? this.#localize.term('uap_roleAllTypes', name) : name;
   }
 
   /**
@@ -362,15 +364,12 @@ export class UapReasoningDialogElement extends UmbLitElement {
    * Renders the "Priority override changed the result" section — shown ONLY when the override
    * was actually decisive. The override can only ever flip the outcome Deny → Allow (suppressing
    * a Deny that would otherwise have won), so it mattered exactly when the result is Allow AND a
-   * suppressed entry is a Deny. That suppressed Deny is the rule that would have won without it.
+   * suppressed entry is a Deny. That suppressed Deny is the rule that would have won without it,
+   * unless it would have given way to the rule for the page type anyway.
    * No extra resolve is needed — both facts are already in the resolved permission.
    */
   #renderSuppressedSection(): TemplateResult {
-    const ep = this.effectivePerm;
-    if (!ep?.wasPriorityOverrideActive || !ep.isAllowed) {
-      return html``;
-    }
-    const wouldHaveWon = (ep.suppressedReasoning ?? []).filter((r) => r.state === 'Deny');
+    const wouldHaveWon = decisiveDenies(this.effectivePerm);
     if (wouldHaveWon.length === 0) {
       return html``;
     }

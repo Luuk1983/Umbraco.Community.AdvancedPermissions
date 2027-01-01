@@ -22,6 +22,12 @@ namespace Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
 ///   <item>No opinion from any role → Deny (safe by default)</item>
 /// </list>
 /// </para>
+/// <para>
+/// A rule for one document type (<see cref="PermissionResolutionContext.ContentTypeEntries"/>) is an inherited
+/// one. Among the inherited rules, a rule for every type gives way to it when it comes from the same node or
+/// from further away, also between roles. What gave way is reported in
+/// <see cref="EffectivePermission.GaveWayReasoning"/>.
+/// </para>
 /// </remarks>
 public interface IPermissionResolver
 {

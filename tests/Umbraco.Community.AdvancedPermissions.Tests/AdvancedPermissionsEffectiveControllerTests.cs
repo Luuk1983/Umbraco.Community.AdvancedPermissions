@@ -134,6 +134,52 @@ public sealed class AdvancedPermissionsEffectiveControllerTests
         Assert.True(body.Permissions[0].IsAllowed);
     }
 
+    /// <summary>
+    /// A general rule that gave way to the rule for a page type comes along, so that the viewer can show it.
+    /// Without one the field is null.
+    /// </summary>
+    [Fact]
+    public async Task GetEffectiveForUser_ReportsTheRuleThatGaveWay()
+    {
+        var userKey = Guid.NewGuid();
+        var nodeKey = Guid.NewGuid();
+        var homeKey = Guid.NewGuid();
+        var typeKey = Guid.NewGuid();
+        var entity = StubEntity(42, nodeKey);
+        _entityService
+            .GetAllPaths(UmbracoObjectTypes.Document, Arg.Any<Guid[]>())
+            .Returns([new TreeEntityPath { Id = 42, Path = "42" }]);
+        _entityService
+            .GetAll(UmbracoObjectTypes.Document, Arg.Any<int[]>())
+            .Returns([entity]);
+        var resolved = new Dictionary<string, EffectivePermission>
+        {
+            ["Umb.Document.Delete"] = new("Umb.Document.Delete", IsAllowed: true, IsExplicit: false, Reasoning: [])
+            {
+                GaveWayReasoning =
+                [
+                    new PermissionReasoning("editors", PermissionState.Deny, false, homeKey, PermissionScope.ThisNodeAndDescendants, false)
+                    {
+                        ContentTypeKey = typeKey,
+                    },
+                ],
+            },
+            ["Umb.Document.Read"] = new("Umb.Document.Read", IsAllowed: true, IsExplicit: false, Reasoning: []),
+        };
+        _permissionService
+            .ResolveAllAsync(userKey, nodeKey, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<IEnumerable<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(resolved);
+
+        var result = await _sut.GetEffectiveForUser(CancellationToken.None, userKey, nodeKey);
+
+        var body = Assert.IsType<EffectivePermissionsResponseModel>(Assert.IsType<OkObjectResult>(result).Value);
+        var gaveWay = Assert.Single(body.Permissions.Single(p => p.Verb == "Umb.Document.Delete").GaveWayReasoning!);
+        Assert.Equal(
+            ("editors", "Deny", homeKey, (Guid?)typeKey),
+            (gaveWay.ContributingRole, gaveWay.State, gaveWay.SourceNodeKey, gaveWay.ContentTypeKey));
+        Assert.Null(body.Permissions.Single(p => p.Verb == "Umb.Document.Read").GaveWayReasoning);
+    }
+
     // ─── GetEffectiveForRole ─────────────────────────────────────────────────
 
     /// <summary>

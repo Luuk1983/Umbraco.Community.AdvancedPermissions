@@ -33,4 +33,15 @@ public sealed record EffectivePermission(
     bool IsExplicit,
     IReadOnlyList<PermissionReasoning> Reasoning,
     bool WasPriorityOverrideActive = false,
-    IReadOnlyList<PermissionReasoning>? SuppressedReasoning = null);
+    IReadOnlyList<PermissionReasoning>? SuppressedReasoning = null)
+{
+    /// <summary>
+    /// The contributions that gave way to a rule for one document type: general rules, set on the same node
+    /// as such a rule or further away from the page. <see langword="null"/> when nothing gave way.
+    /// </summary>
+    /// <remarks>
+    /// With a priority override, a rule can be both here and in <see cref="SuppressedReasoning"/>. It would
+    /// have given way without the override too, so the override isn't what beat it.
+    /// </remarks>
+    public IReadOnlyList<PermissionReasoning>? GaveWayReasoning { get; init; }
+}

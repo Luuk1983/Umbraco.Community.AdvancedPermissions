@@ -154,7 +154,10 @@ public abstract class AdvancedPermissionsControllerBase : ManagementApiControlle
             ep.IsExplicit,
             ep.Reasoning.Select(MapReasoning).ToList(),
             ep.WasPriorityOverrideActive,
-            (ep.SuppressedReasoning ?? []).Select(MapReasoning).ToList());
+            (ep.SuppressedReasoning ?? []).Select(MapReasoning).ToList())
+        {
+            GaveWayReasoning = ep.GaveWayReasoning?.Select(MapReasoning).ToList(),
+        };
 
     /// <summary>
     /// Maps a single <see cref="PermissionReasoning"/> entry to the API <see cref="ReasoningItem"/>.

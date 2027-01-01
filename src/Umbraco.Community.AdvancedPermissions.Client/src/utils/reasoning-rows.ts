@@ -28,7 +28,10 @@ export interface ReasoningInput {
 export interface ReasoningRows {
   /** The lines per page on the path. */
   byNode: Map<string, ReasoningRoleEntries[]>;
-  /** Whether rules on one page disagree, so that it is worth pointing out which one decided. */
+  /**
+   * Whether rules disagree, so that it is worth pointing out which one decided: rules on one page, or on any page
+   * of the path when one of them is for one page type.
+   */
   showStars: boolean;
 }
 
@@ -77,7 +80,18 @@ export function buildReasoningRows({ general, forType, contentTypeKey, targetKey
   if (contentTypeKey !== null) add(forType, contentTypeKey);
   add(general, null);
 
-  return { byNode, showStars: [...byNode.values()].some(disagree) };
+  const showStars = [...byNode.values()].some(disagree) || (hasTypeRule(byNode) && disagree([...byNode.values()].flat()));
+  return { byNode, showStars };
+}
+
+/**
+ * Whether a rule for one page type is among the lines, so that the others have to be named as rules for all page
+ * types.
+ * @param byNode The lines per page on the path.
+ * @returns `true` when there is one.
+ */
+export function hasTypeRule(byNode: ReadonlyMap<string, ReadonlyArray<ReasoningRoleEntries>>): boolean {
+  return [...byNode.values()].some((rows) => rows.some((row) => row.contentTypeKey !== undefined));
 }
 
 /**
@@ -96,17 +110,6 @@ export function isDeterminingRow(
     && step.contributingRole === row.role
     && step.sourceNodeKey === nodeKey
     && (step.contentTypeKey ?? null) === (row.contentTypeKey ?? null);
-}
-
-/**
- * Whether a line is a rule that gave way to the rule for the page's document type.
- * @param row The line.
- * @param nodeKey The page it is on.
- * @param steps The rules that gave way, as the server reports them.
- * @returns `true` when it is one of them.
- */
-export function gaveWay(row: ReasoningRoleEntries, nodeKey: string, steps: ReadonlyArray<ReasoningStep> | undefined): boolean {
-  return steps?.some((step) => isDeterminingRow(row, nodeKey, step)) ?? false;
 }
 
 /**

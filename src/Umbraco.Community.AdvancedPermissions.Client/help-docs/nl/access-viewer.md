@@ -15,7 +15,7 @@ Deze weergave toont de **effectieve** (volledig opgeloste) machtiging voor elke 
 
 ## Regels voor één paginatype
 
-Een regel kan beperkt zijn tot één paginatype (zie **Concepten**). De tabel toont per pagina het resultaat, met die regels meegerekend. In de onderbouwing staat zo’n regel op een eigen rij, met het type achter de groep: "Schrijvers, alleen Nieuwsitem". De ster staat bij de rij die het resultaat bepaalde, ook als één groep op dezelfde pagina twee regels heeft die elkaar tegenspreken. Een gedimde rij met "wijkt voor de regel voor dit paginatype" is een regel voor alle paginatypes die niet meetelde, omdat de regel voor het paginatype ervoor gaat.
+Een regel kan beperkt zijn tot één paginatype (zie **Concepten**). De tabel toont per pagina het resultaat, met die regels meegerekend. In de onderbouwing staat zo’n regel op een eigen rij, met het type achter de groep: "Schrijvers, alleen Nieuwsitem". Bij de andere regels staat dan "alle paginatypes". De ster staat bij de rij die het resultaat bepaalde, ook als één groep op dezelfde pagina twee regels heeft die elkaar tegenspreken.
 
 ## Startnodes
 

@@ -119,7 +119,7 @@ export default {
     rulesRemoveAllTypes: 'De regel voor alle paginatypes verwijderen',
     rulesMeans: '‘%0%’ betekent: %1%',
     rulesSameText: '‘Zelfde als deze pagina’ betekent: wat je voor deze pagina kiest, geldt ook voor de onderliggende pagina’s.',
-    reasoningGaveWay: 'wijkt voor de regel voor dit paginatype',
+    roleAllTypes: '%0%, alle paginatypes',
     roleOnlyType: '%0%, alleen %1%',
     expand: 'Uitvouwen',
     collapse: 'Invouwen',

@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'إزالة قاعدة جميع أنواع الصفحات',
     rulesMeans: '«%0%» يعني: %1%',
     rulesSameText: '«مثل هذه العقدة» يعني: ما تختاره لهذه العقدة ينطبق أيضًا على عناصرها الفرعية.',
-    reasoningGaveWay: 'تُفسح المجال للقاعدة الخاصة بنوع الصفحة هذا',
+    roleAllTypes: '%0%، جميع أنواع الصفحات',
     roleOnlyType: '%0%، %1% فقط',
     expand: 'توسيع',
     collapse: 'طي',

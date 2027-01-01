@@ -99,7 +99,7 @@ export default {
     rulesRemoveAllTypes: 'Remove the rule for all page types',
     rulesMeans: '“%0%” means: %1%',
     rulesSameText: '“Same as this node” means: what you choose for this node also goes for its descendants.',
-    reasoningGaveWay: 'gives way to the rule for this page type',
+    roleAllTypes: '%0%, all page types',
     roleOnlyType: '%0%, only %1%',
     expand: 'Expand',
     collapse: 'Collapse',

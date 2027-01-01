@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Odebrat pravidlo pro všechny typy stránek',
     rulesMeans: '„%0%“ znamená: %1%',
     rulesSameText: '„Stejné jako tento uzel“ znamená: co zvolíte pro tento uzel, platí i pro jeho potomky.',
-    reasoningGaveWay: 'ustupuje pravidlu pro tento typ stránky',
+    roleAllTypes: '%0%, všechny typy stránek',
     roleOnlyType: '%0%, jen %1%',
     expand: 'Rozbalit',
     collapse: 'Sbalit',

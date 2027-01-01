@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Ukloni pravilo za sve vrste stranica',
     rulesMeans: '„%0%” znači: %1%',
     rulesSameText: '„Isto kao ovaj čvor” znači: ono što odaberete za ovaj čvor vrijedi i za njegove potomke.',
-    reasoningGaveWay: 'ustupa prednost pravilu za ovu vrstu stranice',
+    roleAllTypes: '%0%, sve vrste stranica',
     roleOnlyType: '%0%, samo %1%',
     expand: 'Proširi',
     collapse: 'Skupi',

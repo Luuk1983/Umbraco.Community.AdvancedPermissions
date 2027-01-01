@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Eliminați regula pentru toate tipurile de pagină',
     rulesMeans: '„%0%” înseamnă: %1%',
     rulesSameText: '„La fel ca acest nod” înseamnă: ce alegeți pentru acest nod este valabil și pentru descendenții săi.',
-    reasoningGaveWay: 'cedează în fața regulii pentru acest tip de pagină',
+    roleAllTypes: '%0%, toate tipurile de pagină',
     roleOnlyType: '%0%, doar %1%',
     expand: 'Extinde',
     collapse: 'Restrânge',

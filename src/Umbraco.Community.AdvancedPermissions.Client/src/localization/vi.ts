@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Xóa quy tắc cho tất cả loại trang',
     rulesMeans: '“%0%” nghĩa là: %1%',
     rulesSameText: '“Giống nút này” nghĩa là: những gì bạn chọn cho nút này cũng áp dụng cho các nút con cháu.',
-    reasoningGaveWay: 'nhường chỗ cho quy tắc của loại trang này',
+    roleAllTypes: '%0%, tất cả loại trang',
     roleOnlyType: '%0%, chỉ %1%',
     expand: 'Mở rộng',
     collapse: 'Thu gọn',

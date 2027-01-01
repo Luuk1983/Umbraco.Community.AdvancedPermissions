@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: '移除所有页面类型的规则',
     rulesMeans: '“%0%”表示：%1%',
     rulesSameText: '“与此节点相同”表示：您为此节点选择的内容也适用于其后代节点。',
-    reasoningGaveWay: '让位于此页面类型的规则',
+    roleAllTypes: '%0%，所有页面类型',
     roleOnlyType: '%0%，仅 %1%',
     expand: '展开',
     collapse: '收起',

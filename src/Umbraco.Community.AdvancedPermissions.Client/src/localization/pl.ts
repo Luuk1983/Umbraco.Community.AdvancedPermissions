@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Usuń regułę dla wszystkich typów stron',
     rulesMeans: '„%0%” oznacza: %1%',
     rulesSameText: '„Tak samo jak ten węzeł” oznacza: to, co wybierzesz dla tego węzła, obowiązuje też dla jego elementów podrzędnych.',
-    reasoningGaveWay: 'ustępuje regule dla tego typu strony',
+    roleAllTypes: '%0%, wszystkie typy stron',
     roleOnlyType: '%0%, tylko %1%',
     expand: 'Rozwiń',
     collapse: 'Zwiń',

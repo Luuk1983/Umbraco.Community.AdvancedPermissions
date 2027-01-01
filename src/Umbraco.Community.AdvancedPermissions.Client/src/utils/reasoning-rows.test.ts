@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EffectivePermission, PermissionEntry, PermissionScope, PermissionState, ReasoningStep } from '../models/permission.models.js';
-import { buildReasoningRows, decisiveDenies, gaveWay, isDeterminingRow } from './reasoning-rows.js';
+import { buildReasoningRows, decisiveDenies, hasTypeRule, isDeterminingRow } from './reasoning-rows.js';
 
 const entry = (nodeKey: string, roleAlias: string, state: PermissionState, scope: PermissionScope = 'ThisNodeAndDescendants'): PermissionEntry =>
   ({ id: `${nodeKey}-${roleAlias}-${state}-${scope}`, nodeKey, roleAlias, verb: 'Update', state, scope, isPriorityOverride: false });
@@ -48,6 +48,19 @@ describe('buildReasoningRows', () => {
     expect(build([entry('home', 'writers', 'Deny')], type('Allow')).showStars).toBe(true);
     expect(build([entry('home', 'writers', 'Allow')], type('Allow')).showStars).toBe(false);
   });
+
+  it('stars the outcome when a rule for one page type and a rule on another page disagree', () => {
+    const type = (state: PermissionState): PermissionEntry[] => [entry('blogs', 'writers', state, 'DescendantsOnly')];
+    expect(build([entry('home', 'editors', 'Deny')], type('Allow')).showStars).toBe(true);
+    expect(build([entry('home', 'editors', 'Allow')], type('Allow')).showStars).toBe(false);
+  });
+});
+
+describe('hasTypeRule', () => {
+  it('tells whether a rule for one page type is among the lines', () => {
+    expect(hasTypeRule(build([entry('home', 'writers', 'Deny')]).byNode)).toBe(false);
+    expect(hasTypeRule(build([entry('page', 'writers', 'Deny')], [entry('home', 'editors', 'Allow', 'DescendantsOnly')]).byNode)).toBe(true);
+  });
 });
 
 describe('isDeterminingRow', () => {
@@ -75,25 +88,6 @@ describe('isDeterminingRow', () => {
 
 const step = (contributingRole: string, state: PermissionState, sourceNodeKey = 'home', contentTypeKey: string | null = null): ReasoningStep =>
   ({ contributingRole, state, isExplicit: false, sourceNodeKey, sourceScope: null, isFromGroupDefault: false, isPriorityOverride: false, contentTypeKey });
-
-describe('gaveWay', () => {
-  const row = { role: 'writers', entries: [] };
-
-  it('is true for the line of one of the rules that gave way', () => {
-    expect(gaveWay(row, 'home', [step('editors', 'Deny'), step('writers', 'Deny')])).toBe(true);
-  });
-
-  it('is false for another user group, page or page type', () => {
-    expect(gaveWay(row, 'home', [step('editors', 'Deny')])).toBe(false);
-    expect(gaveWay(row, 'page', [step('writers', 'Deny')])).toBe(false);
-    expect(gaveWay({ ...row, contentTypeKey: 'blog' }, 'home', [step('writers', 'Deny')])).toBe(false);
-  });
-
-  it('is false when nothing gave way', () => {
-    expect(gaveWay(row, 'home', undefined)).toBe(false);
-    expect(gaveWay(row, 'home', [])).toBe(false);
-  });
-});
 
 describe('decisiveDenies', () => {
   const overridden = (extra: Partial<EffectivePermission>): EffectivePermission => ({

@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: '모든 페이지 유형의 규칙 제거',
     rulesMeans: '‘%0%’의 의미: %1%',
     rulesSameText: '‘이 노드와 동일’은 이 노드에서 선택한 내용이 그 하위 항목에도 적용된다는 뜻입니다.',
-    reasoningGaveWay: '이 페이지 유형의 규칙에 양보합니다',
+    roleAllTypes: '%0%, 모든 페이지 유형',
     roleOnlyType: '%0%, %1%만',
     expand: '펼치기',
     collapse: '접기',

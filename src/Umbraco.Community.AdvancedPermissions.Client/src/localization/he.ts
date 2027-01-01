@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'הסר את הכלל עבור כל סוגי הדפים',
     rulesMeans: '„%0%” פירושו: %1%',
     rulesSameText: '„כמו צומת זה” פירושו: מה שתבחר עבור צומת זה חל גם על צאצאיו.',
-    reasoningGaveWay: 'מפנה מקום לכלל עבור סוג דף זה',
+    roleAllTypes: '%0%, כל סוגי הדפים',
     roleOnlyType: '%0%, רק %1%',
     expand: 'הרחב',
     collapse: 'כווץ',

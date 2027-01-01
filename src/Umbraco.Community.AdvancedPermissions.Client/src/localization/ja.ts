@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'すべてのページタイプのルールを削除',
     rulesMeans: '「%0%」の意味：%1%',
     rulesSameText: '「このノードと同じ」とは、このノードで選択した内容がその子孫ノードにも適用されることを意味します。',
-    reasoningGaveWay: 'このページタイプのルールに譲ります',
+    roleAllTypes: '%0%、すべてのページタイプ',
     roleOnlyType: '%0%、%1% のみ',
     expand: '展開',
     collapse: '折りたたむ',

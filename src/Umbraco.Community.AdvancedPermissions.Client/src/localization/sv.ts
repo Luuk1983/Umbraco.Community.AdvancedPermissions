@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Ta bort regeln för alla sidtyper',
     rulesMeans: '”%0%” betyder: %1%',
     rulesSameText: '”Samma som denna nod” betyder: Det du väljer för denna nod gäller också för dess underordnade noder.',
-    reasoningGaveWay: 'viker för regeln för den här sidtypen',
+    roleAllTypes: '%0%, alla sidtyper',
     roleOnlyType: '%0%, endast %1%',
     expand: 'Visa',
     collapse: 'Dölj',

@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Tüm sayfa türlerinin kuralını kaldır',
     rulesMeans: '“%0%” şu anlama gelir: %1%',
     rulesSameText: '“Bu düğümle aynı” şu anlama gelir: bu düğüm için seçtiğiniz, alt düğümleri için de geçerlidir.',
-    reasoningGaveWay: 'bu sayfa türünün kuralına öncelik verir',
+    roleAllTypes: '%0%, tüm sayfa türleri',
     roleOnlyType: '%0%, yalnızca %1%',
     expand: 'Genişlet',
     collapse: 'Daralt',

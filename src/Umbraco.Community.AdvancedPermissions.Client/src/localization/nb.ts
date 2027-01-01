@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Fjern regelen for alle sidetyper',
     rulesMeans: '«%0%» betyr: %1%',
     rulesSameText: '«Samme som denne noden» betyr: Det du velger for denne noden, gjelder også for de underordnede nodene.',
-    reasoningGaveWay: 'viker for regelen for denne sidetypen',
+    roleAllTypes: '%0%, alle sidetyper',
     roleOnlyType: '%0%, bare %1%',
     expand: 'Utvid',
     collapse: 'Skjul',

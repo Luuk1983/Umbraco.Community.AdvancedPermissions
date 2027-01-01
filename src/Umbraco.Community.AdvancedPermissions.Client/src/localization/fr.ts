@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Supprimer la règle pour tous les types de page',
     rulesMeans: '« %0% » signifie : %1%',
     rulesSameText: '« Comme ce nœud » signifie : ce que vous choisissez pour ce nœud vaut aussi pour ses descendants.',
-    reasoningGaveWay: 'cède la place à la règle pour ce type de page',
+    roleAllTypes: '%0%, tous les types de page',
     roleOnlyType: '%0%, uniquement %1%',
     expand: 'Développer',
     collapse: 'Réduire',

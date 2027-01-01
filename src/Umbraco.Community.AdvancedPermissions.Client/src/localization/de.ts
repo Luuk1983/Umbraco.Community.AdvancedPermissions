@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Regel für alle Seitentypen entfernen',
     rulesMeans: '„%0%“ bedeutet: %1%',
     rulesSameText: '„Wie dieser Knoten“ bedeutet: Was Sie für diesen Knoten auswählen, gilt auch für seine untergeordneten Knoten.',
-    reasoningGaveWay: 'tritt hinter die Regel für diesen Seitentyp zurück',
+    roleAllTypes: '%0%, alle Seitentypen',
     roleOnlyType: '%0%, nur %1%',
     expand: 'Aufklappen',
     collapse: 'Zuklappen',

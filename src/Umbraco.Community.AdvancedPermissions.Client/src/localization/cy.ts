@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Tynnu’r rheol ar gyfer pob math o dudalen',
     rulesMeans: 'Ystyr “%0%”: %1%',
     rulesSameText: 'Ystyr “Yr un fath â’r nod hwn”: mae’r hyn a ddewiswch ar gyfer y nod hwn hefyd yn gymwys i’w ddisgynyddion.',
-    reasoningGaveWay: 'yn ildio i’r rheol ar gyfer y math hwn o dudalen',
+    roleAllTypes: '%0%, pob math o dudalen',
     roleOnlyType: '%0%, dim ond %1%',
     expand: 'Ehangu',
     collapse: 'Crebachu',

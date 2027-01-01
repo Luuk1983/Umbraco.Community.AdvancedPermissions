@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: 'Remover a regra para todos os tipos de página',
     rulesMeans: '“%0%” significa: %1%',
     rulesSameText: '“Igual a este nó” significa: o que escolher para este nó também se aplica aos seus descendentes.',
-    reasoningGaveWay: 'dá lugar à regra para este tipo de página',
+    roleAllTypes: '%0%, todos os tipos de página',
     roleOnlyType: '%0%, apenas %1%',
     expand: 'Expandir',
     collapse: 'Recolher',

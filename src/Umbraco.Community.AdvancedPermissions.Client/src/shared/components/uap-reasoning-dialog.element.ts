@@ -13,7 +13,7 @@ import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedHeadingTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
 import type { BlueprintAccessNote } from '../../start-nodes/blueprint-access.js';
 import type { CellInfo } from '../../utils/cell-info.js';
-import { decisiveDenies, gaveWay, isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
+import { decisiveDenies, hasTypeRule, isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
 import './uap-perm-block.element.js';
 
 /**
@@ -272,14 +272,16 @@ export class UapReasoningDialogElement extends UmbLitElement {
   }
 
   /**
-   * Names a rule: by its role, and by the page type when it is limited to one.
+   * Names a rule: by its role, and by the page type when it is limited to one. When there is such a rule, the
+   * others say that they are for all page types.
    * @param role The role alias.
    * @param contentTypeKey The document type the rule is limited to, if any.
    * @returns The name.
    */
   #ruleName(role: string, contentTypeKey: string | null | undefined): string {
     const name = this.roleNameLookup(role);
-    return contentTypeKey ? this.#localize.term('uap_roleOnlyType', name, this.contentTypeName) : name;
+    if (contentTypeKey) return this.#localize.term('uap_roleOnlyType', name, this.contentTypeName);
+    return hasTypeRule(this.entriesByNode) ? this.#localize.term('uap_roleAllTypes', name) : name;
   }
 
   /**
@@ -342,9 +344,8 @@ export class UapReasoningDialogElement extends UmbLitElement {
             descOverride: hasPriorityOverride,
           };
           const showStar = this.showStars && isDeterminingRow(row, nodeKey, winner);
-          const yields = gaveWay(row, nodeKey, this.effectivePerm?.gaveWayReasoning);
           return html`
-            <div class="security-entry ${yields ? 'gave-way' : ''}">
+            <div class="security-entry">
               <uap-perm-block
                 .info=${info}
                 priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
@@ -352,7 +353,6 @@ export class UapReasoningDialogElement extends UmbLitElement {
               ${showStar
                 ? html`<span class="winner-star" title=${this.#localize.term('uap_determiningEntry')}>★</span>`
                 : nothing}
-              ${yields ? html`<span class="gave-way-note">${this.#localize.term('uap_reasoningGaveWay')}</span>` : nothing}
             </div>
           `;
         })}
@@ -542,16 +542,6 @@ export class UapReasoningDialogElement extends UmbLitElement {
       gap: 6px;
       padding: 2px 0;
       --uap-perm-block-height: 24px;
-    }
-    .security-entry.gave-way {
-      opacity: 0.55;
-    }
-    .gave-way .security-role {
-      flex-shrink: 0;
-    }
-    .gave-way-note {
-      font-size: 12px;
-      font-style: italic;
     }
     .security-entry uap-perm-block {
       width: auto;

@@ -97,7 +97,7 @@ export default {
     rulesRemoveAllTypes: '移除所有頁面類型的規則',
     rulesMeans: '「%0%」表示：%1%',
     rulesSameText: '「與此節點相同」表示：您為此節點選擇的內容也適用於其子孫節點。',
-    reasoningGaveWay: '讓位於此頁面類型的規則',
+    roleAllTypes: '%0%，所有頁面類型',
     roleOnlyType: '%0%，僅 %1%',
     expand: '展開',
     collapse: '收合',

@@ -242,4 +242,54 @@ public class UpgradeEquivalenceTests
 
         Assert.True(different >= 100, $"Only {different} sets gave another answer.");
     }
+
+    /// <summary>
+    /// Create rules as they exist in a site today, for a mix of document types and without a default behaviour:
+    /// every type gets exactly the answer it got, reasoning included.
+    /// </summary>
+    [Fact]
+    public void CreateRules_WithoutDefaultBehaviour_GiveWhatTheReleasedOneGives()
+    {
+        var generator = new RuleSetGenerator(seed: 1154);
+        var resolver = new DocTypePermissionResolver();
+        string[] verbs = [AdvancedPermissionsConstants.VerbCreateOfType, AdvancedPermissionsConstants.VerbElementCreateOfType];
+
+        for (var i = 0; i < RuleSets; i++)
+        {
+            var context = generator.Next();
+            Guid[] types = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+            var stored = context.StoredEntries
+                .Select(e => new DocTypePermissionEntry(
+                    e.Id,
+                    e.NodeKey,
+                    types[generator.Random.Next(types.Length)],
+                    e.RoleAlias,
+                    verbs[generator.Random.Next(verbs.Length)],
+                    e.State,
+                    e.Scope,
+                    e.IsPriorityOverride))
+                .ToList();
+
+            foreach (var type in types)
+            {
+                foreach (var verb in verbs)
+                {
+                    var expected = ReferenceEngine.Resolve(
+                        context.PathFromRoot,
+                        context.RoleAliases,
+                        [
+                            .. stored
+                                .Where(e => e.ContentTypeKey == type && e.Verb == verb)
+                                .Select(e => new ReferenceEntry(e.NodeKey, e.RoleAlias, e.State, e.Scope, e.IsPriorityOverride)),
+                        ],
+                        verb,
+                        PermissionState.Allow);
+                    var input = new DocTypePermissionResolutionContext(
+                        type, context.TargetNodeKey, context.PathFromRoot, context.RoleAliases, stored);
+
+                    RuleSetGenerator.AssertSame(expected, resolver.Resolve(input, verb), input);
+                }
+            }
+        }
+    }
 }

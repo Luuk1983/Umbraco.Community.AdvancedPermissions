@@ -13,6 +13,16 @@ public static class AdvancedPermissionsConstants
     public static readonly Guid VirtualRootNodeKey = Guid.Parse("FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF");
 
     /// <summary>
+    /// Takes the place of the document type in a create rule (<see cref="VerbCreateOfType"/>) that is the
+    /// default behaviour: it counts for every document type without a rule of its own, also for types that are
+    /// added to the site later. It is the key of no document type.
+    /// </summary>
+    /// <remarks>
+    /// The key is stored in databases and is the same in every version of the package. Never change it.
+    /// </remarks>
+    public static readonly Guid DefaultBehaviourContentTypeKey = Guid.Parse("0fd77936-05ca-496e-b91b-b24a64e06952");
+
+    /// <summary>
     /// The alias used to represent the virtual "Everyone" role.
     /// This role is implicitly assigned to every user regardless of their group membership.
     /// </summary>

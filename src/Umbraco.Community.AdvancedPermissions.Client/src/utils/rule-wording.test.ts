@@ -48,4 +48,17 @@ describe('wordedFor', () => {
       expect(say('type', { nodeState: 'allow', nodeOverride: true }, layout)).toBe('Allow (Priority override)');
     }
   });
+
+  it('speaks of a rule instead of a permission in the create menu filter', () => {
+    const site = { isVirtualRoot: true, nodeApplicable: true, descApplicable: true };
+    // No more than that: what counts then differs between the default behaviour and a page type.
+    expect(say('create', {})).toBe('Not set');
+    expect(say('create', { nodeState: 'deny' })).toBe('Deny on this node and all descendants.');
+    expect(say('create', { descState: 'deny', sameAsNode: false })).toBe('No rule on this node itself. Deny on all descendants.');
+    expect(say('create', { nodeState: 'allow', nodeOverride: true }))
+      .toBe('Allow on this node and all descendants. Goes before the user’s other groups.');
+    expect(say('create', {}, site)).toBe('Not set');
+    expect(say('create', { nodeState: 'deny' }, site)).toBe('Deny');
+    expect(say('create', { nodeState: 'deny', nodeOverride: true }, site)).toBe('Deny (Priority override)');
+  });
 });

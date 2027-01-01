@@ -17,7 +17,8 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Services;
 /// <para>
 /// <b>Rules for one document type.</b> They are ordinary inherited entries with one extra: at the same place
 /// they go before the entry for every type. The engine takes the first entry that applies at each place, so
-/// putting them in front is all it takes. Without such a rule for the node, nothing is added and the engine
+/// putting them in front is all it takes. Between user groups the engine looks at
+/// <see cref="ResolutionEntry.IsForOneType"/>. Without such a rule for the node, nothing is added and the engine
 /// gets exactly what it always got.
 /// </para>
 /// </remarks>
@@ -92,6 +93,7 @@ public sealed class PermissionResolver : IPermissionResolver
                 IsPriorityOverride: entry.IsPriorityOverride)
             {
                 ContentTypeKey = contentTypeKey,
+                IsForOneType = true,
             });
         }
 

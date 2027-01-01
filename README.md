@@ -134,6 +134,8 @@ When the package decides whether a user has a given permission on a node, it gat
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
+On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. Anything set on the node itself still goes before it.
+
 If no entry applies anywhere up the tree, the default is Deny for content permissions (Allow for insert options).
 
 A couple of concrete examples:

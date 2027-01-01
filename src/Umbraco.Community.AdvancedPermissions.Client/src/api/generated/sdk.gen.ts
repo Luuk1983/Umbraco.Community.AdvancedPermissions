@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteElementPermissionData, DeleteElementPermissionErrors, DeleteElementPermissionResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetContentTypeRulesData, GetContentTypeRulesErrors, GetContentTypeRulesForPathData, GetContentTypeRulesForPathErrors, GetContentTypeRulesForPathResponses, GetContentTypeRulesResponses, GetDocTypeAuditData, GetDocTypeAuditErrors, GetDocTypeAuditResponses, GetDocTypePathEntriesData, GetDocTypePathEntriesErrors, GetDocTypePathEntriesResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetElementChildrenData, GetElementChildrenErrors, GetElementChildrenResponses, GetElementEffectiveForRoleData, GetElementEffectiveForRoleErrors, GetElementEffectiveForRoleResponses, GetElementEffectiveForUserData, GetElementEffectiveForUserErrors, GetElementEffectiveForUserResponses, GetElementPermissionsByNodeData, GetElementPermissionsByNodeErrors, GetElementPermissionsByNodeResponses, GetElementPermissionsData, GetElementPermissionsErrors, GetElementPermissionsForPathData, GetElementPermissionsForPathErrors, GetElementPermissionsForPathResponses, GetElementPermissionsResponses, GetElementRootData, GetElementRootErrors, GetElementRootResponses, GetElementStartNodesForRoleData, GetElementStartNodesForRoleErrors, GetElementStartNodesForRoleResponses, GetElementStartNodesForUserData, GetElementStartNodesForUserErrors, GetElementStartNodesForUserResponses, GetElementTypeAuditData, GetElementTypeAuditErrors, GetElementTypeAuditResponses, GetElementVerbsData, GetElementVerbsErrors, GetElementVerbsResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetLibraryElementTypesData, GetLibraryElementTypesErrors, GetLibraryElementTypesResponses, GetNewPagePermissionsData, GetNewPagePermissionsErrors, GetNewPagePermissionsResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PostGetElementNodesWithRulesData, PostGetElementNodesWithRulesErrors, PostGetElementNodesWithRulesResponses, PostGetNodesWithRulesData, PostGetNodesWithRulesErrors, PostGetNodesWithRulesResponses, PutDocTypePermissionsBatchData, PutDocTypePermissionsBatchErrors, PutDocTypePermissionsBatchResponses, PutDocTypePermissionsData, PutDocTypePermissionsErrors, PutDocTypePermissionsResponses, PutElementPermissionsBatchData, PutElementPermissionsBatchErrors, PutElementPermissionsBatchResponses, PutElementPermissionsData, PutElementPermissionsErrors, PutElementPermissionsResponses, PutPermissionsBatchData, PutPermissionsBatchErrors, PutPermissionsBatchResponses, PutPermissionsData, PutPermissionsErrors, PutPermissionsResponses, PutRulesBatchData, PutRulesBatchErrors, PutRulesBatchResponses } from './types.gen';
+import type { DeleteElementPermissionData, DeleteElementPermissionErrors, DeleteElementPermissionResponses, DeletePermissionData, DeletePermissionErrors, DeletePermissionResponses, GetChildrenData, GetChildrenErrors, GetChildrenResponses, GetContentTypeRulesData, GetContentTypeRulesErrors, GetContentTypeRulesForPathData, GetContentTypeRulesForPathErrors, GetContentTypeRulesForPathResponses, GetContentTypeRulesResponses, GetCreateMenuDocumentTypesData, GetCreateMenuDocumentTypesErrors, GetCreateMenuDocumentTypesResponses, GetCreateMenuPathEntriesData, GetCreateMenuPathEntriesErrors, GetCreateMenuPathEntriesResponses, GetCreateRulesData, GetCreateRulesErrors, GetCreateRulesResponses, GetDocTypeAuditData, GetDocTypeAuditErrors, GetDocTypeAuditResponses, GetDocTypePathEntriesData, GetDocTypePathEntriesErrors, GetDocTypePathEntriesResponses, GetDocTypesData, GetDocTypesErrors, GetDocTypesResponses, GetEffectiveForRoleData, GetEffectiveForRoleErrors, GetEffectiveForRoleResponses, GetEffectiveForUserData, GetEffectiveForUserErrors, GetEffectiveForUserResponses, GetElementChildrenData, GetElementChildrenErrors, GetElementChildrenResponses, GetElementEffectiveForRoleData, GetElementEffectiveForRoleErrors, GetElementEffectiveForRoleResponses, GetElementEffectiveForUserData, GetElementEffectiveForUserErrors, GetElementEffectiveForUserResponses, GetElementPermissionsByNodeData, GetElementPermissionsByNodeErrors, GetElementPermissionsByNodeResponses, GetElementPermissionsData, GetElementPermissionsErrors, GetElementPermissionsForPathData, GetElementPermissionsForPathErrors, GetElementPermissionsForPathResponses, GetElementPermissionsResponses, GetElementRootData, GetElementRootErrors, GetElementRootResponses, GetElementStartNodesForRoleData, GetElementStartNodesForRoleErrors, GetElementStartNodesForRoleResponses, GetElementStartNodesForUserData, GetElementStartNodesForUserErrors, GetElementStartNodesForUserResponses, GetElementTypeAuditData, GetElementTypeAuditErrors, GetElementTypeAuditResponses, GetElementVerbsData, GetElementVerbsErrors, GetElementVerbsResponses, GetForEditorData, GetForEditorErrors, GetForEditorResponses, GetLibraryElementTypesData, GetLibraryElementTypesErrors, GetLibraryElementTypesResponses, GetNewPagePermissionsData, GetNewPagePermissionsErrors, GetNewPagePermissionsResponses, GetPermissionsByNodeData, GetPermissionsByNodeErrors, GetPermissionsByNodeResponses, GetPermissionsData, GetPermissionsErrors, GetPermissionsForPathData, GetPermissionsForPathErrors, GetPermissionsForPathResponses, GetPermissionsResponses, GetRolesData, GetRolesErrors, GetRolesResponses, GetRootData, GetRootErrors, GetRootResponses, GetStartNodesForRoleData, GetStartNodesForRoleErrors, GetStartNodesForRoleResponses, GetStartNodesForUserData, GetStartNodesForUserErrors, GetStartNodesForUserResponses, GetVerbsData, GetVerbsErrors, GetVerbsResponses, PostGetElementNodesWithRulesData, PostGetElementNodesWithRulesErrors, PostGetElementNodesWithRulesResponses, PostGetNodesWithCreateRulesData, PostGetNodesWithCreateRulesErrors, PostGetNodesWithCreateRulesResponses, PostGetNodesWithRulesData, PostGetNodesWithRulesErrors, PostGetNodesWithRulesResponses, PutDocTypePermissionsBatchData, PutDocTypePermissionsBatchErrors, PutDocTypePermissionsBatchResponses, PutDocTypePermissionsData, PutDocTypePermissionsErrors, PutDocTypePermissionsResponses, PutElementPermissionsBatchData, PutElementPermissionsBatchErrors, PutElementPermissionsBatchResponses, PutElementPermissionsData, PutElementPermissionsErrors, PutElementPermissionsResponses, PutPermissionsBatchData, PutPermissionsBatchErrors, PutPermissionsBatchResponses, PutPermissionsData, PutPermissionsErrors, PutPermissionsResponses, PutRulesBatchData, PutRulesBatchErrors, PutRulesBatchResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,46 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Lists the document types and whether they can be created anywhere.
+ */
+export const getCreateMenuDocumentTypes = <ThrowOnError extends boolean = false>(options?: Options<GetCreateMenuDocumentTypesData, ThrowOnError>): RequestResult<GetCreateMenuDocumentTypesResponses, GetCreateMenuDocumentTypesErrors, ThrowOnError> => (options?.client ?? client).get<GetCreateMenuDocumentTypesResponses, GetCreateMenuDocumentTypesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/document-types',
+    ...options
+});
+
+/**
+ * Gets the path to a node with the create rules for a document type and the default behaviours on it.
+ */
+export const getCreateMenuPathEntries = <ThrowOnError extends boolean = false>(options?: Options<GetCreateMenuPathEntriesData, ThrowOnError>): RequestResult<GetCreateMenuPathEntriesResponses, GetCreateMenuPathEntriesErrors, ThrowOnError> => (options?.client ?? client).get<GetCreateMenuPathEntriesResponses, GetCreateMenuPathEntriesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/path-entries',
+    ...options
+});
+
+/**
+ * Gets every create rule of a role, default behaviours included.
+ */
+export const getCreateRules = <ThrowOnError extends boolean = false>(options?: Options<GetCreateRulesData, ThrowOnError>): RequestResult<GetCreateRulesResponses, GetCreateRulesErrors, ThrowOnError> => (options?.client ?? client).get<GetCreateRulesResponses, GetCreateRulesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/rules',
+    ...options
+});
+
+/**
+ * Gets the content nodes a role has create rules on, with the nodes above them.
+ */
+export const postGetNodesWithCreateRules = <ThrowOnError extends boolean = false>(options: Options<PostGetNodesWithCreateRulesData, ThrowOnError>): RequestResult<PostGetNodesWithCreateRulesResponses, PostGetNodesWithCreateRulesErrors, ThrowOnError> => (options.client ?? client).post<PostGetNodesWithCreateRulesResponses, PostGetNodesWithCreateRulesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/tree/with-rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Gets what a rule for a document type forbids the current user on a new page.

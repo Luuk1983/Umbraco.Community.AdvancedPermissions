@@ -1,4 +1,5 @@
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
+import { DEFAULT_BEHAVIOUR_KEY } from '../models/doc-type-permission.models.js';
 import type { PermissionEntry } from '../models/permission.models.js';
 import { keepHeld } from './rule-rows.js';
 
@@ -132,7 +133,8 @@ export function retainTypeRules(
 
 /**
  * Finds the unsaved work that can't be saved any more, because its document type was deleted. The server refuses
- * such a rule, and with it the whole save.
+ * such a rule, and with it the whole save. The default behaviour of the create menu belongs to no document type and
+ * never goes.
  * @param rules The rules the editor has.
  * @param typeKeys The document types there are.
  * @param holdsWork Whether the editor holds unsaved work for a target.
@@ -143,8 +145,27 @@ export function workOnDeletedTypes(
   typeKeys: ReadonlyArray<string>,
   holdsWork: (target: string) => boolean,
 ): TypeRule[] {
-  const existing = new Set(typeKeys.map((key) => key.toLowerCase()));
+  const existing = new Set([...typeKeys.map((key) => key.toLowerCase()), DEFAULT_BEHAVIOUR_KEY]);
   return rules.filter((rule) => !existing.has(rule.contentTypeKey.toLowerCase()) && holdsWork(rule.target));
+}
+
+/**
+ * Finds the unsaved work on pages that were deleted, are in the recycle bin or can't be seen any more. The server
+ * refuses such a rule, and with it the whole save.
+ * @param rules The rules the editor has.
+ * @param asked The pages the server was asked for. Work on another page began after that.
+ * @param present The pages it gave.
+ * @param holdsWork Whether the editor holds unsaved work for a target.
+ * @returns The rules with work of which the page is gone.
+ */
+export function workOnGonePages(
+  rules: ReadonlyArray<TypeRule>,
+  asked: ReadonlyArray<string>,
+  present: ReadonlyArray<string>,
+  holdsWork: (target: string) => boolean,
+): TypeRule[] {
+  const gone = new Set(asked.filter((key) => !present.includes(key)));
+  return rules.filter((rule) => gone.has(rule.nodeKey) && holdsWork(rule.target));
 }
 
 /**

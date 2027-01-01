@@ -474,6 +474,14 @@ export type CreateMemberTypeRequestModel = {
     containers: Array<CreateMemberTypePropertyTypeContainerRequestModel>;
 };
 
+export type CreateMenuDocumentTypeModel = {
+    key: string;
+    alias: string;
+    name: string;
+    icon: null | string;
+    canBeCreated: boolean;
+};
+
 export type CreatePackageRequestModel = {
     id?: null | string;
     name: string;
@@ -502,6 +510,23 @@ export type CreatePartialViewRequestModel = {
     content: string;
     name: string;
     parent?: null | FileSystemFolderModel;
+};
+
+export type CreateRuleResponseModel = {
+    nodeKey: string;
+    contentTypeKey: string;
+    name: null | string;
+    icon: null | string;
+    entries: Array<DocTypePermissionEntryResponseModel>;
+    stamp: string;
+};
+
+export type CreateRuleTreeNodeResponseModel = {
+    key: string;
+    name: string;
+    icon: null | string;
+    hasChildren: boolean;
+    parentKey: null | string;
 };
 
 export type CreateScriptFolderRequestModel = {
@@ -759,6 +784,7 @@ export type DocTypeAuditForNodeResponseModel = {
     nodeKey: string;
     results: Array<DocTypeAuditForNodeRowResponseModel>;
     startNodeAccess: string;
+    createPermission?: null | EffectivePermissionItem;
 };
 
 export type DocTypeAuditForNodeRowResponseModel = {
@@ -772,6 +798,7 @@ export type DocTypeAuditForNodeRowResponseModel = {
     reasoning: Array<ReasoningItem>;
     wasPriorityOverrideActive: boolean;
     suppressedReasoning?: null | Array<ReasoningItem>;
+    gaveWayReasoning?: null | Array<ReasoningItem>;
 };
 
 export type DocTypeEditorNodeResponseModel = {
@@ -3732,6 +3759,119 @@ export type WebhookResponseModel = {
         [key: string]: string;
     };
 };
+
+export type GetCreateMenuDocumentTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/document-types';
+};
+
+export type GetCreateMenuDocumentTypesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetCreateMenuDocumentTypesResponses = {
+    /**
+     * OK
+     */
+    200: Array<CreateMenuDocumentTypeModel>;
+};
+
+export type GetCreateMenuDocumentTypesResponse = GetCreateMenuDocumentTypesResponses[keyof GetCreateMenuDocumentTypesResponses];
+
+export type GetCreateMenuPathEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        nodeKey?: string;
+        contentTypeKey?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/path-entries';
+};
+
+export type GetCreateMenuPathEntriesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetCreateMenuPathEntriesResponses = {
+    /**
+     * OK
+     */
+    200: DocTypePathEntriesResponseModel;
+};
+
+export type GetCreateMenuPathEntriesResponse = GetCreateMenuPathEntriesResponses[keyof GetCreateMenuPathEntriesResponses];
+
+export type GetCreateRulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        roleAlias?: string;
+    };
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/rules';
+};
+
+export type GetCreateRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetCreateRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<CreateRuleResponseModel>;
+};
+
+export type GetCreateRulesResponse = GetCreateRulesResponses[keyof GetCreateRulesResponses];
+
+export type PostGetNodesWithCreateRulesData = {
+    body: RuleTreeRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/advanced-permissions/create-menu/tree/with-rules';
+};
+
+export type PostGetNodesWithCreateRulesErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostGetNodesWithCreateRulesResponses = {
+    /**
+     * OK
+     */
+    200: Array<CreateRuleTreeNodeResponseModel>;
+};
+
+export type PostGetNodesWithCreateRulesResponse = PostGetNodesWithCreateRulesResponses[keyof PostGetNodesWithCreateRulesResponses];
 
 export type GetNewPagePermissionsData = {
     body?: never;

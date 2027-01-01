@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionEntry } from '../models/permission.models.js';
+import { DEFAULT_BEHAVIOUR_KEY } from '../doc-type-permissions/create-rules.js';
 import { EMPTY_SET_STAMP } from '../doc-type-permissions/doc-type-concurrency.js';
-import { adoptTypeRules, includeAddedRule, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, workOnDeletedTypes, type TypeRule } from './rule-targets.js';
+import { adoptTypeRules, includeAddedRule, includeTypeRule, newTypeRule, parseTargetKey, retainTypeRules, targetKey, typeRulesOf, workOnDeletedTypes, workOnGonePages, type TypeRule } from './rule-targets.js';
 
 const entry = (verb: string): PermissionEntry => ({
   id: verb, nodeKey: 'news', roleAlias: 'writers', verb, state: 'Allow', scope: 'DescendantsOnly', isPriorityOverride: false,
@@ -127,6 +128,11 @@ describe('workOnDeletedTypes', () => {
     expect(workOnDeletedTypes([rule('news', 'gone')], [], nothingHeld)).toEqual([]);
   });
 
+  it('never takes the default behaviour of the create menu for a deleted type', () => {
+    const byDefault = rule('news', DEFAULT_BEHAVIOUR_KEY.toUpperCase());
+    expect(workOnDeletedTypes([byDefault, rule('news', 'gone')], [], () => true)).toEqual([rule('news', 'gone')]);
+  });
+
   it('finds nothing while the type exists, also when somebody else removed the rule', () => {
     expect(workOnDeletedTypes([rule('news', 'blog', { entries: [] })], ['blog'], () => true)).toEqual([]);
   });
@@ -141,5 +147,22 @@ describe('adoptTypeRules', () => {
 
     // The old entries and stamp stay together until they have been compared with the fresh ones.
     expect(result).toEqual([rule('news', 'blog', { stamp: 'old', entries: [], name: 'Blogpost' }), fresh[1]]);
+  });
+});
+
+describe('workOnGonePages', () => {
+  const rules = [rule('news', 'blog'), rule('gone', 'blog'), rule('gone', 'item'), rule('virtual-root', 'blog')];
+
+  it('finds the rules with work on a page that was asked for and is not there any more', () => {
+    expect(workOnGonePages(rules, ['news', 'gone'], ['news'], () => true)).toEqual([rules[1], rules[2]]);
+    expect(workOnGonePages(rules, ['news', 'gone'], ['news'], (target) => target === 'gone~item')).toEqual([rules[2]]);
+  });
+
+  it('leaves a page alone that was not asked for, because work on it began after the read', () => {
+    expect(workOnGonePages(rules, ['news'], ['news'], () => true)).toEqual([]);
+  });
+
+  it('never takes the whole site for a page that is gone', () => {
+    expect(workOnGonePages([rules[3]!], [], [], () => true)).toEqual([]);
   });
 });

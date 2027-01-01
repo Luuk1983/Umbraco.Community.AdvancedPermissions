@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EffectivePermission, PermissionEntry, PermissionScope, PermissionState, ReasoningStep } from '../models/permission.models.js';
-import { buildReasoningRows, decisiveDenies, hasTypeRule, isDeterminingRow } from './reasoning-rows.js';
+import { DEFAULT_BEHAVIOUR_KEY, type DocTypePathEntry } from '../models/doc-type-permission.models.js';
+import { buildCreateReasoningRows, buildReasoningRows, decisiveDenies, hasTypeRule, isDeterminingRow } from './reasoning-rows.js';
 
 const entry = (nodeKey: string, roleAlias: string, state: PermissionState, scope: PermissionScope = 'ThisNodeAndDescendants'): PermissionEntry =>
   ({ id: `${nodeKey}-${roleAlias}-${state}-${scope}`, nodeKey, roleAlias, verb: 'Update', state, scope, isPriorityOverride: false });
@@ -60,6 +61,60 @@ describe('hasTypeRule', () => {
   it('tells whether a rule for one page type is among the lines', () => {
     expect(hasTypeRule(build([entry('home', 'writers', 'Deny')]).byNode)).toBe(false);
     expect(hasTypeRule(build([entry('page', 'writers', 'Deny')], [entry('home', 'editors', 'Allow', 'DescendantsOnly')]).byNode)).toBe(true);
+  });
+});
+
+describe('buildCreateReasoningRows', () => {
+  const rule = (
+    nodeKey: string,
+    roleAlias: string,
+    state: PermissionState,
+    contentTypeKey: string = 'blog',
+    changes: Partial<DocTypePathEntry> = {},
+  ): DocTypePathEntry => ({ ...entry(nodeKey, roleAlias, state), contentTypeKey, verb: 'Umb.Document.CreateOfType', ...changes });
+  const byDefault = (nodeKey: string, roleAlias: string, state: PermissionState, changes: Partial<DocTypePathEntry> = {}): DocTypePathEntry =>
+    rule(nodeKey, roleAlias, state, DEFAULT_BEHAVIOUR_KEY, changes);
+  const create = (entries: DocTypePathEntry[]) =>
+    buildCreateReasoningRows({ entries, targetKey: 'page', roles: new Set(['writers', 'editors']) });
+
+  it('gives the rule for the type before the default behaviour, which carries the fixed key', () => {
+    const rows = create([byDefault('page', 'writers', 'Deny'), rule('page', 'writers', 'Allow')]);
+
+    expect(lines(rows, 'page')).toEqual(['writers', `writers~${DEFAULT_BEHAVIOUR_KEY}`]);
+    expect(rows.byNode.get('page')![0]).not.toHaveProperty('contentTypeKey');
+  });
+
+  it('can be matched with the step that decided', () => {
+    const [forType, general] = create([byDefault('page', 'writers', 'Deny'), rule('page', 'writers', 'Allow')]).byNode.get('page')!;
+    const step = { contributingRole: 'writers', sourceNodeKey: 'page' };
+
+    expect(isDeterminingRow(forType!, 'page', { ...step, contentTypeKey: null })).toBe(true);
+    expect(isDeterminingRow(general!, 'page', { ...step, contentTypeKey: null })).toBe(false);
+    expect(isDeterminingRow(general!, 'page', { ...step, contentTypeKey: DEFAULT_BEHAVIOUR_KEY })).toBe(true);
+  });
+
+  it('leaves out what does not reach the page, other permissions and user groups without a say', () => {
+    expect(create([
+      byDefault('home', 'writers', 'Deny', { scope: 'ThisNodeOnly' }),
+      byDefault('page', 'writers', 'Deny', { scope: 'DescendantsOnly' }),
+      rule('page', 'writers', 'Deny', 'blog', { verb: 'Another.Package.Verb' }),
+      rule('page', 'others', 'Deny'),
+    ]).byNode.size).toBe(0);
+  });
+
+  it('stars the outcome when a rule for the type and a default behaviour disagree, on any page', () => {
+    expect(create([byDefault('home', 'editors', 'Deny'), rule('page', 'writers', 'Allow')]).showStars).toBe(true);
+    expect(create([byDefault('home', 'editors', 'Allow'), rule('page', 'writers', 'Allow')]).showStars).toBe(false);
+  });
+
+  it('stars what it always did without a default behaviour', () => {
+    expect(create([rule('home', 'editors', 'Deny'), rule('page', 'writers', 'Allow')]).showStars).toBe(false);
+    expect(create([rule('page', 'editors', 'Deny'), rule('page', 'writers', 'Allow')]).showStars).toBe(true);
+    expect(create([byDefault('home', 'editors', 'Deny'), byDefault('page', 'writers', 'Allow')]).showStars).toBe(false);
+  });
+
+  it('does not make the other lines rules for all page types', () => {
+    expect(hasTypeRule(create([byDefault('page', 'writers', 'Deny'), rule('page', 'writers', 'Allow')]).byNode)).toBe(false);
   });
 });
 

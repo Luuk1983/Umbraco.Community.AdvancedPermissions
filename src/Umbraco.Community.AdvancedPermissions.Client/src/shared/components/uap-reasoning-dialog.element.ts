@@ -13,6 +13,7 @@ import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedHeadingTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
 import type { BlueprintAccessNote } from '../../start-nodes/blueprint-access.js';
 import type { CellInfo } from '../../utils/cell-info.js';
+import { DEFAULT_BEHAVIOUR_KEY } from '../../models/doc-type-permission.models.js';
 import { decisiveDenies, hasTypeRule, isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
 import './uap-perm-block.element.js';
 
@@ -113,6 +114,18 @@ export class UapReasoningDialogElement extends UmbLitElement {
    */
   @property({ attribute: false }) accessNote: BlueprintAccessNote | null = null;
 
+  /** A title of the parent's own, for a result that is no permission. Empty for the standard one. */
+  @property() headlineText = '';
+
+  /** The result in the parent's own words, for a result that is no permission. Empty for the standard sentence. */
+  @property() resultText = '';
+
+  /**
+   * When true, a page that start nodes block is explained by them alone, without what would apply otherwise. For a
+   * parent that has no single permission to show there.
+   */
+  @property({ type: Boolean }) onlyStartNodes = false;
+
   @query('dialog') private _dialog!: HTMLDialogElement;
 
   /**
@@ -125,12 +138,14 @@ export class UapReasoningDialogElement extends UmbLitElement {
   override render(): TemplateResult {
     return html`
       <dialog class="reasoning-dialog" @close=${this.#onClose}>
-        <uui-dialog-layout headline=${this.#localize.term('uap_reasoningHeadline', this.verbLabel, this.nodeName)}>
+        <uui-dialog-layout headline=${this.headlineText || this.#localize.term('uap_reasoningHeadline', this.verbLabel, this.nodeName)}>
           ${this.#renderBanner()}
           ${this.#renderInfoNote()}
           ${this.#renderAccessNote()}
 
-          ${this.loading
+          ${this.onlyStartNodes && isBlocked(this.startNodeAccess)
+            ? nothing
+            : this.loading
             ? html`<div class="dialog-loading"><uui-loader-circle></uui-loader-circle></div>`
             : this.path.length > 0
               ? html`
@@ -205,9 +220,8 @@ export class UapReasoningDialogElement extends UmbLitElement {
       .join(' > ');
     const nodePath = contentPath || this.nodeName;
 
-    const message = isAllowed
-      ? this.#localize.term('uap_effectiveAllowed', this.subjectName, this.verbLabel, nodePath)
-      : this.#localize.term('uap_effectiveDenied', this.subjectName, this.verbLabel, nodePath);
+    const message = this.resultText
+      || this.#localize.term(isAllowed ? 'uap_effectiveAllowed' : 'uap_effectiveDenied', this.subjectName, this.verbLabel, nodePath);
 
     return html`
       <div class="effective-banner ${cls}">
@@ -273,13 +287,14 @@ export class UapReasoningDialogElement extends UmbLitElement {
 
   /**
    * Names a rule: by its role, and by the page type when it is limited to one. When there is such a rule, the
-   * others say that they are for all page types.
+   * others say that they are for all page types. The default behaviour of the create menu is named as such.
    * @param role The role alias.
    * @param contentTypeKey The document type the rule is limited to, if any.
    * @returns The name.
    */
   #ruleName(role: string, contentTypeKey: string | null | undefined): string {
     const name = this.roleNameLookup(role);
+    if (contentTypeKey === DEFAULT_BEHAVIOUR_KEY) return this.#localize.term('uap_roleDefaultBehaviour', name);
     if (contentTypeKey) return this.#localize.term('uap_roleOnlyType', name, this.contentTypeName);
     return hasTypeRule(this.entriesByNode) ? this.#localize.term('uap_roleAllTypes', name) : name;
   }

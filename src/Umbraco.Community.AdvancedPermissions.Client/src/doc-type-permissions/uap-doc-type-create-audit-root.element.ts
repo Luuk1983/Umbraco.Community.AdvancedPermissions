@@ -4,144 +4,156 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
+import { UMB_DOCUMENT_TYPE_PICKER_MODAL } from '@umbraco-cms/backoffice/document-type';
 import type {
-  RoleInfo,
-  UserItem,
+  EffectivePermission,
   PathNode,
-  PermissionEntry,
+  RoleInfo,
   StartNodeAccess,
+  UserItem,
 } from '../models/permission.models.js';
-import { getRoles, getTreeRoot, getTreeChildren, getStartNodes } from '../api/advanced-permissions.api.js';
-import { blockedPlaceholderPermission, isBlocked, rowBadge } from '../start-nodes/start-node-display.js';
-import { StartNodesLoader } from '../start-nodes/start-nodes-loader.js';
+import { VIRTUAL_ROOT_NODE_KEY } from '../models/permission.models.js';
+import type { DocTypeAuditForNodeRow, DocTypeListItem } from '../models/doc-type-permission.models.js';
 import {
-  getDocTypes,
-  getDocTypeAuditForNode,
-  getDocTypePathEntries,
-} from '../api/doc-type-permissions.api.js';
-import type {
-  DocTypeListItem,
-  DocTypeAuditForNodeRow,
-} from '../models/doc-type-permission.models.js';
-import { updateNode, findNode } from '../utils/tree-ops.js';
-import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
-import type { CellInfo } from '../utils/cell-info.js';
+  getContentTypeRulesForPath,
+  getPermissionsForPath,
+  getRoles,
+  getStartNodes,
+  getTreeChildren,
+  getTreeRoot,
+} from '../api/advanced-permissions.api.js';
+import { getDocTypeAuditForNode, getDocTypes } from '../api/doc-type-permissions.api.js';
+import { getCreateMenuPathEntries } from '../api/create-menu.api.js';
 import { clearEffectivePermissionCache } from '../conditions/document-user-permission.condition.js';
 import { UAP_ROLE_PICKER_MODAL } from '../access-viewer/role-picker-modal.token.js';
 import { UAP_USER_PICKER_MODAL } from '../access-viewer/user-picker-modal.token.js';
-import { UMB_DOCUMENT_TYPE_PICKER_MODAL } from '@umbraco-cms/backoffice/document-type';
 import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
 import type { UapRefreshPhase } from '../live/refresh-phase.js';
-import '../live/uap-live-refresh.element.js';
 import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
 import { treeCellStyles } from '../shared/styles/tree-cell.styles.js';
+import type { UapReasoningDialogElement } from '../shared/components/uap-reasoning-dialog.element.js';
+import { blockedPlaceholderPermission, isBlocked, rowBadge } from '../start-nodes/start-node-display.js';
+import { StartNodesLoader } from '../start-nodes/start-nodes-loader.js';
+import type { CellInfo } from '../utils/cell-info.js';
+import { describeError } from '../utils/describe-error.js';
+import {
+  buildCreateReasoningRows,
+  buildReasoningRows,
+  type ReasoningRoleEntries,
+} from '../utils/reasoning-rows.js';
+import { clearSelection, loadSelection, saveSelection } from '../utils/selection-store.js';
+import { mergeLevels, type StructureNode, type StructureTreeNode } from '../utils/tree-levels.js';
+import { updateNode } from '../utils/tree-ops.js';
+import { verbName } from '../utils/verb-name.js';
+import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
+import { createMenuOf } from './create-menu.js';
+import { CREATE_VERB } from './create-rules.js';
+import '../help/uap-page-intro.element.js';
+import '../help/uap-selection-panel.element.js';
+import '../live/uap-live-refresh.element.js';
 import '../shared/components/uap-perm-block.element.js';
 import '../shared/components/uap-reasoning-dialog.element.js';
 import '../start-nodes/uap-start-node-badge.element.js';
 import '../start-nodes/uap-start-node-strip.element.js';
-import '../help/uap-page-intro.element.js';
-import '../help/uap-selection-panel.element.js';
-import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapReasoningDialogElement } from '../shared/components/uap-reasoning-dialog.element.js';
-import type { ReasoningRoleEntries } from '../utils/reasoning-rows.js';
-import { describeError } from '../utils/describe-error.js';
 
-/**
- * Verb columns shown by the audit. v1 ships only one verb; the list exists so future of-type
- * verbs become additional columns by simply appending here.
- */
-const VERBS: ReadonlyArray<{ verb: string; labelKey: string }> = [
-  { verb: 'Umb.Document.CreateOfType', labelKey: 'uap_docTypePermissions_verbInsert' },
-];
+/** The permission to create anything at all below a page. */
+const CREATE_PERMISSION = 'Umb.Document.Create';
+
+/** The user group everybody is in. */
+const EVERYONE = '$everyone';
 
 /** Stable identifier used to key this surface's remembered selection (issue #46). */
 const SURFACE_ID = 'doc-type-create-audit';
 
-/**
- * Tree node augmented with audit data: a map of doc-type-key → audit row, plus the standard
- * lazy-load flags. Mirrors the Access Viewer's `ViewerTreeNode`.
- */
-interface AuditTreeNode {
-  /** The content node's key. */
-  key: string;
-  /** The content node's display name. */
-  name: string;
-  /** The content node's icon, if it has one. */
-  icon: string | null;
-  /** Whether the node has children to fetch when it is expanded. */
-  hasChildren: boolean;
-  /** Whether the node's children are showing. */
-  expanded: boolean;
-  /** Whether the node's children are being fetched. */
-  loading: boolean;
-  /** Map of contentTypeKey → audit row (null = not yet loaded). */
-  auditResults: Map<string, DocTypeAuditForNodeRow> | null;
-  /** Whether the subject can reach the node through its start nodes (null = not yet loaded). */
-  startNodeAccess: StartNodeAccess | null;
-  /** The loaded children, once the node has been expanded. */
-  children?: AuditTreeNode[];
+/** How many pages are asked for at once, so that the server isn't flooded. */
+const BATCH_SIZE = 8;
+
+/** What the server says about the create menu of one page. */
+interface PageAudit {
+  /** One row per document type. */
+  rows: DocTypeAuditForNodeRow[];
+  /** Whether the subject may create anything there, or null when that isn't known. */
+  createPermission: EffectivePermission | null;
+  /** Whether the subject can reach the page through its start nodes. */
+  startNodeAccess: StartNodeAccess;
+}
+
+/** What is being explained. */
+interface Explained {
+  /** The page. */
+  node: StructureNode;
+  /**
+   * What about it: a document type, the Create permission (null), or nothing but the start nodes that block the
+   * page (undefined).
+   */
+  contentTypeKey: string | null | undefined;
 }
 
 /**
- * Document-type Create Audit workspace.
+ * The Create Menu Filter Viewer: what a user or user group finds in Umbraco's create menu on every page, and what the
+ * filter took out. Umbraco's own rules come first: a page type it doesn't allow on a page isn't shown there, and
+ * without the Create permission there is no menu at all.
  *
- * Mirrors the Access Viewer: dual subject picker (role OR user), lazy-loaded tree, and a
- * reasoning dialog. The columns are non-element doc types (instead of verbs) and the cells
- * show `allow` / `deny` / `n/a` (when the doc type isn't in the parent's allowed-children list)
- * / `loading`.
+ * For a user group All Users counts as well, for the page types and for the Create permission. The Content Access
+ * Viewer leaves All Users out for a user group, so the two can differ.
  *
- * Like the Access Viewer it is a viewer: it holds nothing of the user's, so a live or manual
- * refresh simply makes it correct again, in place, without a loader and without asking anything.
+ * It is a viewer: it holds nothing of the user's, so a live or manual refresh simply makes it correct again, in
+ * place, without a loader and without asking anything.
  */
 @customElement('uap-doc-type-create-audit-root')
 export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
   #localize = new UmbLocalizationController(this);
 
-  // ── Metadata ────────────────────────────────────────────────────────────
-  /** Every non-element document type, used to map the picker's chosen key back to a name and icon. */
-  @state() private _docTypes: DocTypeListItem[] = [];
-  /** Maps role alias → display name (for the reasoning dialog). */
-  #roleNames = new Map<string, string>();
+  /** Looks up a localized text. */
+  #term = (key: string, ...args: unknown[]): string => this.#localize.term(key, ...args);
 
-  // ── Subject selection ────────────────────────────────────────────────────
-  /** The user group being audited, when the subject is a group. */
+  // ── Selection ───────────────────────────────────────────────────────────
+  /** The user group that is looked at, when the subject is a group. */
   @state() private _selectedRole: RoleInfo | null = null;
-  /** The user being audited, when the subject is a user. */
+
+  /** The user that is looked at, when the subject is a user. */
   @state() private _selectedUser: UserItem | null = null;
-  /** Whichever subject was picked last drives the tree. */
-  @state() private _activeSubject: 'role' | 'user' | null = null;
 
-  /**
-   * The doc-type whose effective permissions to audit. Required: the audit table only renders
-   * once both a subject and a doc-type are picked. Columns are verbs (currently just "Insert");
-   * cells show the effective state for (subject, node, doc-type, verb).
-   */
-  @state() private _selectedDocType: DocTypeListItem | null = null;
+  /** The document types to narrow down to. None means all of them. */
+  @state() private _chosenTypes: ReadonlyArray<DocTypeListItem> = [];
 
-  // ── Tree ─────────────────────────────────────────────────────────────────
-  /** The loaded tree, with each node's audit rows; rows swap their data in place on a refresh. */
-  @state() private _treeNodes: AuditTreeNode[] = [];
-  /** True only for a first load or a subject change, which hides the grid behind the loader. A live refresh never sets it. */
+  // ── Tree ────────────────────────────────────────────────────────────────
+  /** The pages, or null when nothing is loaded. */
+  @state() private _treeNodes: StructureTreeNode[] | null = null;
+
+  /** What the server said, by page. A page that isn't here yet is being asked for. */
+  @state() private _audits: ReadonlyMap<string, PageAudit> = new Map();
+
+  /** The pages whose page types are all shown, however many there are. */
+  @state() private _unfolded: ReadonlySet<string> = new Set();
+
+  /** True only until there are pages to show. A live refresh never sets it. */
   @state() private _loading = false;
+
   /** The last load failure, shown above the grid. */
   @state() private _error: string | null = null;
 
-  // ── Reasoning dialog ─────────────────────────────────────────────────────
-  /** The node whose cell opened the reasoning dialog. */
-  @state() private _reasoningNode: AuditTreeNode | null = null;
-  /** The document type whose cell opened the reasoning dialog. */
-  @state() private _reasoningContentTypeKey: string | null = null;
-  /** The ancestor chain, root first, that the dialog walks through. */
-  @state() private _dialogPath: PathNode[] = [];
-  /** nodeKey → the user groups' entries at that node that contributed to the result. */
-  @state() private _dialogEntriesByNode: Map<string, ReasoningRoleEntries[]> = new Map();
-  /** True while the dialog's inheritance path is being fetched. */
-  @state() private _dialogLoading = false;
-  /** Whether the dialog should show stars on deny entries (deny trumping allow). */
-  @state() private _dialogShowStars = false;
-
   /** Where the refresh control is: idle, refreshing, or briefly confirming an update. */
   @state() private _refreshPhase: UapRefreshPhase = 'idle';
+
+  // ── Explanation ─────────────────────────────────────────────────────────
+  /** What the dialog explains, or null when it is closed. */
+  @state() private _explained: Explained | null = null;
+
+  /** The pages from the top down that the dialog walks through, the whole site first. */
+  @state() private _dialogPath: PathNode[] = [];
+
+  /** The rules on those pages that take part in the result. */
+  @state() private _dialogEntriesByNode: Map<string, ReasoningRoleEntries[]> = new Map();
+
+  /** Whether the dialog points out which rule decided. */
+  @state() private _dialogShowStars = false;
+
+  /** The name of the document type of the explained page, for a Create permission that is limited to it. */
+  @state() private _dialogTypeName = '';
+
+  /** True while the rules for the dialog are being fetched. */
+  @state() private _dialogLoading = false;
 
   @query('uap-reasoning-dialog') private _reasoningDialog!: UapReasoningDialogElement;
 
@@ -149,7 +161,10 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
   #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
   #loadAbortController: AbortController | null = null;
 
-  /** The subject's start nodes and their load state, for the strip and the blocked dialog. */
+  /** Maps role alias → display name, for the dialog. */
+  #roleNames = new Map<string, string>();
+
+  /** The subject's start nodes and their load state, for the strip and the dialog. */
   #startNodes = new StartNodesLoader(this, (subject, signal) => getStartNodes(subject, signal));
 
   /** Live-event subscription; also the entry point for the manual refresh control. */
@@ -164,27 +179,23 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
       this.#modalManager = ctx ?? undefined;
     });
 
-    // A viewer holds nothing of the user's, so it never asks and never flags - it just becomes
-    // correct again. The keys are ignored deliberately: a permission written on an ancestor moves
-    // what every descendant on screen resolves to, so there is no subset worth refetching.
-    // Sources: Shows who may create which document type where, resolved from the document-type store along
-    // the content path, so it listens for `docTypePermissions` plus `access` (group membership, group
-    // deletion, and content moves or deletes all change the resolution). It must NOT listen to
-    // `elementTypePermissions`, which is the other editor's half of the same table. Content-node and
-    // library writes do not feed this resolution.
+    // The keys of an event are ignored deliberately: a rule on a page changes what every page below it gets, so
+    // there is no subset worth refetching.
+    // Sources: the create rules, the content permissions because the Create permission is one of them, and `access`
+    // (group membership, group deletion, and content moves or deletes all change the result). It must NOT listen to
+    // `elementTypePermissions`, the other editor's half of the same table. Library permissions play no part.
     this.#liveEvents = new UapSecurityEventsController(
       this,
       async () => {
         if (!this.#subject) return;
-        // Whatever the backoffice remembers about effective permissions may be what just changed;
-        // dropped first so nothing refetched here is answered from it.
+        // Whatever the backoffice remembers about effective permissions may be what just changed.
         clearEffectivePermissionCache();
-        // Background: the grid stays on screen and each row swaps in place as its answer arrives.
-        await this.#reloadAudit(true);
+        await this.#load(true);
       },
       (phase) => { this._refreshPhase = phase; },
       [
         UAP_EVENT_SOURCES.docTypePermissions,
+        UAP_EVENT_SOURCES.nodePermissions,
         UAP_EVENT_SOURCES.access,
       ],
     );
@@ -192,7 +203,7 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    void this.#loadMeta();
+    void this.#loadRoleNames();
     this.#restoreSelection();
   }
 
@@ -201,488 +212,418 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
     this.#loadAbortController?.abort();
   }
 
-  /** Restores the last-used subject and document type; loads the tree once a subject is present. */
+  // ── Selection ───────────────────────────────────────────────────────────
+
+  /** The subject as the API wants it, or null when none was picked. */
+  get #subject(): { userKey: string } | { roleAlias: string } | null {
+    if (this._selectedRole) return { roleAlias: this._selectedRole.alias };
+    if (this._selectedUser) return { userKey: this._selectedUser.unique };
+    return null;
+  }
+
+  /** The name of the subject. */
+  get #subjectName(): string {
+    return this._selectedRole?.name ?? this._selectedUser?.name ?? '';
+  }
+
+  /** Restores the last-used subject and document types. An earlier version remembered one document type. */
   #restoreSelection(): void {
     const stored = loadSelection(SURFACE_ID);
-    if (stored?.docType) this._selectedDocType = stored.docType;
-    if (stored?.subjectKind === 'role' && stored.role) {
-      this._selectedRole = stored.role;
-      this._activeSubject = 'role';
-      void this.#loadTree();
-    } else if (stored?.subjectKind === 'user' && stored.user) {
-      this._selectedUser = stored.user;
-      this._activeSubject = 'user';
-      void this.#loadTree();
-    }
+    if (!stored) return;
+    this._chosenTypes = stored.docTypes ?? (stored.docType ? [stored.docType] : []);
+    if (stored.subjectKind === 'role' && stored.role) this._selectedRole = stored.role;
+    else if (stored.subjectKind === 'user' && stored.user) this._selectedUser = stored.user;
+    void this.#load();
   }
 
-  /** Persists the selection only when complete (subject + document type); otherwise forgets it. */
-  #persistSelection(): void {
-    if (this._activeSubject === 'role' && this._selectedRole && this._selectedDocType) {
-      saveSelection(SURFACE_ID, { subjectKind: 'role', role: this._selectedRole, docType: this._selectedDocType });
-    } else if (this._activeSubject === 'user' && this._selectedUser && this._selectedDocType) {
-      saveSelection(SURFACE_ID, { subjectKind: 'user', user: this._selectedUser, docType: this._selectedDocType });
-    } else {
-      clearSelection(SURFACE_ID);
-    }
+  /** Remembers the subject and the document types for the next visit. */
+  #rememberSelection(): void {
+    const docTypes = [...this._chosenTypes];
+    if (this._selectedRole) saveSelection(SURFACE_ID, { subjectKind: 'role', role: this._selectedRole, docTypes });
+    else if (this._selectedUser) saveSelection(SURFACE_ID, { subjectKind: 'user', user: this._selectedUser, docTypes });
   }
 
-  /** Clears the current selection, resets the view, and forgets the stored selection. */
+  /** Clears the selection and forgets it. */
   #onClearSelection(): void {
     this.#loadAbortController?.abort();
+    this._loading = false;
     this._selectedRole = null;
     this._selectedUser = null;
-    this._activeSubject = null;
-    this._selectedDocType = null;
-    this._treeNodes = [];
+    this._chosenTypes = [];
+    this._treeNodes = null;
+    this._audits = new Map();
+    this._unfolded = new Set();
     this._error = null;
     // A stale strip must not outlive the subject it described; this also discards a load in flight.
     this.#startNodes.clear();
     clearSelection(SURFACE_ID);
   }
 
-  // ── Data loading ────────────────────────────────────────────────────────
-
   /**
-   * Starts loading the subject's start nodes into the loader the strip and the blocked dialog read.
-   * Fire and forget: the grid does not depend on it, and the loader reports its own failure.
-   * @param signal Aborts when the selection changes.
-   * @param background True for a live refresh: keep the current strip until the new one arrives.
+   * Routes a click on one of the selection panel's controls to its picker.
+   * @param id The selector that was clicked.
    */
-  #loadStartNodes(signal: AbortSignal, background = false): void {
-    const subject = this.#subject;
-    if (subject) void this.#startNodes.load(subject, signal, background);
+  #onSelectorClick(id: string): void {
+    if (id === 'group') void this.#pickRole();
+    else if (id === 'user') void this.#pickUser();
+    else void this.#pickTypes();
   }
 
-  /** Loads the document-type list and the user-group display names used by the reasoning dialog. */
-  async #loadMeta(): Promise<void> {
+  /** Lets the user pick a user group as the subject. */
+  async #pickRole(): Promise<void> {
+    const result = await this.#modalManager
+      ?.open(this, UAP_ROLE_PICKER_MODAL, { data: { ...(this._selectedRole ? { currentRole: this._selectedRole.alias } : {}) } })
+      .onSubmit()
+      .catch(() => undefined);
+    if (!result) return;
+    this._selectedRole = result.role;
+    this._selectedUser = null;
+    this.#rememberSelection();
+    void this.#load();
+  }
+
+  /** Lets the user pick a user as the subject. */
+  async #pickUser(): Promise<void> {
+    const result = await this.#modalManager
+      ?.open(this, UAP_USER_PICKER_MODAL, { data: { ...(this._selectedUser ? { currentUser: this._selectedUser.unique } : {}) } })
+      .onSubmit()
+      .catch(() => undefined);
+    if (!result) return;
+    this._selectedUser = result.user;
+    this._selectedRole = null;
+    this.#rememberSelection();
+    void this.#load();
+  }
+
+  /**
+   * Lets the user pick the document types to narrow down to, with Umbraco's own picker. Nothing has to be read again:
+   * the server answered for every document type.
+   */
+  async #pickTypes(): Promise<void> {
+    const value = await this.#modalManager
+      ?.open(this, UMB_DOCUMENT_TYPE_PICKER_MODAL, {
+        data: {
+          hideTreeRoot: true,
+          multiple: true,
+          pickableFilter: (item) => !item.isFolder && item.isElement === false,
+        },
+        value: { selection: this._chosenTypes.map((type) => type.key) },
+      })
+      .onSubmit()
+      .catch(() => undefined);
+    if (!value) return;
+
     try {
-      const [docTypes, roles] = await Promise.all([getDocTypes(), getRoles()]);
-      this._docTypes = docTypes;
-      for (const r of roles) {
-        this.#roleNames.set(r.alias, r.name);
-      }
+      const picked = new Set(value.selection.map((key) => key?.toLowerCase()));
+      this._chosenTypes = picked.size === 0 ? [] : (await getDocTypes()).filter((type) => picked.has(type.key.toLowerCase()));
+      this.#rememberSelection();
+    } catch (err) {
+      this.#notificationContext?.peek('danger', { data: { message: describeError(err) } });
+    }
+  }
+
+  // ── Data loading ────────────────────────────────────────────────────────
+
+  /** Loads the names of the user groups, for the dialog. */
+  async #loadRoleNames(): Promise<void> {
+    try {
+      for (const role of await getRoles()) this.#roleNames.set(role.alias, role.name);
     } catch (err) {
       this._error = describeError(err);
     }
   }
 
-  /** Returns the audited subject as a discriminated object for the API helpers. */
-  get #subject(): { userKey: string } | { roleAlias: string } | null {
-    if (this._activeSubject === 'role' && this._selectedRole) return { roleAlias: this._selectedRole.alias };
-    if (this._activeSubject === 'user' && this._selectedUser) return { userKey: this._selectedUser.unique };
-    return null;
-  }
-
-  /** Returns the role display name (used by the reasoning dialog). */
+  /**
+   * Looks up the name of a user group.
+   * @param alias Its alias.
+   * @returns The name, or the alias when it isn't known.
+   */
   #roleName = (alias: string): string => this.#roleNames.get(alias) ?? alias;
 
   /**
-   * Builds the tree from scratch for the current subject and loads the audit rows for the root
-   * level. Used for the first load and whenever there is no tree to reload into.
+   * Reads the pages and what the server says about each of them.
+   *
+   * After another subject was picked (`background` false) the old answers go first, because they are about somebody
+   * else. A refresh (`background` true) leaves them on screen, and each page changes in place when its new answer
+   * arrives. What is open in the tree stays open either way.
+   * @param background Whether to refresh in place.
+   * @returns A promise that in the background rejects if the refresh did not complete, so that the refresh control
+   * does not claim that the data was updated.
    */
-  async #loadTree(): Promise<void> {
+  async #load(background = false): Promise<void> {
     const subject = this.#subject;
     if (!subject) return;
 
     this.#loadAbortController?.abort();
     const controller = new AbortController();
+    const { signal } = controller;
     this.#loadAbortController = controller;
-    this.#loadStartNodes(controller.signal);
+    // Fire and forget: the grid does not depend on it, and the loader reports its own failure.
+    void this.#startNodes.load(subject, signal, background);
 
-    this._loading = true;
-    this._error = null;
-    this._treeNodes = [];
-
-    try {
-      // Tree structure only — entries come per node via audit-for-node
-      const nodes = await getTreeRoot('$everyone', controller.signal);
-      if (controller.signal.aborted) return;
-
-      this._treeNodes = nodes.map((n) => ({
-        key: n.key,
-        name: n.name,
-        icon: n.icon,
-        hasChildren: n.hasChildren,
-        expanded: false,
-        loading: false,
-        auditResults: null,
-        startNodeAccess: null,
-      }));
-
-      await this.#loadAuditBatch(this._treeNodes, controller.signal);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      this._error = describeError(err);
-    } finally {
-      if (!controller.signal.aborted) this._loading = false;
-    }
-  }
-
-  /**
-   * Reloads audit results for all loaded nodes without rebuilding the tree. Preserves expanded
-   * state and children.
-   *
-   * Two modes, because they answer different questions. A subject change (`background` false)
-   * blanks the grid and shows the loader: the rows on screen describe somebody else, so leaving
-   * them up would be wrong. A live or manual refresh (`background` true) is the same subject asked
-   * again, so the current values stay on screen, the loader stays away, and each row swaps in place
-   * only when its new answer has arrived. That keeps the reader's place on the page instead of
-   * flashing the whole grid for a refresh they never asked for.
-   * @param background True to refresh in place without any loading state.
-   * @returns A promise that resolves when done. In background mode it rejects if the refresh did
-   * not complete, so the refresh control does not claim the data was updated.
-   */
-  async #reloadAudit(background = false): Promise<void> {
-    if (!this.#subject || this._treeNodes.length === 0) return;
-
-    this.#loadAbortController?.abort();
-    const controller = new AbortController();
-    this.#loadAbortController = controller;
-    // Reloaded in the same pass, so a live event or a subject change refreshes the strip too. The
-    // strip reports its own failure; it does not count towards whether the grid refreshed.
-    this.#loadStartNodes(controller.signal, background);
-
-    let complete = true;
     if (!background) {
       this._loading = true;
-      this._error = null;
-      this.#clearAuditRecursive(this._treeNodes);
-      this._treeNodes = [...this._treeNodes];
+      this._audits = new Map();
     }
 
+    let complete = true;
     try {
-      complete = (await this.#loadAuditBatch(this._treeNodes, controller.signal)) && complete;
-      if (controller.signal.aborted) return;
-      complete = (await this.#reloadExpandedChildren(this._treeNodes, controller.signal)) && complete;
+      const levels = await this.#readLevels(signal);
+      if (signal.aborted) return;
+      this._error = null;
+      this._treeNodes = mergeLevels(this._treeNodes, levels);
+      this._loading = false;
+      complete = await this.#loadAudits([VIRTUAL_ROOT_NODE_KEY, ...this.#keysOnScreen(this._treeNodes)], signal);
+      if (signal.aborted) return;
+      if (background && this._explained) await this.#loadExplanation(this._explained);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       this._error = describeError(err);
       if (background) throw err;
     } finally {
-      // Cleared by whichever load finishes un-superseded, background included. A background
-      // refresh aborts a subject-change load that was still showing the loader, and that load's
-      // own `finally` then skips clearing it, so leaving this to foreground loads would strand the
-      // grid behind the loader for good.
-      if (!controller.signal.aborted) this._loading = false;
+      // Not when superseded: whatever superseded it clears the loader.
+      if (!signal.aborted) this._loading = false;
     }
-
-    if (background && !complete && !controller.signal.aborted) {
-      throw new Error('Refreshing the document type audit failed for one or more rows.');
-    }
+    if (background && !complete && !signal.aborted) throw new Error('Refreshing the create menu of one or more pages failed.');
   }
 
   /**
-   * Blanks the audit rows of every loaded node so a subject change never shows the previous
-   * subject's values while the new ones load.
-   * @param nodes The nodes to clear, recursing into their loaded children.
+   * Reads the top of the tree and the pages below every open one.
+   * @param signal Aborts the read.
+   * @returns The levels, by the key of the page above them.
    */
-  #clearAuditRecursive(nodes: AuditTreeNode[]): void {
-    for (const node of nodes) {
-      node.auditResults = null;
-      node.startNodeAccess = null;
-      if (node.children) this.#clearAuditRecursive(node.children);
-    }
-  }
-
-  /**
-   * Reloads the audit rows of every expanded node's children, depth first.
-   * @param nodes The nodes to walk.
-   * @param signal Aborts the walk when the load it belongs to is superseded.
-   * @returns True if every row loaded.
-   */
-  async #reloadExpandedChildren(nodes: AuditTreeNode[], signal: AbortSignal): Promise<boolean> {
-    let ok = true;
-    for (const node of nodes) {
-      if (node.children && node.expanded) {
-        ok = (await this.#loadAuditBatch(node.children, signal)) && ok;
-        if (signal.aborted) return ok;
-        ok = (await this.#reloadExpandedChildren(node.children, signal)) && ok;
-        if (signal.aborted) return ok;
+  async #readLevels(signal: AbortSignal): Promise<Map<string | null, ReadonlyArray<StructureNode>>> {
+    const levels = new Map<string | null, ReadonlyArray<StructureNode>>();
+    const readOpen = async (nodes: ReadonlyArray<StructureTreeNode>): Promise<void> => {
+      for (const node of nodes) {
+        if (!node.expanded) continue;
+        // The tree endpoints want a user group for entries that are not used here.
+        levels.set(node.key, await getTreeChildren(node.key, EVERYONE, signal));
+        await readOpen(node.children ?? []);
       }
-    }
-    return ok;
+    };
+    const [top] = await Promise.all([getTreeRoot(EVERYONE, signal), readOpen(this._treeNodes ?? [])]);
+    return levels.set(null, top);
   }
 
   /**
-   * Batched audit loading — caps simultaneous in-flight requests to avoid overwhelming the server.
-   * @param nodes The nodes to load audit rows for.
-   * @param signal Aborts the loading when the load it belongs to is superseded.
-   * @returns True if every node loaded.
-   */
-  async #loadAuditBatch(nodes: AuditTreeNode[], signal: AbortSignal): Promise<boolean> {
-    const batchSize = 8;
-    let ok = true;
-    for (let i = 0; i < nodes.length; i += batchSize) {
-      if (signal.aborted) return ok;
-      const batch = nodes.slice(i, i + batchSize);
-      const results = await Promise.all(batch.map((n) => this.#loadAuditForNode(n, signal)));
-      ok = results.every(Boolean) && ok;
-    }
-    return ok;
-  }
-
-  /**
-   * Loads one node's audit rows and swaps them in when they arrive.
+   * Lists the pages that are on screen.
    *
-   * Written through the key-based `#updateNode` rather than onto the node object it was handed:
-   * expanding or collapsing a node while a refresh is running replaces that node's object, and a
-   * result written onto the old one would be lost, leaving the row showing the previous answer.
-   * @param node The node to load for.
-   * @param signal Aborts the request when the load it belongs to is superseded.
-   * @returns False if the request failed; true otherwise (including when superseded).
+   * Recursive and private, so the return type is annotated explicitly (CLAUDE.md #4).
+   * @param nodes The pages to start with.
+   * @returns Their keys, top to bottom.
    */
-  async #loadAuditForNode(node: AuditTreeNode, signal?: AbortSignal): Promise<boolean> {
+  #keysOnScreen(nodes: ReadonlyArray<StructureTreeNode>): string[] {
+    return nodes.flatMap((node) => [node.key, ...(node.expanded ? this.#keysOnScreen(node.children ?? []) : [])]);
+  }
+
+  /**
+   * Asks the server about pages, a few at a time, and shows each answer when it arrives.
+   * @param nodeKeys The pages.
+   * @param signal Aborts the loading.
+   * @returns Whether every page got an answer. One that didn't keeps what it had.
+   */
+  async #loadAudits(nodeKeys: ReadonlyArray<string>, signal: AbortSignal): Promise<boolean> {
     const subject = this.#subject;
     if (!subject) return true;
-    try {
-      const result = await getDocTypeAuditForNode(subject, node.key, signal);
-      if (signal?.aborted) return true;
-
-      const map = new Map<string, DocTypeAuditForNodeRow>();
-      for (const row of result.results) {
-        map.set(row.contentTypeKey, row);
+    const load = async (nodeKey: string): Promise<boolean> => {
+      try {
+        const { results, createPermission, startNodeAccess } = await getDocTypeAuditForNode(subject, nodeKey, signal);
+        if (signal.aborted) return true;
+        this._audits = new Map(this._audits)
+          .set(nodeKey, { rows: results, createPermission: createPermission ?? null, startNodeAccess });
+        return true;
+      } catch {
+        return signal.aborted;
       }
-      this.#updateNode(node.key, { auditResults: map, startNodeAccess: result.startNodeAccess });
-      return true;
-    } catch {
-      // Non-fatal: a first load leaves auditResults null (shows the loading indicator); a
-      // background refresh leaves the previous rows in place. Reported so a refresh can say so.
-      return false;
+    };
+
+    let complete = true;
+    for (let i = 0; i < nodeKeys.length && !signal.aborted; i += BATCH_SIZE) {
+      complete = (await Promise.all(nodeKeys.slice(i, i + BATCH_SIZE).map(load))).every(Boolean) && complete;
     }
+    return complete;
   }
 
   /**
-   * Expands or collapses a node, fetching its children and their audit rows the first time.
-   * @param node The node whose toggle was clicked.
+   * Opens or closes a page, fetching the pages below it and what the server says about them the first time.
+   * @param node The page.
    */
-  async #toggleExpand(node: AuditTreeNode): Promise<void> {
+  async #toggleExpand(node: StructureTreeNode): Promise<void> {
+    const update = (changes: Partial<StructureTreeNode>): void => {
+      if (this._treeNodes) this._treeNodes = updateNode(this._treeNodes, node.key, changes);
+    };
     if (node.expanded) {
-      this.#updateNode(node.key, { expanded: false });
+      // Without the pages below it: a refresh doesn't read those of a closed page, so they could be outdated.
+      const { children: _children, ...closed } = { ...node, expanded: false };
+      this._treeNodes = this.#replaceNode(this._treeNodes ?? [], closed);
       return;
     }
-    if (node.children) {
-      this.#updateNode(node.key, { expanded: true });
-      return;
-    }
-    this.#updateNode(node.key, { loading: true });
+    update({ loading: true });
     try {
-      const children = await getTreeChildren(node.key, '$everyone');
-      const childNodes: AuditTreeNode[] = children.map((c) => ({
-        key: c.key,
-        name: c.name,
-        icon: c.icon,
-        hasChildren: c.hasChildren,
-        expanded: false,
-        loading: false,
-        auditResults: null,
-        startNodeAccess: null,
-      }));
-      this.#updateNode(node.key, { expanded: true, loading: false, children: childNodes });
-      await this.#loadAuditBatch(childNodes, this.#loadAbortController?.signal ?? new AbortController().signal);
+      const children = mergeLevels(null, new Map([[null, await getTreeChildren(node.key, EVERYONE)]]));
+      update({ expanded: true, loading: false, children });
+      await this.#loadAudits(children.map((child) => child.key), this.#loadAbortController?.signal ?? new AbortController().signal);
     } catch (err) {
-      this.#updateNode(node.key, { loading: false });
+      update({ loading: false });
       this.#notificationContext?.peek('danger', { data: { message: describeError(err) } });
     }
   }
 
   /**
-   * Immutably updates the node with the given key. Reassigns `_treeNodes` so Lit picks up the
-   * change. Delegates the recursive walk to the shared `updateNode` helper.
-   * @param key The key of the node to change.
-   * @param changes The fields to merge into it.
+   * Puts another object in the place of a page in the tree.
+   *
+   * Recursive and private, so the return type is annotated explicitly (CLAUDE.md #4).
+   * @param nodes The pages to look in.
+   * @param replacement The page as it should be.
+   * @returns The new pages.
    */
-  #updateNode(key: string, changes: Partial<AuditTreeNode>): void {
-    this._treeNodes = updateNode(this._treeNodes, key, changes);
-  }
-
-  // ── Subject pickers ──────────────────────────────────────────────────────
-
-  /** Lets the user pick a user group as the subject, then loads (or reloads) the grid for it. */
-  async #openRolePicker(): Promise<void> {
-    if (!this.#modalManager) return;
-    const modal = this.#modalManager.open(this, UAP_ROLE_PICKER_MODAL, {
-      data: { ...(this._selectedRole ? { currentRole: this._selectedRole.alias } : {}) },
+  #replaceNode(nodes: ReadonlyArray<StructureTreeNode>, replacement: StructureTreeNode): StructureTreeNode[] {
+    return nodes.map((node) => {
+      if (node.key === replacement.key) return replacement;
+      return node.children ? { ...node, children: this.#replaceNode(node.children, replacement) } : node;
     });
-    const result = await modal.onSubmit().catch(() => undefined);
-    if (!result) return;
-
-    const hadTree = this._treeNodes.length > 0 && this._activeSubject === 'role';
-    this._selectedRole = result.role;
-    this._selectedUser = null;
-    this._activeSubject = 'role';
-    this.#persistSelection();
-    if (hadTree) void this.#reloadAudit();
-    else void this.#loadTree();
   }
 
-  /** Lets the user pick a user as the subject, then loads (or reloads) the grid for them. */
-  async #openUserPicker(): Promise<void> {
-    if (!this.#modalManager) return;
-    const modal = this.#modalManager.open(this, UAP_USER_PICKER_MODAL, {
-      data: { ...(this._selectedUser ? { currentUser: this._selectedUser.unique } : {}) },
-    });
-    const result = await modal.onSubmit().catch(() => undefined);
-    if (!result) return;
-
-    const hadTree = this._treeNodes.length > 0 && this._activeSubject === 'user';
-    this._selectedUser = result.user;
-    this._selectedRole = null;
-    this._activeSubject = 'user';
-    this.#persistSelection();
-    if (hadTree) void this.#reloadAudit();
-    else void this.#loadTree();
-  }
-
-  // ── Reasoning dialog ─────────────────────────────────────────────────────
+  // ── Explanation ─────────────────────────────────────────────────────────
 
   /**
-   * Opens the reasoning dialog for a (node, content-type) pair. Fetches the inheritance path
-   * + doc-type entries along it, filters to roles relevant for the current subject, and shapes
-   * the result for `<uap-reasoning-dialog>`.
-   * @param node The node whose cell was clicked.
-   * @param contentTypeKey The document type whose cell was clicked.
+   * Opens the dialog.
+   * @param explained What to explain.
    */
-  async #openReasoning(node: AuditTreeNode, contentTypeKey: string): Promise<void> {
-    this._reasoningNode = node;
-    this._reasoningContentTypeKey = contentTypeKey;
+  #explain(explained: Explained): void {
+    this._explained = explained;
     this._dialogPath = [];
     this._dialogEntriesByNode = new Map();
-    this._dialogLoading = true;
     this._dialogShowStars = false;
-
+    this._dialogTypeName = '';
+    this._dialogLoading = true;
     void this.updateComplete.then(() => this._reasoningDialog.open());
+    void this.#loadExplanation(explained);
+  }
 
+  /**
+   * Fetches the rules behind a result. Also after a refresh while the dialog is open. Without them the dialog still
+   * shows the result itself.
+   * @param explained What is being explained.
+   */
+  async #loadExplanation(explained: Explained): Promise<void> {
+    const { node, contentTypeKey } = explained;
     try {
-      const result = await getDocTypePathEntries(node.key, contentTypeKey);
+      if (contentTypeKey === undefined) return;
+      const roles = this.#rolesWithASay(this.#effectiveOf(explained));
 
-      this._dialogPath = result.path;
-      const targetKey = node.key;
-
-      // Determine which roles are relevant for the current subject — same logic as the Access Viewer.
-      let relevantRoles: Set<string>;
-      if (this._activeSubject === 'role') {
-        relevantRoles = new Set([this._selectedRole!.alias]);
-      } else {
-        relevantRoles = new Set(['$everyone']);
-        const row = node.auditResults?.get(contentTypeKey);
-        if (row) {
-          for (const step of row.reasoning) {
-            relevantRoles.add(step.contributingRole);
-          }
-          // Include roles suppressed by a priority override so they still appear in the chain.
-          for (const step of row.suppressedReasoning ?? []) {
-            relevantRoles.add(step.contributingRole);
-          }
-        }
+      if (contentTypeKey === null) {
+        const [general, forType] = await Promise.all([
+          getPermissionsForPath(node.key, CREATE_PERMISSION),
+          getContentTypeRulesForPath(node.key, CREATE_PERMISSION),
+        ]);
+        if (this._explained !== explained) return;
+        this._dialogTypeName = forType.contentTypeName ?? '';
+        this.#showRows(general.path, buildReasoningRows({
+          general: general.entries,
+          forType: forType.entries,
+          contentTypeKey: forType.contentTypeKey,
+          targetKey: node.key,
+          roles,
+        }));
+        return;
       }
 
-      // Group entries by nodeKey → role, applying the same scope-filtering rule used by the
-      // node-level reasoning dialog: ancestors contribute via ThisNodeAndDescendants /
-      // DescendantsOnly; the target contributes via ThisNodeOnly / ThisNodeAndDescendants.
-      const byNode = new Map<string, Map<string, PermissionEntry[]>>();
-      for (const entry of result.entries) {
-        if (!relevantRoles.has(entry.roleAlias)) continue;
-        const isTarget = entry.nodeKey === targetKey;
-        if (isTarget && entry.scope === 'DescendantsOnly') continue;
-        if (!isTarget && entry.scope === 'ThisNodeOnly') continue;
-
-        const roleMap = byNode.get(entry.nodeKey) ?? new Map<string, PermissionEntry[]>();
-        const list = roleMap.get(entry.roleAlias) ?? [];
-        list.push({
-          id: entry.id,
-          nodeKey: entry.nodeKey,
-          roleAlias: entry.roleAlias,
-          verb: entry.verb,
-          state: entry.state,
-          scope: entry.scope,
-          isPriorityOverride: entry.isPriorityOverride,
-        });
-        roleMap.set(entry.roleAlias, list);
-        byNode.set(entry.nodeKey, roleMap);
-      }
-
-      const display = new Map<string, ReasoningRoleEntries[]>();
-      for (const [nodeKey, roleMap] of byNode) {
-        const rows: ReasoningRoleEntries[] = [];
-        for (const [role, entries] of roleMap) {
-          rows.push({ role, entries });
-        }
-        display.set(nodeKey, rows);
-      }
-      this._dialogEntriesByNode = display;
-
-      // Star calculation — same approach as the Access Viewer.
-      let showStars = false;
-      for (const [, roleMap] of byNode) {
-        if (roleMap.size < 2) continue;
-        let allow = false;
-        let deny = false;
-        for (const [, entries] of roleMap) {
-          const a = entries.some((e) => e.state === 'Allow');
-          const d = entries.some((e) => e.state === 'Deny');
-          if (a) allow = true;
-          if (d) deny = true;
-        }
-        if (allow && deny) { showStars = true; break; }
-      }
-      this._dialogShowStars = showStars;
+      const { path, entries } = await getCreateMenuPathEntries(node.key, contentTypeKey);
+      if (this._explained === explained) this.#showRows(path, buildCreateReasoningRows({ entries, targetKey: node.key, roles }));
     } catch {
-      // Non-fatal: dialog shows the loading-cleared empty state
+      // Non-fatal: the dialog shows the result without the rules.
     } finally {
-      this._dialogLoading = false;
+      if (this._explained === explained) this._dialogLoading = false;
     }
   }
 
-  /** Resets the reasoning dialog's state when it closes, so it never opens showing the previous cell's chain. */
-  #onReasoningClose = (): void => {
-    this._reasoningNode = null;
-    this._reasoningContentTypeKey = null;
-    this._dialogPath = [];
-    this._dialogEntriesByNode = new Map();
-    this._dialogShowStars = false;
-  };
-
-  // ── Selection panel ──────────────────────────────────────────────────────
-
-  /** The selector options for the selection panel: user group or user (mutually exclusive), then the document type. */
-  get #selectionGroups(): UapSelectorGroup[] {
-    return [
-      {
-        options: [
-          { id: 'group', label: this.#localize.term('uap_chooseRole'), icon: 'icon-users', ...(this._activeSubject === 'role' && this._selectedRole ? { selectedName: this._selectedRole.name } : {}) },
-          { id: 'user', label: this.#localize.term('uap_chooseUser'), icon: 'icon-user', ...(this._activeSubject === 'user' && this._selectedUser ? { selectedName: this._selectedUser.name } : {}) },
-        ],
-      },
-      {
-        options: [
-          { id: 'docType', label: this.#localize.term('uap_chooseDocType'), icon: this._selectedDocType?.icon ?? 'icon-document', ...(this._selectedDocType ? { selectedName: this._selectedDocType.name } : {}) },
-        ],
-      },
-    ];
-  }
-
   /**
-   * Routes a click on one of the selection panel's controls to its picker.
-   * @param id The id of the selector option that was clicked.
+   * Fills the dialog.
+   * @param path The pages from the top down.
+   * @param rows The rules on them.
    */
-  #onSelectorClick(id: string): void {
-    if (id === 'group') void this.#openRolePicker();
-    else if (id === 'user') void this.#openUserPicker();
-    else if (id === 'docType') void this.#openDocTypePicker();
+  #showRows(path: PathNode[], rows: { byNode: Map<string, ReasoningRoleEntries[]>; showStars: boolean }): void {
+    this._dialogPath = path;
+    this._dialogEntriesByNode = rows.byNode;
+    this._dialogShowStars = rows.showStars;
   }
 
-  // ── Rendering ────────────────────────────────────────────────────────────
+  /**
+   * The user groups whose rules belong in the explanation. For a user group that is the group itself and All Users,
+   * which counts for everybody in it. For a user it is All Users and every group that took part in the result,
+   * also when its rule lost to a priority override or gave way.
+   * @param effective The result.
+   * @returns The aliases.
+   */
+  #rolesWithASay(effective: EffectivePermission | null): Set<string> {
+    if (this._selectedRole) return new Set([this._selectedRole.alias, EVERYONE]);
+    return new Set([
+      EVERYONE,
+      ...[effective?.reasoning, effective?.suppressedReasoning, effective?.gaveWayReasoning]
+        .flatMap((steps) => steps ?? [])
+        .map((step) => step.contributingRole),
+    ]);
+  }
 
   /**
-   * Renders a level of the tree and, for expanded nodes, everything beneath it.
+   * The result that is explained, as it is now: a refresh replaces the answers while the dialog is open.
+   * @param explained What is being explained.
+   * @returns The result, or null when the page has no answer.
+   */
+  #effectiveOf({ node, contentTypeKey }: Explained): EffectivePermission | null {
+    const audit = this._audits.get(node.key);
+    if (!audit) return null;
+    // The dialog needs a permission to draw anything, and doesn't look at this one.
+    if (isBlocked(audit.startNodeAccess)) return blockedPlaceholderPermission(CREATE_VERB);
+    if (contentTypeKey === null) return audit.createPermission;
+
+    const row = audit.rows.find((r) => r.contentTypeKey === contentTypeKey);
+    return row
+      ? {
+          verb: CREATE_VERB,
+          isAllowed: row.isAllowed,
+          isExplicit: row.isExplicit,
+          reasoning: row.reasoning,
+          wasPriorityOverrideActive: row.wasPriorityOverrideActive === true,
+          suppressedReasoning: row.suppressedReasoning ?? [],
+          ...(row.gaveWayReasoning ? { gaveWayReasoning: row.gaveWayReasoning } : {}),
+        }
+      : null;
+  }
+
+  // ── Rendering ───────────────────────────────────────────────────────────
+
+  /** The selector options: who to look at, and then optionally which page types. */
+  get #selectionGroups(): UapSelectorGroup[] {
+    const subject: UapSelectorGroup = {
+      options: [
+        { id: 'group', label: this.#term('uap_chooseRole'), icon: 'icon-users', ...(this._selectedRole ? { selectedName: this._selectedRole.name } : {}) },
+        { id: 'user', label: this.#term('uap_chooseUser'), icon: 'icon-user', ...(this._selectedUser ? { selectedName: this._selectedUser.name } : {}) },
+      ],
+    };
+    if (!this.#subject) return [subject];
+    const [only, ...others] = this._chosenTypes;
+    return [subject, {
+      options: [{
+        id: 'docTypes',
+        label: this.#term('uap_chooseDocType'),
+        icon: only && others.length === 0 ? (only.icon ?? 'icon-document') : 'icon-documents',
+        selectedName: only ? this._chosenTypes.map((type) => type.name).join(', ') : this.#term('uap_rulesAllTypes'),
+      }],
+    }];
+  }
+
+  /**
+   * Renders a level of the tree and everything that is open beneath it.
    *
    * Recursive and private, so the return type is annotated explicitly (CLAUDE.md #4).
-   * @param nodes The sibling nodes to render.
-   * @param depth The nesting depth, used for indentation.
-   * @returns One row per visible node, parents before children.
+   * @param nodes The pages.
+   * @param depth How far to indent them.
+   * @returns The rows, parents before children.
    */
-  #renderRows(nodes: AuditTreeNode[], depth: number): TemplateResult[] {
+  #renderRows(nodes: ReadonlyArray<StructureTreeNode>, depth: number): TemplateResult[] {
     return nodes.flatMap((node) => [
       this.#renderRow(node, depth),
       ...(node.expanded && node.children ? this.#renderRows(node.children, depth + 1) : []),
@@ -690,247 +631,217 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
   }
 
   /**
-   * Renders one node's row: its expander, icon and name, then one audit cell per verb.
-   * @param node The node to render.
-   * @param depth The nesting depth, used for indentation.
-   * @returns The table row.
+   * Renders the row of a page.
+   * @param node The page, or what stands for the top level.
+   * @param depth How far to indent it, or null for the top level, which can't be opened.
+   * @returns The row.
    */
-  #renderRow(node: AuditTreeNode, depth: number): TemplateResult {
+  #renderRow(node: StructureNode | StructureTreeNode, depth: number | null): TemplateResult {
+    const access = this._audits.get(node.key)?.startNodeAccess ?? null;
     return html`
       <tr>
         <td class="node-cell">
-          <div class="node-inner" style="--depth: ${depth}">
-            ${renderTreeExpander(node, (key) => this.#localize.term(key), () => void this.#toggleExpand(node))}
+          <div class="node-inner" style="--depth: ${depth ?? 0}">
+            ${renderTreeExpander(node, this.#term, () => void this.#toggleExpand(node as StructureTreeNode))}
             <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
-            <span class="node-name ${node.startNodeAccess === 'NotVisible' ? 'muted' : ''}">${node.name}</span>
-            <uap-start-node-badge .badge=${rowBadge(node.key, node.startNodeAccess, this.#startNodes.data)}></uap-start-node-badge>
+            <span class="node-name ${access === 'NotVisible' ? 'muted' : ''}">${node.name}</span>
+            ${depth === null
+              ? nothing
+              : html`<uap-start-node-badge .badge=${rowBadge(node.key, access, this.#startNodes.data)}></uap-start-node-badge>`}
           </div>
         </td>
-        ${VERBS.map((v) => this.#renderCell(node, v.verb))}
+        <td class="menu-cell">${this.#renderMenu(node)}</td>
       </tr>
     `;
   }
 
   /**
-   * Renders one cell for the (node, verb) pair given the currently selected doc-type. v1 has
-   * only one verb so `verb` is unused for the lookup but still flows through for future-proofing
-   * when more of-type verbs land.
-   * @param node The node the cell belongs to.
-   * @param _verb The verb the cell is for; unused while there is only one.
-   * @returns The table cell.
+   * Renders the create menu of a page.
+   * @param node The page.
+   * @returns The page types in it, or why there are none.
    */
-  #renderCell(node: AuditTreeNode, _verb: string): TemplateResult {
-    const ctKey = this._selectedDocType?.key;
-    if (!ctKey) return html`<td class="perm-td"></td>`;
-
-    if (!node.auditResults) {
+  #renderMenu(node: StructureNode): TemplateResult {
+    const audit = this._audits.get(node.key);
+    if (!audit) return html`<div class="menu"><uap-perm-block class="wide" loading></uap-perm-block></div>`;
+    if (isBlocked(audit.startNodeAccess)) {
+      const title = this.#term('uap_startNodes_blockedCellTitle');
       return html`
-        <td class="perm-td">
-          <uap-perm-block loading></uap-perm-block>
-        </td>
+        <div class="menu">
+          <button type="button" class="item blocked" aria-label="${node.name}: ${title}" @click=${() => this.#explain({ node, contentTypeKey: undefined })}>
+            <uap-perm-block class="wide" blocked blocked-title=${title}></uap-perm-block>
+          </button>
+        </div>
       `;
     }
 
-    if (isBlocked(node.startNodeAccess)) {
-      return html`
-        <td class="perm-td" @click=${() => void this.#openReasoning(node, ctKey)}>
-          <uap-perm-block blocked blocked-title=${this.#localize.term('uap_startNodes_blockedCellTitle')}></uap-perm-block>
-        </td>
-      `;
+    const chosen = new Set(this._chosenTypes.map((type) => type.key.toLowerCase()));
+    const menu = createMenuOf(audit.rows, audit.createPermission, chosen, this._unfolded.has(node.key));
+    switch (menu.kind) {
+      case 'nothingAllowed':
+        return html`<div class="menu none">${this.#term('uap_createMenu_nothingAllowed')}</div>`;
+      case 'notChosen':
+        return html`<div class="menu none">${this.#term('uap_createMenu_notChosen')}</div>`;
+      case 'noPermission':
+        return html`
+          <div class="menu">
+            <button type="button" class="item none" @click=${() => this.#explain({ node, contentTypeKey: null })}>
+              ${this.#term('uap_createMenu_noPermission')}
+            </button>
+          </div>
+        `;
+      default:
+        return html`
+          <ul class="menu">
+            ${menu.shown.map(({ row, hidden }) => html`<li>${this.#renderType(node, row, hidden)}</li>`)}
+            ${menu.more > 0
+              ? html`<li><button type="button" class="item more" @click=${(e: Event) => this.#unfold(node.key, e)}>${this.#term('uap_createMenu_more', menu.more)}</button></li>`
+              : nothing}
+          </ul>
+        `;
     }
+  }
 
-    const row = node.auditResults.get(ctKey);
-    // Genuine fallback only: every non-element doc type should have a row, so a missing row is
-    // an unexpected edge case (e.g. a stale doc-type list) — keep the striped N/A for it.
-    if (!row) {
-      return html`<td class="perm-td"><uap-perm-block na></uap-perm-block></td>`;
-    }
-
-    const cls: 'allow' | 'deny' = row.isAllowed ? 'allow' : 'deny';
-    const wasOverride = row.wasPriorityOverrideActive === true;
-    const info: CellInfo = { split: false, nodeClass: cls, descClass: cls, nodeOverride: wasOverride, descOverride: wasOverride };
-    // When the doc type isn't currently an insert option on this node we still show its real
-    // allow/deny (dimmed + dashed) and keep it clickable — the resolution is informative even
-    // though Umbraco wouldn't currently offer it here.
-    const outside = !row.isInAllowedChildren;
-    const title = outside
-      ? this.#localize.term('uap_notAnInsertOption')
-      : this.#localize.term('uap_clickForReasoning', row.isAllowed ? this.#localize.term('uap_allow') : this.#localize.term('uap_deny'));
+  /**
+   * Renders a page type in the menu of a page, as a button that explains it.
+   * @param node The page.
+   * @param row What the server says about the type.
+   * @param hidden Whether the filter took it out.
+   * @returns The button.
+   */
+  #renderType(node: StructureNode, row: DocTypeAuditForNodeRow, hidden: boolean): TemplateResult {
+    const state = hidden ? 'deny' : 'allow';
+    const byOverride = row.wasPriorityOverrideActive === true;
+    const info: CellInfo = { split: false, nodeClass: state, descClass: state, nodeOverride: byOverride, descOverride: byOverride };
     return html`
-      <td class="perm-td"
-        title=${title}
-        @click=${() => void this.#openReasoning(node, ctKey)}>
+      <button
+        type="button"
+        class="item ${hidden ? 'hidden-type' : ''}"
+        title=${hidden ? `${row.contentTypeName}: ${this.#term('uap_createMenu_hidden')}` : row.contentTypeName}
+        @click=${() => this.#explain({ node, contentTypeKey: row.contentTypeKey })}>
         <uap-perm-block
+          aria-hidden="true"
           .info=${info}
-          ?outside-allowed=${outside}
-          priority-override-title=${this.#localize.term('uap_priorityOverrideWonTitle')}></uap-perm-block>
-      </td>
+          priority-override-title=${this.#term('uap_priorityOverrideWonTitle')}></uap-perm-block>
+        <span class="type-name">${row.contentTypeName}</span>
+        ${hidden ? html`<span class="sr-only">${this.#term('uap_createMenu_hidden')}</span>` : nothing}
+      </button>
     `;
   }
 
   /**
-   * The start-node access of the node the dialog is open for, read from the live tree like
-   * {@link #reasoningRow}, so a refresh while the dialog is open shows the new verdict.
-   * @returns The node's access; `Accessible` when no dialog is open or the node is not loaded.
+   * Shows all page types of a page, and puts the focus on the first one that appears: the button that was clicked is
+   * gone.
+   * @param nodeKey The page.
+   * @param e The click.
    */
-  #reasoningAccess(): StartNodeAccess {
-    if (!this._reasoningNode) return 'Accessible';
-    return findNode(this._treeNodes, this._reasoningNode.key)?.startNodeAccess ?? 'Accessible';
+  #unfold(nodeKey: string, e: Event): void {
+    const list = (e.currentTarget as HTMLElement).closest('ul');
+    const index = (list?.children.length ?? 1) - 1;
+    this._unfolded = new Set([...this._unfolded, nodeKey]);
+    void this.updateComplete.then(() => list?.children[index]?.querySelector('button')?.focus());
   }
 
   /**
-   * The audit row behind the cell the reasoning dialog was opened from, read from the tree as it
-   * is now rather than from the node object captured when the dialog opened. A refresh replaces
-   * rows in place, so the captured node would go on showing the answer from before it.
-   * @returns The row, or `null` when no dialog is open or its node is no longer loaded.
+   * Renders the explanation.
+   * @returns The dialog.
    */
-  #reasoningRow(): DocTypeAuditForNodeRow | null {
-    if (!this._reasoningNode || !this._reasoningContentTypeKey) return null;
-    const node = findNode(this._treeNodes, this._reasoningNode.key);
-    return node?.auditResults?.get(this._reasoningContentTypeKey) ?? null;
-  }
+  #renderDialog(): TemplateResult {
+    const explained = this._explained;
+    const effective = explained ? this.#effectiveOf(explained) : null;
+    const audit = explained ? this._audits.get(explained.node.key) : undefined;
+    const access = audit?.startNodeAccess ?? 'Accessible';
+    const row = audit?.rows.find((r) => r.contentTypeKey === explained?.contentTypeKey);
+    const nodeName = explained?.node.name ?? '';
+    const menuLabel = this.#term('uap_createMenu_viewerColumn');
 
-  /**
-   * The effective permission shown in the reasoning dialog banner.
-   * @returns The banner's data, or `null` when no dialog is open or its row is not loaded.
-   */
-  #currentEffective() {
-    const row = this.#reasoningRow();
-    if (!row) {
-      // A blocked cell can be clicked without a row (a stale doc-type list); the dialog needs a
-      // permission to draw its blocked banner and note.
-      return isBlocked(this.#reasoningAccess())
-        ? blockedPlaceholderPermission('Umb.Document.CreateOfType')
-        : null;
+    // The Create permission is explained as the permission it is, everything else as what is in the menu.
+    const isPermission = explained?.contentTypeKey === null && !isBlocked(access);
+    let headline = '';
+    let result = '';
+    if (!isPermission) headline = row ? this.#term('uap_createMenu_whyHeadline', row.contentTypeName, nodeName) : `${menuLabel}: ${nodeName}`;
+    if (row) {
+      result = this.#term(row.isAllowed ? 'uap_createMenu_whyShown' : 'uap_createMenu_whyHidden', row.contentTypeName, nodeName, this.#subjectName);
     }
-    return {
-      verb: 'Umb.Document.CreateOfType',
-      isAllowed: row.isAllowed,
-      isExplicit: row.isExplicit,
-      reasoning: row.reasoning,
-      wasPriorityOverrideActive: row.wasPriorityOverrideActive,
-      suppressedReasoning: row.suppressedReasoning,
-    };
-  }
-
-  /** True when the reasoning dialog's doc type isn't an insert option on the target node. */
-  #currentOutsideAllowed(): boolean {
-    const row = this.#reasoningRow();
-    return row ? !row.isInAllowedChildren : false;
-  }
-
-  /** The audited subject's display name, shown in the reasoning dialog banner. */
-  #currentSubjectName(): string {
-    if (this._activeSubject === 'role') return this._selectedRole?.name ?? '';
-    if (this._activeSubject === 'user') return this._selectedUser?.name ?? '';
-    return '';
-  }
-
-  /**
-   * Verb label shown in the reasoning dialog banner. v1 always returns "Insert" because there's
-   * only one of-type verb; when future verbs land this should return the verb the user clicked.
-   */
-  #currentVerbLabel(): string {
-    return this.#localize.term('uap_docTypePermissions_verbInsert');
-  }
-
-  /**
-   * Opens Umbraco's built-in document-type tree picker, excluding element types and folders.
-   * The picked GUID is mapped back to a `DocTypeListItem` (for its name/icon) via the already
-   * loaded `_docTypes` list. The audit table re-renders off `_selectedDocType` — no tree reload
-   * is needed here since the columns are doc-type-driven, not subject-driven.
-   */
-  async #openDocTypePicker(): Promise<void> {
-    if (!this.#modalManager) return;
-    const modal = this.#modalManager.open(this, UMB_DOCUMENT_TYPE_PICKER_MODAL, {
-      data: {
-        hideTreeRoot: true,
-        pickableFilter: (item) => !item.isFolder && item.isElement === false,
-      },
-      value: { selection: this._selectedDocType ? [this._selectedDocType.key] : [] },
-    });
-    const value = await modal.onSubmit().catch(() => undefined);
-    if (!value) return;
-
-    const key = value.selection?.[0];
-    this._selectedDocType = key
-      ? (this._docTypes.find((d) => d.key.toLowerCase() === key.toLowerCase()) ?? null)
-      : null;
-    this.#persistSelection();
-  }
-
-  override render(): TemplateResult {
     return html`
-      <umb-body-layout headline=${this.#localize.term('uap_docTypePermissions_auditTitle')}>
-      <uap-page-intro
-        surface="uap-doc-type-create-audit"
-        headline=${this.#localize.term('uap_docTypePermissions_auditTitle')}>
-      </uap-page-intro>
-
-      <uap-selection-panel
-        .groups=${this.#selectionGroups}
-        promptText=${this.#localize.term('uap_docTypePermissions_pickToStart')}
-        ctaIcon="icon-diploma"
-        orLabel=${this.#localize.term('uap_subjectOr')}
-        ?clearable=${true}
-        clearLabel=${this.#localize.term('uap_clearSelection')}
-        @uap-selector-click=${(e: CustomEvent<{ id: string }>) => this.#onSelectorClick(e.detail.id)}
-        @uap-selection-clear=${() => this.#onClearSelection()}>
-
-        <uap-live-refresh
-          slot="actions"
-          .phase=${this._refreshPhase}
-          @uap-live-refresh=${() => void this.#liveEvents.refresh()}>
-        </uap-live-refresh>
-
-        ${this._error ? html`<p class="error-msg">⚠ ${this._error}</p>` : nothing}
-        ${this._activeSubject
-          ? html`<uap-start-node-strip
-              .data=${this.#startNodes.data}
-              ?loading=${this.#startNodes.loading}
-              ?error=${this.#startNodes.error}
-              subject-kind=${this._activeSubject}></uap-start-node-strip>`
-          : nothing}
-        ${this._loading ? html`<div class="loading"><uui-loader></uui-loader></div>` : nothing}
-
-        ${!this._loading && this._treeNodes.length > 0
-          ? html`
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th class="node-header">${this.#localize.term('uap_contentNodeHeader')}</th>
-                      ${VERBS.map((v) =>
-                        html`<th class="verb-header" title=${v.verb}>${this.#localize.term(v.labelKey)}</th>`,
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${this.#renderRows(this._treeNodes, 0)}
-                  </tbody>
-                </table>
-              </div>
-            `
-          : nothing}
-      </uap-selection-panel>
-      </umb-body-layout>
-
       <uap-reasoning-dialog
         .path=${this._dialogPath}
         .entriesByNode=${this._dialogEntriesByNode}
         .showStars=${this._dialogShowStars}
-        .effectivePerm=${this.#currentEffective()}
-        .subjectName=${this.#currentSubjectName()}
-        .verbLabel=${this.#currentVerbLabel()}
-        .nodeName=${this._reasoningNode?.name ?? ''}
+        .effectivePerm=${effective}
+        .subjectName=${this.#subjectName}
+        .verbLabel=${isPermission ? verbName(this.#localize, CREATE_PERMISSION, 'Create') : menuLabel}
+        .nodeName=${nodeName}
+        .headlineText=${headline}
+        .resultText=${result}
         .loading=${this._dialogLoading}
-        .defaultState=${'allow'}
-        .startNodeAccess=${this.#reasoningAccess()}
+        .defaultState=${isPermission ? 'deny' : 'allow'}
+        .contentTypeName=${this._dialogTypeName}
+        .virtualRootLabel=${isPermission ? '' : this.#term('uap_createMenu_wholeSite')}
+        .startNodeAccess=${access}
         .startNodes=${this.#startNodes.data}
-        .outsideAllowed=${this.#currentOutsideAllowed()}
+        .onlyStartNodes=${true}
+        .outsideAllowed=${row ? !row.isInAllowedChildren : false}
         .roleNameLookup=${this.#roleName}
-        @uap-reasoning-close=${this.#onReasoningClose}>
+        @uap-reasoning-close=${() => { this._explained = null; }}>
       </uap-reasoning-dialog>
+    `;
+  }
+
+  override render(): TemplateResult {
+    const title = this.#term('uap_docTypePermissions_auditTitle');
+    const topLevel: StructureNode = {
+      key: VIRTUAL_ROOT_NODE_KEY,
+      name: this.#term('uap_createMenu_topLevel'),
+      icon: 'icon-globe',
+      hasChildren: false,
+    };
+    return html`
+      <umb-body-layout headline=${title}>
+        <uap-page-intro surface="uap-doc-type-create-audit" headline=${title}></uap-page-intro>
+        <uap-selection-panel
+          .groups=${this.#selectionGroups}
+          promptText=${this.#term('uap_createMenu_pickSubject')}
+          ctaIcon="icon-diploma"
+          orLabel=${this.#term('uap_subjectOr')}
+          ?clearable=${true}
+          clearLabel=${this.#term('uap_clearSelection')}
+          @uap-selector-click=${(e: CustomEvent<{ id: string }>) => this.#onSelectorClick(e.detail.id)}
+          @uap-selection-clear=${() => this.#onClearSelection()}>
+          <uap-live-refresh
+            slot="actions"
+            .phase=${this._refreshPhase}
+            @uap-live-refresh=${() => void this.#liveEvents.refresh()}>
+          </uap-live-refresh>
+
+          ${this._error ? html`<p class="error-msg">⚠ ${this._error}</p>` : nothing}
+          <uap-start-node-strip
+            .data=${this.#startNodes.data}
+            ?loading=${this.#startNodes.loading}
+            ?error=${this.#startNodes.error}
+            subject-kind=${this._selectedRole ? 'role' : 'user'}></uap-start-node-strip>
+          ${this._loading ? html`<div class="loading"><uui-loader></uui-loader></div>` : nothing}
+
+          ${!this._loading && this._treeNodes
+            ? html`
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th class="node-header">${this.#term('uap_contentNodeHeader')}</th>
+                        <th>${this.#term('uap_createMenu_viewerColumn')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${this.#renderRow(topLevel, null)}
+                      ${this.#renderRows(this._treeNodes, 0)}
+                    </tbody>
+                  </table>
+                </div>
+              `
+            : nothing}
+        </uap-selection-panel>
+      </umb-body-layout>
+      ${this.#renderDialog()}
     `;
   }
 
@@ -941,42 +852,65 @@ export class UapDocTypeCreateAuditRootElement extends UmbLitElement {
     .error-msg { padding: 12px 18px; color: var(--uui-color-danger, #b91c1c); }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    thead { position: sticky; top: 0; z-index: 2; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; }
     th {
-      padding: 6px 4px;
-      text-align: center;
+      padding: 6px 0;
+      text-align: left;
       border-bottom: 1px solid var(--uui-color-border, #ddd);
       font-weight: 600;
       line-height: 1.3;
-      background: var(--uui-color-surface, #fff);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--uui-color-text-alt, #666);
-    }
-    th.node-header {
-      width: 40%;
-      text-align: left;
-      padding-left: 0;
-      position: sticky;
-      left: 0;
-      z-index: 3;
       color: var(--uui-color-text, #333);
     }
+    th.node-header { width: 34%; }
+    td { padding: 0; border-bottom: 1px solid var(--uui-color-border, #f0f0f0); vertical-align: top; }
 
-    td { border-bottom: 1px solid var(--uui-color-border, #f0f0f0); }
-    tr:hover td { background-color: var(--uui-color-surface-emphasis, #fafafa); }
-
-    td.node-cell {
-      padding: 0;
-      position: sticky;
-      left: 0;
-      background: inherit;
-      vertical-align: middle;
+    .menu {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 6px;
+      box-sizing: border-box;
+      min-height: var(--uui-size-12, 36px);
+      margin: 0;
+      padding: 4px 0;
+      list-style: none;
     }
+    .menu li { min-width: 0; max-width: 100%; }
+    .none { color: var(--uui-color-text-alt); }
 
-    .perm-td { padding: 3px; text-align: center; vertical-align: middle; }
+    .item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--uui-size-space-2, 6px);
+      max-width: 270px;
+      padding: 1px 8px 1px 1px;
+      border: none;
+      border-radius: var(--uui-border-radius, 3px);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .item:hover { background: var(--uui-color-surface-emphasis); }
+    .item:focus-visible { outline: 2px solid var(--uui-color-focus); outline-offset: -1px; }
+    .item uap-perm-block { flex: none; width: 26px; --uap-perm-block-height: 22px; }
+    .item.none { padding-left: 0; color: var(--uui-color-text-alt); text-decoration: underline dotted; text-underline-offset: 3px; }
+    .item.more { padding-left: 4px; color: var(--uui-color-interactive); font-weight: bold; }
+    uap-perm-block.wide, .item uap-perm-block.wide { width: 120px; --uap-perm-block-height: 26px; }
+
+    .type-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hidden-type { color: var(--uui-color-text-alt); }
+    .hidden-type .type-name { text-decoration: line-through; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   `];
 }
 

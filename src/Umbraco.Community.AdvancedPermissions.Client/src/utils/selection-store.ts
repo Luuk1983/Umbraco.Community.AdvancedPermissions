@@ -22,8 +22,10 @@ export interface StoredSelection {
   role?: RoleInfo;
   /** The chosen user, when `subjectKind` is `'user'`. */
   user?: UserItem;
-  /** The chosen document type, on the doc-type surfaces. */
+  /** The chosen document type, on a surface that is about one document type at a time. */
   docType?: DocTypeListItem;
+  /** The chosen document types, on a surface that can be narrowed down to some of them. */
+  docTypes?: DocTypeListItem[];
   /** Whether an editor shows only the nodes with rules. Absent means the whole tree. */
   onlyWithRules?: boolean;
 }

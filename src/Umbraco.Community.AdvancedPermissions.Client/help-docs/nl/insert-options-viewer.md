@@ -1,23 +1,26 @@
-# Documenttype-toegangsweergave
+# Filterweergave menu Aanmaken
 
-Controleer of een gebruiker of gebruikersgroep een bepaald documenttype op elk punt in de contentboom mag aanmaken — en waarom.
+Bekijk welke paginatypes een gebruiker of gebruikersgroep op elke pagina in het menu Aanmaken vindt, en waarom.
 
 ## Waarvoor het dient
 
-Dit is de alleen-lezen tegenhanger van de Documenttype-machtigingeneditor. Kies een onderwerp en een documenttype, en je ziet — knooppunt voor knooppunt — of dat type daar mag worden aangemaakt, volledig opgelost over alle groepen waartoe de gebruiker behoort. Klik op een resultaat om de onderbouwing erachter te zien.
+Dit is de alleen-lezen tegenhanger van de Filtereditor menu Aanmaken. Je ziet het resultaat van alles wat meespeelt: wat Umbraco op een pagina toelaat, de machtiging om aan te maken, en het filter van elke groep waar de gebruiker in zit.
 
-Gebruik het om "waarom kan deze redacteur hier wél een Nieuwsartikel toevoegen en daar niet?" te beantwoorden zonder iets te wijzigen.
+Gebruik het om "waarom kan deze redacteur hier wél een Nieuwsitem toevoegen en daar niet?" te beantwoorden zonder iets te wijzigen.
 
 ## Hoe je het gebruikt
 
-1. **Kies een gebruiker of een gebruikersgroep**, en **kies een documenttype**, in de werkbalk.
-2. **Blader door de contentboom.** Elke cel toont of het gekozen type op dat knooppunt mag worden aangemaakt (toegestaan of geweigerd).
-3. **Klik op een cel** om de onderbouwing te openen: welke groep de doorslaggevende regel bijdroeg, vanaf welk knooppunt, en of die expliciet was ingesteld of geërfd.
+1. **Kies een gebruiker of een gebruikersgroep** in de werkbalk.
+2. **Blader door de contentboom.** Per pagina zie je de paginatypes in het menu Aanmaken, en daarna de types die het filter eruit haalt, doorgestreept. De eerste rij is het hoogste niveau, waar geen pagina is.
+3. **Klik op een paginatype** om te zien waarom: welke groep de doorslaggevende regel heeft, op welke pagina, en of het een regel voor dat type is of het standaardgedrag.
+4. **Beperk het** tot een of meer paginatypes met de knop naast de gebruiker of gebruikersgroep.
 
 ## Goed om te weten
 
-- Een gedimde cel of een **N/A**-cel betekent dat het documenttype op dat knooppunt geen toegestaan onderliggend type is, dus Umbraco zou het daar niet aanbieden, ook al wordt er een regel opgelost.
-- Aanmaken is standaard toegestaan, dus een knooppunt zonder regels toont als toegestaan.
-- Aanmaken onder een node vereist toegang tot die node. Rijen buiten de startnodes van het onderwerp tonen **geblokkeerde** cellen; de startnodekaart onder de kiezer toont welke startnodes gelden en wie ze heeft ingesteld.
+- Paginatypes die Umbraco op een pagina niet toelaat, staan er niet bij.
+- **Hier geen machtiging voor Aanmaken** betekent dat de gebruiker of groep onder die pagina niets kan aanmaken, wat het filter ook zegt. Klik erop om te zien waar dat vandaan komt.
+- In de uitleg staat de ster bij de regel die besliste.
+- **Met een gebruikersgroep geselecteerd telt Alle gebruikers ook mee,** voor de paginatypes en voor de machtiging om aan te maken, want iedereen in de groep hoort bij Alle gebruikers. De Content-toegangsweergave laat Alle gebruikers weg bij een gebruikersgroep. De twee kunnen dus verschillen over het aanmaken. Kies een gebruiker om het echte resultaat van al hun groepen te zien.
+- Aanmaken onder een pagina vereist toegang tot die pagina. Rijen buiten de startnodes van het onderwerp tonen één **geblokkeerde** cel; de startnodekaart onder de kiezer toont welke startnodes gelden en wie ze heeft ingesteld.
 
-Zie het tabblad **Concepten** voor hoe machtigingen worden opgelost.
+Zie het tabblad **Concepten** voor hoe conflicten worden opgelost.

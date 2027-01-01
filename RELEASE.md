@@ -82,9 +82,9 @@ pinned in both workflows and updated by hand. The why is in
 The package ships **8 editors/viewers**. The README's Features and "How It Works" sections must
 describe all of them (not just link them in the Documentation section):
 
-- **Editors:** Content Permissions Editor · Document Type Permissions Editor ·
+- **Editors:** Content Permissions Editor · Create Menu Filter Editor ·
   Library Permissions Editor · Library Element Type Permissions
-- **Viewers:** Access Viewer · Insert Options Viewer · Library Access Viewer · Library Insert Viewer
+- **Viewers:** Access Viewer · Create Menu Filter Viewer · Library Access Viewer · Library Insert Viewer
 
 Checks:
 
@@ -143,11 +143,14 @@ whose UI changed; add screenshots for newly documented features (e.g. the Librar
 currently have none). Existing files:
 
 ```
-access_viewer.jpg              doc_type_permissions_editor.jpg   insert_options_viewer.jpg
+access_viewer.jpg              create_menu_filter_editor.jpg     create_menu_filter_sidebar.jpg
+create_menu_filter_viewer.jpg  menu_groups.jpg
 permissions_editor.jpg         priority_override.jpg             priority_override_reasoning.jpg
 replaced_permissions_panel.jpg verb_access_viewer.jpg            verb_permissions_editor.jpg
-advanced-permissions_menu.jpg
 ```
+
+These are only still there because the README of published packages links to them:
+`advanced-permissions_menu.jpg`, `doc_type_permissions_editor.jpg` and `insert_options_viewer.jpg`.
 
 ## Build / test / pack (commands)
 

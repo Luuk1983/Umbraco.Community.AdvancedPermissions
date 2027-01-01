@@ -35,12 +35,21 @@ Voor de pagina die hij bereikt is het een **overgeërfde** invoer zoals elke and
 
 Ook tussen gebruikersgroepen is het een eigen niveau. Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep. Bijvoorbeeld: niemand mag op Home verwijderen, en één groep mag daar Nieuwsitems verwijderen. Dan kan die groep de Nieuwsitems onder Home verwijderen, en verder niets.
 
+In het filter van het menu Aanmaken is elke regel voor één paginatype, behalve het standaardgedrag. Daar geldt dezelfde volgorde: op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een standaardgedrag, ook dat van een andere gebruikersgroep.
+
 <a id="default-row"></a>
 ## De Standaardmachtigingen
 
-De **Standaardmachtigingen** staan in een eigen vak in de editors voor contentmachtigingen, documenttype-machtigingen en Library-machtigingen, boven de **Specifieke machtigingen**: de machtigingen die op een pagina of item zijn ingesteld. De Standaardmachtigingen vormen de basis: een invoer hier geldt overal, tenzij een specifiekere invoer die overschrijft.
+De **Standaardmachtigingen** staan in een eigen vak in de editors voor contentmachtigingen en Library-machtigingen, boven de **Specifieke machtigingen**: de machtigingen die op een pagina of item zijn ingesteld. De Standaardmachtigingen vormen de basis: een invoer hier geldt overal, tenzij een specifiekere invoer die overschrijft.
 
 Ze gelden ook voor de plekken zonder knooppunt om een invoer op te zetten: bovenaan de contentboom en de Library, en in hun prullenbakken. Iets op het hoogste niveau aanmaken, verplaatsen, kopiëren, publiceren of sorteren vraagt die machtiging in de Standaardmachtigingen. Een prullenbak legen of er iets definitief uit verwijderen vraagt **Verwijderen**; een item terugzetten vraagt **Verplaatsen**, en **Node bekijken** om op te zoeken waar het vandaan kwam. Startnodes worden nog steeds eerst gecontroleerd.
+
+<a id="default-behaviour"></a>
+## Het standaardgedrag van het menu Aanmaken
+
+De Filtereditor menu Aanmaken heeft geen Standaardmachtigingen, want een filter geeft geen machtigingen. Hij heeft regels voor de **hele site**, en een **standaardgedrag**: Toestaan of Weigeren voor elk paginatype zonder eigen regel, ook voor types die later worden toegevoegd.
+
+Je stelt het in voor de hele site en per pagina, net als een regel voor een paginatype. Is er niets ingesteld, dan is het Toestaan. Binnen een groep telt de dichtstbijzijnde regel, en op één pagina gaat een regel voor het paginatype vóór het standaardgedrag. "Alleen Nieuwsitems onder Nieuws" is het standaardgedrag Weigeren op Nieuws, met Toestaan voor Nieuwsitem.
 
 <a id="all-users"></a>
 ## De groep Alle gebruikers
@@ -62,11 +71,11 @@ Bij het bepalen of een gebruiker een machtiging op een knooppunt heeft, verzamel
 3. **Geërfd Weigeren** overschrijft een geërfd Toestaan.
 4. **Geërfd Toestaan**.
 
-Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep.
+Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep. In het filter van het menu Aanmaken is het standaardgedrag de regel voor alle paginatypes.
 
-Een regel voor één paginatype is altijd overgeërfd, dus alles wat op de pagina zelf is ingesteld gaat ervoor.
+In de editor voor contentmachtigingen is een regel voor één paginatype altijd overgeërfd, dus alles wat op de pagina zelf is ingesteld gaat ervoor.
 
-Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor invoegopties). Een invoer met Prioriteitsoverschrijving gaat vóór de andere op hetzelfde niveau: vóór elke andere expliciete invoer als die op het knooppunt zelf staat, en vóór elke andere overgeërfde invoer als die overgeërfd is. Hebben meerdere invoeren op dat niveau Prioriteitsoverschrijving, dan beslist de volgorde hierboven daartussen.
+Als nergens in de boom een invoer van toepassing is, is de standaard **Weigeren** voor contentmachtigingen (**Toestaan** voor het menu Aanmaken en de elementtypen van de Library). Een invoer met Prioriteitsoverschrijving gaat vóór de andere op hetzelfde niveau: vóór elke andere expliciete invoer als die op het knooppunt zelf staat, en vóór elke andere overgeërfde invoer als die overgeërfd is. Hebben meerdere invoeren op dat niveau Prioriteitsoverschrijving, dan beslist de volgorde hierboven daartussen.
 
 <a id="start-nodes"></a>
 ## Startnodes

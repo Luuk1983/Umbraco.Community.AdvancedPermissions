@@ -22,7 +22,7 @@ Umbraco's built-in permissions cover the everyday cases well: you grant a user g
 
 - **Decide which group wins, on purpose.** When a user belongs to several groups, those groups can disagree, and the normal priority order does not always land where you want. Priority Override is the deliberate escape hatch: flag the entry that should win, and it goes before the entries of the user's other groups at the same level, with no group restructuring required.
 
-- **Control what can be created, and where.** Beyond Umbraco's static "allowed child types", you can decide per group which document types may be created at which nodes. The package filters the insert options users actually see, so editors only get the choices they are meant to have.
+- **Control what can be created, and where.** Beyond Umbraco's static "allowed child types", you can filter the Create menu per group and per page: only News items below Newsroom, or no Landing pages anywhere. One default behaviour covers every document type without a rule, also the ones you add later. Editors only get the choices they are meant to have.
 
 - **Reach beyond the content tree, into the Library.** The same model applies to Umbraco's Library of reusable items. Manage, per group, what each may do to library folders and items — with the same Allow/Deny, scope, inheritance, and reasoning — and control which element types a group may create there.
 
@@ -43,14 +43,14 @@ dotnet add package Umbraco.Community.AdvancedPermissions
 
 The package auto-registers, so there is no setup code to write. On first boot it imports the permissions from your existing user groups, so your current security setup carries over automatically (see [First-time import](#first-time-import) below).
 
-After installation, the Users section of the backoffice gains four new menu groups in the sidebar, one per domain. Each group holds a **Permissions Editor** (to set the rules) and an **Access Viewer** (to audit them):
+After installation, the Users section of the backoffice gains four new menu groups in the sidebar, one per domain. Each group holds an editor (to set the rules) and a viewer (to audit them):
 
 - **Content Permissions** — manage and audit permissions across the content tree.
-- **Document Type Permissions** — control and audit which document types each group can create, and where.
+- **Create Menu** — filter which document types each group finds in the Create menu, and where.
 - **Library Permissions** — manage and audit permissions across the Library tree.
 - **Library Element Type Permissions** — control and audit which element types each group can create in the Library.
 
-![Advanced Permissions menu groups in the sidebar of the Users section](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/advanced-permissions_menu.jpg)
+![Advanced Permissions menu groups in the sidebar of the Users section](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/menu_groups.jpg)
 
 You still create and manage your user groups in Umbraco exactly as you do today. The only change is where permissions are edited. In each user group's editor, the native **Documents** permissions panel is replaced with a short message pointing you to the Content Permissions Editor, and the native **Library** element permissions panel is likewise replaced with a pointer to the Library Permissions Editor — that editing now lives in those dedicated screens.
 
@@ -93,31 +93,31 @@ Click any result to open its reasoning chain, a full explanation of how the perm
 
 The viewer also takes the subject's **start nodes** into account, because Umbraco blocks every node outside them before any permission is checked. A card under the picker shows which start nodes apply and who set them, and nodes the subject can't reach show as blocked. **Create Document Blueprint** shows dimmed when it is allowed on the node but the subject has no Document Blueprint access, which Umbraco 19 also requires: the action won't appear in the backoffice.
 
-### Document Type Permissions Editor
+### Create Menu Filter Editor
 
-In Umbraco, when an editor adds content they choose from a list of document types allowed under the selected parent node. This list, the node's insert options, comes from the parent document type's configuration (its allowed child node types) and is the same for everyone: if a type is allowed under a node, every user who can create content there sees it. There is no built-in way to say that one user group may create a given type at a node while another may not.
+In Umbraco, an editor who adds content chooses from the document types allowed under the selected page. That list comes from the configuration of the document type and is the same for everyone. There is no built-in way to give one user group another list than the next.
 
-This editor adds exactly that. Pick a user group and a document type, then walk the content tree setting Allow or Deny for that combination, with the same scope control as content permissions. A document type here means what it does everywhere else in the content section: the kind of page or content item an editor can add, such as a Landing Page, Blog Post, or News Item. Only full document types can be selected; element types are excluded, since they are building blocks used inside other content rather than pages an editor creates.
+This editor adds exactly that, as a **filter**. Umbraco still decides which document types are possible under a page; the filter takes types out of the Create menu for a user group. It never adds one, and it doesn't give the Create permission itself.
 
-It works by filtering those insert options rather than replacing them. Umbraco still decides which document types are valid children of a node; the package then filters out of the Create menu the document types a group is not allowed to create. This only ever narrows the list. An Allow does not add a document type to the Create menu, it only keeps a type Umbraco already permits there. If a type is not a valid insert option on a node to begin with, no Allow will make it appear. So use Deny to take options away, and leave Allow (or inherit) for the options you want to keep.
+Pick a user group and you see everything that is set for it: for the whole site, and for each page in the content tree. Click a page to open its rules in a sidebar. Each rule is Allow or Deny for one document type (the screens say *page type*), for the page itself, its descendants, or both.
 
-For example, suppose your Blog folder allows both Blog Post and Landing Page as children. You want the Authors group to add blog posts there but never landing pages, while editors keep both. Deny Landing Page for Authors on the Blog folder: authors then see only Blog Post in the Create menu there, and editors are unaffected.
+The **default behaviour** decides about every document type without a rule of its own, also the ones you add to the site later. So "only News items below Newsroom" is two choices: the default behaviour Deny on Newsroom, and Allow for News item. Nothing set means Allow, so a new or upgraded site starts with the Create menu Umbraco gives.
 
-A document type defaults to Allow, the opposite of content permissions: it stays creatable everywhere Umbraco allows it until you narrow it with a Deny. The Default permissions set that baseline.
+![Create Menu Filter Editor: the rules of a user group for the whole site and per page, each with its default behaviour and page types](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/create_menu_filter_editor.jpg)
 
-![Document Type Permissions Editor: choose a user group and document type, then set where it can be created](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/doc_type_permissions_editor.jpg)
+![The sidebar with the rules of one page: the default behaviour on Deny and one page type on Allow](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/create_menu_filter_sidebar.jpg)
 
-### Document Type Access Viewer
+Umbraco checks the same list when somebody moves or copies a page to another place, or restores one from the recycle bin. A filter on a page therefore also stops moving other document types there.
 
-The counterpart audit screen. Pick a user or user group, then pick a document type, and the content tree shows, node by node, whether they can create that type there. For the chosen document type, each node resolves to one of three states:
+If your site replaced `IDocTypePermissionResolver` with an implementation of its own, that implementation has to apply the default behaviour itself: entries with `AdvancedPermissionsConstants.DefaultBehaviourContentTypeKey` as their document type.
 
-- **Allow**: this type can be created at this node.
-- **Deny**: this type is not allowed at this node.
-- **N/A**: the type is not an insert option on this node in Umbraco itself (a structural rule, independent of these permissions).
+### Create Menu Filter Viewer
 
-As in the Access Viewer, click a cell for the full reasoning behind the result.
+The counterpart to check the result. Pick a user or user group, and the content tree shows the Create menu of every page: first the document types in it, then the ones the filter takes out, crossed out. Document types that Umbraco doesn't allow on a page are left out, and a page where the user has no Create permission says so. You can narrow it down to one or more document types.
 
-![Document Type Access Viewer: which document types a user or group can create at a node](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/insert_options_viewer.jpg)
+As in the Access Viewer, click a document type for the full reasoning behind the result.
+
+![Create Menu Filter Viewer: what a user finds in the Create menu of each page, and what the filter takes out](https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/create_menu_filter_viewer.jpg)
 
 ### Library Permissions Editor
 
@@ -135,7 +135,7 @@ The read-only companion to the Library Permissions Editor, and the Library equiv
 
 ### Library Element Type Permissions Editor
 
-Element types are the building blocks you can add in the Library. This editor controls, per user group, which of them a group may create there. Like the Document Type Permissions Editor, this is a **filter, not a grant** — it behaves differently from the tree verbs above. It does not give access; it narrows the list of element types Umbraco already offers in the Library's Create menu.
+Element types are the building blocks you can add in the Library. This editor controls, per user group, which of them a group may create there. Like the Create Menu Filter Editor, this is a **filter, not a grant** — it behaves differently from the tree verbs above. It does not give access; it narrows the list of element types Umbraco already offers in the Library's Create menu.
 
 Every element type is creatable by default, the opposite of content permissions (which default to Deny). A **Deny** hides an element type from the Library; an **Allow** never makes a type appear that isn't a valid Library element type to begin with — it only keeps one creatable and, with Priority Override, lets that choice win over a Deny coming from another of the user's groups. So use Deny to take options away, and leave Allow (or inherit) for the ones you want to keep.
 
@@ -160,9 +160,9 @@ When the package decides whether a user has a given permission on a node, it gat
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
-On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. Anything set on the node itself still goes before it.
+On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. In the Create Menu Filter the default behaviour is the rule for all page types. In both, anything set on the node itself still goes before what is inherited.
 
-If no entry applies anywhere up the tree, the default is Deny for content permissions (Allow for insert options).
+If no entry applies anywhere up the tree, the default is Deny for content permissions (Allow for the Create menu and the Library element types).
 
 A couple of concrete examples:
 
@@ -206,14 +206,14 @@ In-depth help is available both inside the backoffice (a description bar and a h
 **Editors**
 
 - [Content Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/content-permissions.md)
-- [Document Type Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/doc-type-permissions.md)
+- [Create Menu Filter Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/doc-type-permissions.md)
 - [Library Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-permissions.md)
 - [Library Element Type Permissions Editor](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/element-type-permissions.md)
 
 **Viewers**
 
 - [Content Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/access-viewer.md)
-- [Document Type Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/insert-options-viewer.md)
+- [Create Menu Filter Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/insert-options-viewer.md)
 - [Library Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-access-viewer.md)
 - [Library Element Type Access Viewer](src/Umbraco.Community.AdvancedPermissions.Client/help-docs/en/library-insert-viewer.md)
 

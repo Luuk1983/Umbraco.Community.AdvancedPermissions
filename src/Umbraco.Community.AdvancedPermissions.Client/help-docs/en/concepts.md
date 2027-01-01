@@ -35,12 +35,21 @@ For the pages it reaches, it is an **inherited** entry like any other. The close
 
 Between user groups it is a level of its own too. On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. For example: nobody may delete on Home, and one group may delete News items there. Then that group can delete the News items below Home, and nothing else.
 
+In the create menu filter every rule is for one page type, except the default behaviour. The same order counts there: on the same node or closer to the page, a rule for one page type goes before a default behaviour, also one of another user group.
+
 <a id="default-row"></a>
 ## The Default permissions
 
-The **Default permissions** have their own box in the Content, Document Type and Library Permissions editors, above the **Granular permissions**, which are the ones set on a page or item. The Default permissions set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
+The **Default permissions** have their own box in the Content and Library Permissions editors, above the **Granular permissions**, which are the ones set on a page or item. The Default permissions set a baseline: an entry here applies everywhere, unless a more specific entry overrides it.
 
 They also cover the places that have no node to set an entry on: the top of the content tree and the Library, and their recycle bins. Creating, moving, copying, publishing or sorting at the top level needs that permission in the Default permissions. Emptying a recycle bin or deleting from it permanently needs **Delete**; restoring an item needs **Move**, plus **Read** to look up where it came from. Start nodes are still checked first.
+
+<a id="default-behaviour"></a>
+## The default behaviour of the create menu
+
+The Create Menu Filter Editor has no Default permissions, because a filter gives no permissions. It has rules for the **whole site**, and a **default behaviour**: Allow or Deny for every page type without a rule of its own, also types that are added later.
+
+It can be set for the whole site and per page, like a rule for a page type. Nothing set means Allow. Within a group the closest rule counts, and on one page a rule for the page type goes before the default behaviour. "Only News items below Newsroom" is the default behaviour Deny on Newsroom, with Allow for News item.
 
 <a id="all-users"></a>
 ## The All Users Group
@@ -62,11 +71,11 @@ When deciding whether a user has a permission on a node, the package gathers eve
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
 
-On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group.
+On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. In the create menu filter, the default behaviour is the rule for all page types.
 
-A rule for one page type is always inherited, so anything set on the node itself goes before it.
+In the Content Permissions Editor a rule for one page type is always inherited, so anything set on the node itself goes before it.
 
-If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for insert options). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited. If several entries at that level have Priority Override, the order above decides between them.
+If no entry applies anywhere up the tree, the default is **Deny** for content permissions (**Allow** for the create menu and the Library element types). An entry with Priority Override goes before the others at its own level: before every other explicit entry when it is set on the node itself, and before every other inherited entry when it is inherited. If several entries at that level have Priority Override, the order above decides between them.
 
 <a id="start-nodes"></a>
 ## Start nodes

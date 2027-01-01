@@ -50,8 +50,8 @@
       "Caption": "The same control across Umbraco's Library — manage what each group may do to library folders and items."
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/doc_type_permissions_editor.jpg",
-      "Caption": "Decide which document types each user group may create, and where."
+      "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/create_menu_filter_editor.jpg",
+      "Caption": "Filter the Create menu per user group: which document types it offers, for the whole site and per page."
     },
     {
       "ImageUrl": "https://raw.githubusercontent.com/Luuk1983/Umbraco.Community.AdvancedPermissions/main/docs/screenshots/access_viewer.jpg",

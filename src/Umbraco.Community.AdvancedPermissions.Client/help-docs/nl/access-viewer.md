@@ -32,7 +32,7 @@ De weergave houdt ook rekening met de **startnodes** van het onderwerp, omdat Um
 
 Een inhoudssjabloon (Document Blueprint) aanmaken vanuit een document vereist twee dingen: de machtiging **Inhoudssjabloon aanmaken** op het document, en **toegang tot inhoudssjablonen** via een startnode voor inhoudssjablonen. Advanced Permissions beheert alleen het eerste.
 
-- Is Inhoudssjabloon aanmaken toegestaan maar heeft het onderwerp geen toegang tot inhoudssjablonen, dan wordt de cel **gedimd** getoond, net als in de Documenttype-toegangsweergave: de toegestane machtiging is nog te zien, maar de actie verschijnt niet in de backoffice. Klik erop om te zien waarom.
+- Is Inhoudssjabloon aanmaken toegestaan maar heeft het onderwerp geen toegang tot inhoudssjablonen, dan wordt de cel **gedimd** getoond: de toegestane machtiging is nog te zien, maar de actie verschijnt niet in de backoffice. Klik erop om te zien waarom.
 - Klik op de cel: de onderbouwing zegt of het onderwerp toegang tot inhoudssjablonen heeft.
 - Met een gebruikersgroep geselecteerd gebruikt de weergave de eigen startnode voor inhoudssjablonen van die groep. Kies een gebruiker om het gecombineerde resultaat van al hun groepen te zien.
 

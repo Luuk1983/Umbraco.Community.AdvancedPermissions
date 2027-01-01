@@ -30,7 +30,7 @@ In the table the rule has its own row below the node. The column **Applies to** 
 - **Between user groups the type rule goes first too,** but not from further away. On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. For example: nobody may delete on Home, and one group may delete News items there. Then that group can delete the News items below Home, and nothing else.
 - **A rule on a node itself always goes before a type rule,** also when the type rule has Priority Override. See the Homepage example below.
 - **"Not set" in a type rule** means there is no rule for that type here: those pages follow the rule for all page types.
-- **Create** means: create new pages *below* a page of that type. Which types somebody may create is set in the Document Type Permissions Editor.
+- **Create** means: create new pages *below* a page of that type. Which types somebody finds in the Create menu is set in the Create Menu Filter Editor.
 - **Sort** can't be limited to a page type. Umbraco checks it for all pages being sorted and for the page above them.
 - **An Allow for a type adds nothing** if the group already has that permission for all page types. The exception is a Deny for all page types of another group of the user: the Allow for the type goes before it when it is on the same node or closer to the page.
 - **To remove a type rule,** open it and use the button at the bottom of the sidebar, such as "Remove the rule for News item". On a node with type rules, "Remove the rule for all page types" only removes the general rule.

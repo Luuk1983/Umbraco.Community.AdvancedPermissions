@@ -146,7 +146,7 @@ const manifests: Array<UmbExtensionManifest> = [
     name: 'Document Type Permissions Editor Menu Item',
     weight: 100,
     meta: {
-      label: '#uap_menuItem_permissionsEditor',
+      label: '#uap_menuItem_filterEditor',
       icon: 'icon-diploma',
       entityType: 'uap-doc-type-permissions',
       menus: ['UAP.Menu.DocumentTypes'],
@@ -158,7 +158,7 @@ const manifests: Array<UmbExtensionManifest> = [
     name: 'Document Type Access Viewer Menu Item',
     weight: 90,
     meta: {
-      label: '#uap_menuItem_accessViewer',
+      label: '#uap_menuItem_filterViewer',
       icon: 'icon-diploma',
       entityType: 'uap-doc-type-create-audit',
       menus: ['UAP.Menu.DocumentTypes'],

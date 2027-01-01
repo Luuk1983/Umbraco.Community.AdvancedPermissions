@@ -1,130 +1,168 @@
-import { html, css, nothing, customElement, state, query } from '@umbraco-cms/backoffice/external/lit';
+import { html, css, nothing, customElement, state, query, live } from '@umbraco-cms/backoffice/external/lit';
 import type { TemplateResult } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { UMB_MODAL_MANAGER_CONTEXT } from '@umbraco-cms/backoffice/modal';
-import type {
-  RoleInfo,
-  TreeNode,
-  TreeNodeState,
-  PermissionEntry,
-  PermissionState,
-  PermissionScope,
-} from '../models/permission.models.js';
-import { VIRTUAL_ROOT_NODE_KEY } from '../models/permission.models.js';
-import { getTreeRoot, getTreeChildren } from '../api/advanced-permissions.api.js';
-import {
-  getDocTypes,
-  getDocTypePermissionsForEditor,
-  saveDocTypePermissionsBatch,
-} from '../api/doc-type-permissions.api.js';
-import type {
-  DocTypeListItem,
-  DocTypeEditorNode,
-  DocTypePermissionEntry,
-  BatchSaveDocTypeNode,
-  BatchSaveDocTypeConflict,
-} from '../models/doc-type-permission.models.js';
-import { decomposeEntries } from '../utils/decompose-entries.js';
-import { type PendingVerbEntries } from '../utils/compose-entries.js';
-import { getCellInfo, type CellInfo } from '../utils/cell-info.js';
-import { updateNode, findNode } from '../utils/tree-ops.js';
-import { loadSelection, saveSelection, clearSelection } from '../utils/selection-store.js';
-import { UAP_ROLE_PICKER_MODAL } from '../access-viewer/role-picker-modal.token.js';
+import { UMB_DOCUMENT_PICKER_MODAL } from '@umbraco-cms/backoffice/document';
 import { UMB_DOCUMENT_TYPE_PICKER_MODAL } from '@umbraco-cms/backoffice/document-type';
-import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
-import { UapUnsavedChangesGuard, confirmDiscardUnsavedChanges } from '../live/unsaved-changes-guard.js';
-import type { UapRefreshPhase } from '../live/refresh-phase.js';
-import '../live/uap-live-refresh.element.js';
+import { UMB_MODAL_MANAGER_CONTEXT, umbOpenModal } from '@umbraco-cms/backoffice/modal';
+import type { PermissionEntry, RoleInfo } from '../models/permission.models.js';
+import { VIRTUAL_ROOT_NODE_KEY } from '../models/permission.models.js';
+import type {
+  BatchSaveDocTypeConflict,
+  CreateMenuDocumentType,
+  CreateRuleTreeNode,
+} from '../models/doc-type-permission.models.js';
+import { getTreeChildren, getTreeRoot } from '../api/advanced-permissions.api.js';
+import { getDocTypes, saveDocTypePermissionsBatch } from '../api/doc-type-permissions.api.js';
+import { getCreateMenuDocumentTypes, getCreateRules, getNodesWithCreateRules } from '../api/create-menu.api.js';
+import { clearEffectivePermissionCache } from '../conditions/document-user-permission.condition.js';
+import { UAP_ROLE_PICKER_MODAL } from '../access-viewer/role-picker-modal.token.js';
+import type { PendingVerbEntries } from '../utils/compose-entries.js';
+import { getCellInfo } from '../utils/cell-info.js';
+import { describeError } from '../utils/describe-error.js';
+import { describeScopeState } from '../utils/describe-scope-state.js';
+import type { DraftSeed } from '../utils/rule-draft.js';
+import { buildRuleRows, retainNodes } from '../utils/rule-rows.js';
+import {
+  adoptTypeRules,
+  includeAddedRule,
+  includeTypeRule,
+  newTypeRule,
+  parseTargetKey,
+  targetKey,
+  workOnDeletedTypes,
+  workOnGonePages,
+  type TypeRule,
+} from '../utils/rule-targets.js';
+import { wordedFor } from '../utils/rule-wording.js';
+import { scopeStateFromEntries, type ScopeLayout } from '../utils/scope-dialog-state.js';
+import { clearSelection, loadSelection, saveSelection } from '../utils/selection-store.js';
+import { mergeLevels, type StructureNode, type StructureTreeNode } from '../utils/tree-levels.js';
+import { findNode, findPath, updateNode } from '../utils/tree-ops.js';
 import type { CellEntry } from '../live/conflict.js';
-import { reconcileNode } from '../live/reconcile.js';
 import { judgeApply } from '../live/open-cell.js';
-import { EMPTY_SET_STAMP, conflictKey, parseConflictKey, isStalePending } from './doc-type-concurrency.js';
-import { permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import { reconcileNode } from '../live/reconcile.js';
+import type { UapRefreshPhase } from '../live/refresh-phase.js';
+import { UapSecurityEventsController, UAP_EVENT_SOURCES } from '../live/security-events.controller.js';
+import { confirmDiscardUnsavedChanges, UapUnsavedChangesGuard } from '../live/unsaved-changes-guard.js';
+import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
+import type { UapRulesAddDetail, UapRulesApplyDetail } from '../shared/components/rules-sidebar.base.js';
+import { renderPathRow } from '../shared/rendering/path-row.js';
 import { renderTreeExpander } from '../shared/rendering/tree-expander.js';
-import '../shared/components/uap-perm-block.element.js';
-import '../shared/components/uap-permission-blocks.element.js';
-import '../shared/components/uap-permission-scope-dialog.element.js';
-import '../live/uap-live-banner.element.js';
-import '../live/uap-conflict-dialog.element.js';
+import { appliesToStyles, permissionTableStyles } from '../shared/styles/permission-table.styles.js';
+import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
+import {
+  CREATE_VERB,
+  DEFAULT_BEHAVIOUR_KEY,
+  isDefaultBehaviour,
+  rowsOfPage,
+  shownEntries,
+  storedEntries,
+  toSaveNode,
+  toTypeRule,
+} from './create-rules.js';
+import type { CreateMenuTarget, UapCreateMenuSidebarElement } from './uap-create-menu-sidebar.element.js';
 import '../help/uap-page-intro.element.js';
 import '../help/uap-selection-panel.element.js';
-import type { UapSelectorGroup } from '../help/uap-selection-panel.element.js';
-import type { UapPermissionScopeDialogElement, UapScopeApplyDetail } from '../shared/components/uap-permission-scope-dialog.element.js';
-import type { UapConflictDialogElement, UapConflictLine } from '../live/uap-conflict-dialog.element.js';
-import { describeError } from '../utils/describe-error.js';
+import '../live/uap-conflict-dialog.element.js';
+import '../live/uap-live-banner.element.js';
+import '../live/uap-live-refresh.element.js';
+import '../shared/components/uap-perm-block.element.js';
+import '../shared/components/uap-permission-blocks.element.js';
+import './uap-create-menu-sidebar.element.js';
 
-/** The single verb v1 ships for doc-type permissions. */
-const VERB = 'Umb.Document.CreateOfType';
+/** The result of reading the server. */
+interface Fresh {
+  /** Every create rule of the user group. */
+  rules: TypeRule[];
+  /** The levels of the tree that were read: always the top, and the open ones when the whole tree is asked for. */
+  levels: Map<string | null, ReadonlyArray<StructureNode>>;
+  /** The pages with rules and the ones above them, or null when the whole tree is asked for. */
+  ruleNodes: CreateRuleTreeNode[] | null;
+  /** The pages that were asked for by key: the ones with unsaved work and the one that is open. */
+  asked: string[];
+  /** The pages among those that are there. */
+  present: string[];
+}
 
-/** Sentinel local key for the virtual-root row in the tree. Mapped back to `VIRTUAL_ROOT_NODE_KEY` on save. */
-const VIRTUAL_ROOT_LOCAL_KEY = 'virtual-root';
+/** What a row needs to know about its page. */
+type RowNode = StructureNode & Partial<StructureTreeNode>;
+
+/** A page has a choice for itself and one for the pages below it. */
+const PAGE_LAYOUT: ScopeLayout = { isVirtualRoot: false, nodeApplicable: true, descApplicable: true };
+
+/** The whole site has one choice. */
+const SITE_LAYOUT: ScopeLayout = { ...PAGE_LAYOUT, isVirtualRoot: true };
+
+/** The icon of the default behaviour. */
+const DEFAULT_ICON = 'icon-documents';
+
+/** The icon of a document type without one of its own, and of such a page. */
+const TYPE_ICON = 'icon-document';
+
+/** The icon of the whole site. */
+const SITE_ICON = 'icon-globe';
+
+/** How many columns the tables have. */
+const COLUMNS = 3;
 
 /** Stable identifier used to key this surface's remembered selection (issue #46). */
 const SURFACE_ID = 'doc-type-permissions-editor';
 
-/** One node's stored entries and the stamp that describes them, as the document-type read reports them. */
-type NodeBucket = { entries: PermissionEntry[]; stamp: string };
+/** The local key of the whole site; the API knows it as {@link VIRTUAL_ROOT_NODE_KEY}. */
+const SITE = 'virtual-root';
 
 /**
- * What a node the server did not mention looks like: nothing stored, and the empty-set stamp.
+ * The Create Menu Filter Editor: which page types a user group finds in Umbraco's create menu, per page and for the
+ * whole site, and what happens to the page types without a rule.
  *
- * `GetForEditor` returns a bucket only for nodes that have entries, so an absent bucket means an
- * empty set, not an unknown one. Giving it the real empty-set stamp (see {@link EMPTY_SET_STAMP})
- * is what keeps a first write to such a node concurrency-checked.
- */
-const EMPTY_BUCKET: Readonly<NodeBucket> = { entries: [], stamp: EMPTY_SET_STAMP };
-
-/**
- * Document-type Permissions Editor workspace.
- *
- * Mirrors the layout of the existing Permissions Editor with two differences:
- * 1. Two pickers in the toolbar - user group *and* document type - both required before the tree loads.
- * 2. One "Allowed" column instead of N verb columns. Each row's cell shows the resolved entry
- *    state for the chosen (user group, document type, node) triple.
- *
- * The virtual-root row defaults to a visible Allow when no entry exists, reflecting that the
- * doc-type resolver uses default-Allow semantics. The shared scope dialog handles editing;
- * saves go through the batch endpoint, all or nothing, with the same live-update reconciliation
- * and save-time conflict handling as the node Permissions Editor - see `#reconcileWithServer` and
- * `#saveChanges` below.
- *
- * A doc-type permission is keyed by node **plus** user group **plus** document type. The user
- * group and document type are fixed for the whole tree (there is one tree per pair), so the
- * per-node maps in this file (pending changes, stamps) need only the node key, and are discarded
- * whenever either selection changes. The conflict set is the exception: it names the document type
- * explicitly (`nodeKey|contentTypeKey|verb`), so a flag can never be matched against a different
- * document type's cell, and it is what the server's per-triple conflicts are translated into.
- *
- * The tree structure is borrowed from the *content* tree endpoints, whose nodes carry a content
- * entries list and a content stamp. Both are meaningless here and are never copied across: every
- * node's entries and stamp come from `getDocTypePermissionsForEditor`.
+ * Laid out and behaving like the Content Permissions Editor, because the rules inherit in the same way. The
+ * difference is that there is one thing to set per rule, so a page has a row per rule and one column. Every rule is
+ * a `TypeRule`, the default behaviour too, and all of them are read at once; the tree only gives the pages. The
+ * entries and stamps that come with the tree are about content permissions and are never used here.
  */
 @customElement('uap-doc-type-permissions-editor-root')
 export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   #localize = new UmbLocalizationController(this);
 
-  // ── Metadata ────────────────────────────────────────────────────────────
-  /** Every non-element document type, used to map the picker's chosen key back to a name and icon. */
-  @state() private _docTypes: DocTypeListItem[] = [];
+  /** Looks up a localized text. */
+  #term = (key: string, ...args: unknown[]): string => this.#localize.term(key, ...args);
 
   // ── Selection & tree ────────────────────────────────────────────────────
   /** The user group being edited; `null` until one is picked or restored. */
   @state() private _selectedRole: RoleInfo | null = null;
 
-  /** The document type being edited; `null` until one is picked or restored. */
-  @state() private _selectedDocType: DocTypeListItem | null = null;
+  /** The loaded tree, or null when nothing is loaded. */
+  @state() private _treeNodes: StructureTreeNode[] | null = null;
 
-  /** The loaded tree. Index 0 is always the synthesised virtual root once a selection is complete. */
-  @state() private _treeNodes: TreeNodeState[] = [];
+  /** Whether only the pages with rules are on screen, rather than the whole tree. */
+  @state() private _onlyWithRules = false;
 
-  /** True while a first load or a selection change is running, which hides the grid behind the loader. */
+  /**
+   * Which of the two the user asked for. Every read of the server fetches this one, and `_onlyWithRules` follows
+   * when it has arrived, so that the grid never makes way for a loader in between.
+   */
+  @state() private _wantsOnlyWithRules = false;
+
+  /** True while the other view is on its way. Saving waits for it. */
+  @state() private _switching = false;
+
+  /** The pages with rules and the pages above them, parents first. Filled while `_onlyWithRules` is on. */
+  @state() private _ruleNodes: ReadonlyArray<CreateRuleTreeNode> = [];
+
+  /** Every rule of the user group, of every page and of the whole site. */
+  @state() private _rules: ReadonlyArray<TypeRule> = [];
+
+  /** The pages whose page types are all shown, however many there are. */
+  @state() private _unfolded: ReadonlySet<string> = new Set();
+
+  /** True while a first load or a user-group switch is running, which hides the grid behind the loader. */
   @state() private _loading = false;
 
   /**
-   * True while a save is in flight. Doubles as the guard that stops the editor reacting to the
-   * live-event echo of its own write, so it must stay set until the post-save reload has finished.
+   * True while a save is in flight. Doubles as the guard that stops the editor reacting to the live-event echo of
+   * its own write, so it must stay set until the reload after the save has finished.
    */
   @state() private _saving = false;
 
@@ -132,25 +170,20 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   @state() private _error: string | null = null;
 
   /**
-   * Pending changes: nodeKey -> the entries this editor wants stored for the selected
-   * (user group, document type) at that node. An empty list means "clear".
-   *
-   * Never holds an entry equal to what is stored: applying the stored value removes the entry (see
-   * `#handleScopeApply`), and reconciliation removes one the server has since moved past (see
-   * `#reconcileWithServer`).
+   * The unsaved changes, by target (see `rule-targets`): what will be stored for the rule. Empty means that the
+   * rule is removed.
    */
-  @state() private _pendingChanges: Map<string, PendingVerbEntries> = new Map();
+  @state() private _pendingChanges: ReadonlyMap<string, PendingVerbEntries> = new Map();
 
   // ── Live updates & conflicts ────────────────────────────────────────────
   /**
-   * Cells the server changed under an unsaved edit, keyed `nodeKey|contentTypeKey|verb`.
+   * The rules the server changed under an unsaved edit, by target.
    *
-   * Sticky by design: reconciliation only ever adds to it. A flag leaves on exactly four
-   * occasions - the user loads the stored value, a save completes, the edits are discarded, or the
-   * selection changes - because a flag that a later pass could clear would let a save through
-   * silently over somebody else's write.
+   * Sticky by design: reconciliation only ever adds to it. A flag leaves on exactly four occasions: the user loads
+   * the stored value, a save completes, the edits are discarded, or the selection changes. A flag that a later pass
+   * could clear would let a save through silently over somebody else's write.
    */
-  @state() private _conflicts: Set<string> = new Set();
+  @state() private _conflicts: ReadonlySet<string> = new Set();
 
   /** Whether the banner has been dismissed for the current set of conflicts. */
   @state() private _bannerDismissed = false;
@@ -158,48 +191,43 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   /** Where the refresh control is: idle, refreshing, or briefly confirming an update. */
   @state() private _refreshPhase: UapRefreshPhase = 'idle';
 
-  // ── Permission dialog ───────────────────────────────────────────────────
-  /** The node whose cell opened the scope dialog. */
-  @state() private _pickerNode: TreeNodeState | null = null;
-
-  /** Whether the dialog is editing the virtual root, which has no descendant side. */
-  @state() private _pickerIsVirtualRoot = false;
-
-  /** The dialog's initial state for the node itself. */
-  @state() private _pickerNodeState: 'inherit' | 'allow' | 'deny' = 'inherit';
-
-  /** The dialog's initial state for the node's descendants. */
-  @state() private _pickerDescState: 'inherit' | 'allow' | 'deny' = 'inherit';
-
-  /** Whether the dialog starts with one state applied to both node and descendants. */
-  @state() private _pickerSameAsNode = true;
-
-  /** Whether the dialog's "this node" side starts as a priority override. */
-  @state() private _pickerNodeIsPriorityOverride = false;
-
-  /** Whether the dialog's "descendants" side starts as a priority override. */
-  @state() private _pickerDescIsPriorityOverride = false;
-
-  @query('uap-permission-scope-dialog') private _scopeDialog!: UapPermissionScopeDialogElement;
+  @query('uap-create-menu-sidebar') private _sidebar!: UapCreateMenuSidebarElement;
   @query('uap-conflict-dialog') private _conflictDialog!: UapConflictDialogElement;
 
   #notificationContext: typeof UMB_NOTIFICATION_CONTEXT.TYPE | undefined = undefined;
   #modalManager: typeof UMB_MODAL_MANAGER_CONTEXT.TYPE | undefined = undefined;
   #loadAbortController: AbortController | null = null;
 
+  /** The key of the page that is open in the sidebar, or about to be. Null when none is. */
+  #openNodeKey: string | null = null;
+
+  /**
+   * The rules the open sidebar shows, by target. More than the page has: a new one, or one that somebody else
+   * removed meanwhile, is only added to the page once something is set in it.
+   */
+  #sidebarRules = new Map<string, TypeRule>();
+
+  /** True while the user is picking a page type, so that a double click doesn't open two pickers. */
+  #picking = false;
+
+  /** The alias of the user group the rules on screen are of, or null when there are none. */
+  #rulesOf: string | null = null;
+
   /** Live-event subscription; also the entry point for the manual refresh control. */
   #liveEvents: UapSecurityEventsController;
 
   /**
-   * Vetoes a router navigation, browser close or reload while there are unsaved edits, and asks
-   * first. In-page changes (switching group or document type, clearing the selection) are guarded
-   * by their own handlers through the same `#confirmDiscard`, because they are not router
-   * navigations.
+   * Vetoes a router navigation, browser close or reload while there are unsaved edits, and asks first. In-page
+   * changes (group switch, clearing the selection) are guarded by their own handlers through the same
+   * `#confirmDiscard`, because they are not router navigations.
    */
   #unsavedGuard = new UapUnsavedChangesGuard({
-    hasChanges: () => this._pendingChanges.size > 0,
+    hasChanges: () => this.#hasUnsavedWork,
     confirm: () => this.#confirmDiscard(),
-    onDiscard: () => this.#discardChanges(),
+    onDiscard: () => {
+      this._sidebar?.discard();
+      this.#discardChanges();
+    },
   });
 
   constructor() {
@@ -211,30 +239,21 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       this.#modalManager = ctx ?? undefined;
     });
 
-    // Every event, live or manual, is answered by one reconcile pass. A clean editor is just the
-    // degenerate case (nothing pending, so every cell takes the server's value); a dirty one is
-    // classified cell by cell and nothing of the user's is touched. Going through the same path
-    // for both closes a window a plain reload would leave: an edit applied while a reload is in
-    // flight would otherwise have its baseline replaced underneath it by whatever the reload
-    // brought. The keys are ignored deliberately - a permission written on an ancestor moves what
-    // every descendant on screen resolves to, so there is no subset worth refetching.
-    // Sources: Listens for document-type create-permission writes, and for `access` because deleting a user
-    // group or content node removes stored document-type entries directly, with no permission
-    // notification of its own. It must NOT listen to `elementTypePermissions`: that table serves the
-    // Element Type editor too, and the server splits the two sources so the editors do not wake for
-    // each other's saves. Content-node and library writes are irrelevant here.
+    // Every event, live or manual, is answered by one reconcile pass: see the Content Permissions Editor.
+    // Sources: Listens for create rules, and for `access` because deleting a user group or a page removes stored
+    // rules directly, with no notification of its own. Deleting a document type is not announced when it only had
+    // create rules; the next refresh notices it, and so does a save. It must NOT listen to
+    // `elementTypePermissions`: that table serves the Element Type editor too, and the server splits the two
+    // sources so that the editors do not wake for each other's saves. Content and Library permissions are
+    // irrelevant here.
     this.#liveEvents = new UapSecurityEventsController(
       this,
       async () => {
-        if (!this._selectedRole || !this._selectedDocType) return;
-        // Nothing is reconciled while this editor's own save is in flight. The write raises an
-        // event of its own, and the event carries no identity, so it cannot be told from a
-        // colleague's; reconciling against it would flag the user's own save as a conflict. It is
-        // safe to drop because a finished save reloads everything and clears the pending and
-        // conflict state, and a refused one hands back the server's current values itself.
-        if (this._saving) return;
-        // Nothing here is a selection change, so the grid stays on screen and only the values (and
-        // conflict flags) change underneath.
+        // Nothing is reconciled while this editor's own save is in flight. The write raises an event of its own,
+        // and the event carries no identity, so it cannot be told from a colleague's; reconciling against it would
+        // flag the user's own save as a conflict. It is safe to drop because a finished save reloads everything,
+        // and a refused one hands back the server's current values itself.
+        if (!this._selectedRole || this._saving) return;
         await this.#reconcileWithServer();
       },
       (phase) => { this._refreshPhase = phase; },
@@ -245,62 +264,11 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     );
   }
 
-  /**
-   * Clears every trace of an unresolved live conflict: the flagged cells and the dismissed-banner
-   * flag.
-   *
-   * Called wherever the tree itself is being replaced or abandoned - switching user group or
-   * document type, or clearing the selection - and after a completed save or a resolved conflict,
-   * so a conflict against data that has since been replaced cannot outlive it.
-   */
-  #resetLiveState(): void {
-    this._conflicts = new Set();
-    this._bannerDismissed = false;
-  }
-
-  /**
-   * Throws away every pending change and returns the grid to whatever the server currently holds.
-   *
-   * Discarding resolves any outstanding conflict by definition: with nothing of the user's left,
-   * there is nothing left to contest, so the flags and the banner have to go with the edits.
-   *
-   * The reload is not cosmetic. A conflicted node's entries are frozen at what they were before
-   * the other person's write and its stamp was never advanced, so leaving it alone would keep both
-   * out of date and the next save would be refused against a value nobody is editing any more - a
-   * conflict dialog with no conflict behind it. Re-reading adopts the server's current stamps along
-   * with its entries.
-   *
-   * Runs in the background so the grid stays on screen: the user asked to drop their edits, not
-   * to watch the page reload.
-   *
-   * Does nothing while a save is in flight. The save's own reload would be aborted by this one and
-   * leave the grid blank, and the save is about to clear the pending state itself.
-   */
-  #discardChanges(): void {
-    if (this._saving) return;
-    this._pendingChanges = new Map();
-    this.#resetLiveState();
-    // Failure is already on screen through `_error`; catching here only stops an unhandled rejection.
-    void this.#reconcileWithServer().catch(() => undefined);
-  }
-
-  /**
-   * The one place the unsaved-changes question is asked, so every path (leaving the page,
-   * switching user group or document type, clearing the selection) words it identically.
-   * @returns `true` when it is fine to proceed: either nothing is pending, or the user chose to
-   * discard what is. `false` when they chose to keep editing.
-   */
-  async #confirmDiscard(): Promise<boolean> {
-    if (this._pendingChanges.size === 0) return true;
-    return confirmDiscardUnsavedChanges(this, this.#localize);
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
-    // Attached here and detached in disconnectedCallback: this element mounts and unmounts
-    // repeatedly, so a listener left behind would guard navigation on behalf of a dead editor.
+    // Attached here and detached in disconnectedCallback: this element mounts and unmounts repeatedly, so a
+    // listener left behind would guard navigation on behalf of a dead editor.
     this.#unsavedGuard.attach();
-    void this.#loadMeta();
     this.#restoreSelection();
   }
 
@@ -310,358 +278,210 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     this.#loadAbortController?.abort();
   }
 
-  /** Restores the last-used user group and document type; loads the tree once both are present. */
+  // ── Selection ───────────────────────────────────────────────────────────
+
+  /**
+   * Restores the last-used user group and view. The document type an earlier version remembered as well means
+   * nothing any more.
+   */
   #restoreSelection(): void {
     const stored = loadSelection(SURFACE_ID);
-    if (stored?.role) this._selectedRole = stored.role;
-    if (stored?.docType) this._selectedDocType = stored.docType;
-    if (this._selectedRole && this._selectedDocType) void this.#loadTree();
+    if (!stored?.role) return;
+    this._selectedRole = stored.role;
+    this._wantsOnlyWithRules = stored.onlyWithRules === true;
+    void this.#load();
   }
 
-  /** Persists the selection only when complete (user group + document type); otherwise forgets it. */
-  #persistSelection(): void {
-    if (this._selectedRole && this._selectedDocType) {
-      saveSelection(SURFACE_ID, { subjectKind: 'role', role: this._selectedRole, docType: this._selectedDocType });
-    } else {
-      clearSelection(SURFACE_ID);
-    }
+  /** Remembers the user group and the view for the next visit. */
+  #rememberSelection(): void {
+    if (!this._selectedRole) return;
+    saveSelection(SURFACE_ID, { subjectKind: 'role', role: this._selectedRole, onlyWithRules: this._wantsOnlyWithRules });
+  }
+
+  /** Empties the grid. */
+  #clearGrid(): void {
+    this._treeNodes = null;
+    this._ruleNodes = [];
+    this._rules = [];
+    this.#rulesOf = null;
   }
 
   /**
-   * Clears the current selection, resets the view, and forgets the stored selection.
-   *
-   * Asks first when there are unsaved edits, since clearing drops them along with the tree they
-   * belong to. Cancelling leaves the selection, the grid and the edits exactly as they were.
+   * Clears the selection and forgets it. Asks first when there are unsaved edits; cancelling leaves everything as
+   * it was.
    */
   async #onClearSelection(): Promise<void> {
     if (!(await this.#confirmDiscard())) return;
     this.#loadAbortController?.abort();
+    this._loading = false;
     this._selectedRole = null;
-    this._selectedDocType = null;
-    this._treeNodes = [];
+    this.#clearGrid();
+    this._unfolded = new Set();
+    this._onlyWithRules = false;
+    this._wantsOnlyWithRules = false;
     this._pendingChanges = new Map();
     this.#resetLiveState();
     this._error = null;
     clearSelection(SURFACE_ID);
   }
 
-  // ── Data loading ────────────────────────────────────────────────────────
-
-  /** Loads the document-type list used to resolve the picker's chosen key to a name and icon. */
-  async #loadMeta(): Promise<void> {
-    try {
-      this._docTypes = await getDocTypes();
-    } catch (err) {
-      this._error = describeError(err);
-    }
-  }
-
   /**
-   * Lets the user pick a user group, then switches to it.
-   *
-   * Asks about unsaved edits only after a group has actually been chosen, so cancelling the picker
-   * costs nothing, and picking the group that is already selected changes nothing at all.
+   * Lets the user pick a user group, then switches to it. Asks about unsaved edits only after another group has
+   * actually been chosen, so that cancelling the picker costs nothing.
    */
   async #openRolePicker(): Promise<void> {
     if (!this.#modalManager) return;
     const modal = this.#modalManager.open(this, UAP_ROLE_PICKER_MODAL, {
-      data: {
-        ...(this._selectedRole ? { currentRole: this._selectedRole.alias } : {}),
-      },
+      data: { ...(this._selectedRole ? { currentRole: this._selectedRole.alias } : {}) },
     });
     const result = await modal.onSubmit().catch(() => undefined);
     if (!result) return;
 
-    // Picking the group that is already selected changes nothing, so it must not cost the user
-    // their edits.
     if (this._pendingChanges.size > 0 && result.role.alias === this._selectedRole?.alias) return;
-    // Asked after the pick, not before opening the picker: cancelling the picker then costs nothing.
     if (!(await this.#confirmDiscard())) return;
 
-    const hadTree = this._treeNodes.length > 0 && this._selectedRole !== null && this._selectedDocType !== null;
     this._selectedRole = result.role;
     this._pendingChanges = new Map();
+    this._unfolded = new Set();
     this.#resetLiveState();
-    this.#persistSelection();
-    if (hadTree) {
-      void this.#reloadEntries();
-    } else if (this._selectedDocType) {
-      void this.#loadTree();
-    }
+    this.#rememberSelection();
+    void this.#load();
   }
 
   /**
-   * Opens Umbraco's built-in document-type tree picker, excluding element types and folders.
-   * The picked GUID is mapped back to a `DocTypeListItem` (for its name/icon) via the already
-   * loaded `_docTypes` list, then the existing reload/load flow runs.
-   *
-   * Asks about unsaved edits only after a document type has actually been chosen, and treats
-   * picking the document type that is already selected as a no-op, for the same reasons as
-   * {@link UapDocTypePermissionsEditorRootElement.#openRolePicker}.
+   * Clears every trace of an unresolved live conflict. Called wherever the rules themselves are replaced or
+   * abandoned, so a conflict against data that has since been replaced cannot outlive it.
    */
-  async #openDocTypePicker(): Promise<void> {
-    if (!this.#modalManager) return;
-    const modal = this.#modalManager.open(this, UMB_DOCUMENT_TYPE_PICKER_MODAL, {
-      data: {
-        hideTreeRoot: true,
-        pickableFilter: (item) => !item.isFolder && item.isElement === false,
-      },
-      value: { selection: this._selectedDocType ? [this._selectedDocType.key] : [] },
-    });
-    const value = await modal.onSubmit().catch(() => undefined);
-    if (!value) return;
+  #resetLiveState(): void {
+    this._conflicts = new Set();
+    this._bannerDismissed = false;
+  }
 
-    const key = value.selection?.[0];
-    const picked = key
-      ? (this._docTypes.find((dt) => dt.key.toLowerCase() === key.toLowerCase()) ?? null)
-      : null;
-
-    // The same document type again changes nothing, so it must not cost the user their edits.
-    if (this._pendingChanges.size > 0 && picked?.key === this._selectedDocType?.key) return;
-    // Asked after the pick, not before opening the picker: cancelling the picker then costs nothing.
-    if (!(await this.#confirmDiscard())) return;
-
-    const hadTree = this._treeNodes.length > 0 && this._selectedRole !== null && this._selectedDocType !== null;
-    this._selectedDocType = picked;
+  /**
+   * Throws away every pending change and returns the grid to whatever the server currently holds.
+   *
+   * The re-read is not cosmetic: the entries and the stamp of a flagged rule were held back at what they were
+   * before the other person's write. Runs in the background so the grid stays on screen. Does nothing while a save
+   * is in flight, which is about to clear the changes itself.
+   */
+  #discardChanges(): void {
+    if (this._saving) return;
     this._pendingChanges = new Map();
     this.#resetLiveState();
-    this.#persistSelection();
-    if (!this._selectedDocType) {
-      // Whatever load was in flight belongs to the document type that has just been dropped.
-      this.#loadAbortController?.abort();
-      this._loading = false;
-      this._treeNodes = [];
-      return;
-    }
-    if (hadTree) {
-      void this.#reloadEntries();
-    } else if (this._selectedRole) {
-      void this.#loadTree();
-    }
+    // Failure is already on screen through `_error`; catching here only stops an unhandled rejection.
+    void this.#reconcileWithServer().catch(() => undefined);
+  }
+
+  /** Whether leaving would lose something: an unsaved change, or a choice in the sidebar that was not applied. */
+  get #hasUnsavedWork(): boolean {
+    return this._pendingChanges.size > 0 || this._sidebar?.hasUnappliedChoices === true;
   }
 
   /**
-   * Builds the tree from scratch for the selected user group and document type: the virtual root
-   * plus the content root level. Used for the first load and whenever there is no tree to reload
-   * into.
-   *
-   * The content tree endpoint supplies only the structure. Its per-node entries and stamp describe
-   * *content* permissions for `$everyone`, so both are replaced with the document-type ones from
-   * `getDocTypePermissionsForEditor` (see {@link UapDocTypePermissionsEditorRootElement.#toTreeNodeState}).
-   * That single read also carries the virtual root's entries and stamp, so it needs no read of
-   * its own.
+   * The one place the unsaved-changes question is asked, so that every path words it identically.
+   * @returns `true` when it is fine to proceed.
    */
-  async #loadTree(): Promise<void> {
-    if (!this._selectedRole || !this._selectedDocType) return;
+  async #confirmDiscard(): Promise<boolean> {
+    if (!this.#hasUnsavedWork) return true;
+    return confirmDiscardUnsavedChanges(this, this.#localize);
+  }
+
+  // ── Data loading ────────────────────────────────────────────────────────
+
+  /**
+   * Loads everything for the selected user group behind the loader: for the first load, a user-group switch and the
+   * refresh after a save, when nothing on screen is worth comparing. What is open in the tree stays open. Everything
+   * that refreshes the same group in place goes through `#reconcileWithServer` instead.
+   *
+   * A failed read empties the grid instead of leaving old rules under an error: they would be of another user group,
+   * or from before the save.
+   */
+  async #load(): Promise<void> {
+    if (!this._selectedRole) return;
+    const roleAlias = this._selectedRole.alias;
 
     this.#loadAbortController?.abort();
     const controller = new AbortController();
     this.#loadAbortController = controller;
-
     this._loading = true;
     this._error = null;
-    this._treeNodes = [];
 
     try {
-      const [editorNodes, nodes] = await Promise.all([
-        getDocTypePermissionsForEditor(this._selectedRole.alias, this._selectedDocType.key, controller.signal),
-        getTreeRoot('$everyone', controller.signal),
-      ]);
+      const fresh = await this.#read(roleAlias, controller.signal);
       if (controller.signal.aborted) return;
-
-      const byNode = this.#groupByNode(editorNodes);
-
-      // Synthesised here rather than returned by the tree endpoint. It holds real entries, so it
-      // needs its real stamp: an empty one would either never match (a conflict dialog for a
-      // change nobody made) or, if it made the save omit the check, leave it the one node with no
-      // protection at all.
-      const virtualBucket = byNode.get(VIRTUAL_ROOT_NODE_KEY) ?? EMPTY_BUCKET;
-      const virtualRoot: TreeNodeState = {
-        key: VIRTUAL_ROOT_LOCAL_KEY,
-        name: this.#localize.term('uap_defaultRow'),
-        icon: 'icon-globe',
-        hasChildren: false,
-        entries: virtualBucket.entries,
-        stamp: virtualBucket.stamp,
-        expanded: false,
-        loading: false,
-      };
-      this._treeNodes = [virtualRoot, ...nodes.map((n) => this.#toTreeNodeState(n, byNode))];
+      this._rules = fresh.rules;
+      this._treeNodes = mergeLevels(this._treeNodes, fresh.levels);
+      this._ruleNodes = fresh.ruleNodes ?? [];
+      this._onlyWithRules = fresh.ruleNodes !== null;
+      this.#rulesOf = roleAlias;
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
+      this.#clearGrid();
     } finally {
+      // Not when superseded: whatever superseded it clears the loader.
       if (!controller.signal.aborted) this._loading = false;
     }
   }
 
   /**
-   * Reloads only the entries and stamps for the current tree, without rebuilding it. Preserves
-   * expanded state and existing children.
-   *
-   * Used for a user-group or document-type switch and for the refresh after a save. It blanks the
-   * entries and shows the loader, because what is on screen belongs to the previous pair or to
-   * before the save. Everything that refreshes the same pair in place goes through
-   * `#reconcileWithServer` instead.
-   *
-   * One request covers every node, at any depth: `getDocTypePermissionsForEditor` answers for the
-   * whole (user group, document type) pair, so there is no per-level batching to do here.
+   * Reads every rule of a user group, and the pages of the view that was asked for. The top of the tree is always
+   * read, so that switching to it has something to show; the levels below it only for that view. The pages the editor
+   * can't do without are asked for by key in both, because the tree doesn't show a page below a closed one.
+   * @param roleAlias The user group.
+   * @param signal Aborts the read.
+   * @returns What was read.
    */
-  async #reloadEntries(): Promise<void> {
-    if (!this._selectedRole || !this._selectedDocType || this._treeNodes.length === 0) return;
+  async #read(roleAlias: string, signal: AbortSignal): Promise<Fresh> {
+    const onlyWithRules = this._wantsOnlyWithRules;
+    const asked = [...this.#neededKeys()];
+    const levels = new Map<string | null, ReadonlyArray<StructureNode>>();
+    // The tree endpoints want a user group for entries that are not used here.
+    const readLevel = async (parentKey: string | null): Promise<void> => {
+      const nodes = await (parentKey === null
+        ? getTreeRoot('$everyone', signal)
+        : getTreeChildren(parentKey, '$everyone', signal));
+      levels.set(parentKey, nodes);
+    };
+    const readOpen = async (nodes: ReadonlyArray<StructureTreeNode>): Promise<void> => {
+      for (const node of nodes) {
+        if (!node.expanded) continue;
+        await readLevel(node.key);
+        await readOpen(node.children ?? []);
+      }
+    };
 
-    this.#loadAbortController?.abort();
-    const controller = new AbortController();
-    this.#loadAbortController = controller;
-
-    this._loading = true;
-    this._error = null;
-    // Emptied first so that the previous pair's values never show under the new pair's name. The
-    // stamps are left as they are and can still match what is stored, so a node must never be shown
-    // in this state: a save would replace rules the user cannot see. That is why a failed read
-    // empties the tree, here and in `#reconcileWithServer`.
-    this.#clearEntriesRecursive(this._treeNodes);
-
-    try {
-      const editorNodes = await getDocTypePermissionsForEditor(
-        this._selectedRole.alias,
-        this._selectedDocType.key,
-        controller.signal,
-      );
-      if (controller.signal.aborted) return;
-
-      this.#applyBucketsRecursive(this._treeNodes, this.#groupByNode(editorNodes));
-      this._treeNodes = [...this._treeNodes];
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      this._error = describeError(err);
-      this._treeNodes = [];
-    } finally {
-      // Not when superseded: whatever superseded it clears the loader (see `#reconcileWithServer`).
-      if (!controller.signal.aborted) this._loading = false;
-    }
-  }
-
-  /**
-   * Empties the entries of every loaded node so a selection change never shows the previous
-   * pair's values while the new ones load.
-   * @param nodes The nodes to clear, recursing into their loaded children.
-   */
-  #clearEntriesRecursive(nodes: TreeNodeState[]): void {
-    for (const node of nodes) {
-      node.entries = [];
-      if (node.children) this.#clearEntriesRecursive(node.children);
-    }
-  }
-
-  /**
-   * Bins the editor's grouped-by-node response into a lookup keyed by node key, translating each
-   * node's `DocTypePermissionEntry` list into the generic `PermissionEntry` shape the tree state
-   * holds. Each bucket's stamp is the *document-type* stamp of that node's entries.
-   * @param nodes The response of `getDocTypePermissionsForEditor`.
-   * @returns The buckets, keyed by API node key (`VIRTUAL_ROOT_NODE_KEY` for the virtual root). A
-   * node with nothing stored has no bucket; use {@link EMPTY_BUCKET} for it.
-   */
-  #groupByNode(nodes: DocTypeEditorNode[]): Map<string, NodeBucket> {
-    const map = new Map<string, NodeBucket>();
-    for (const n of nodes) {
-      map.set(n.nodeKey, { entries: this.#toPermissionEntries(n.entries), stamp: n.stamp });
-    }
-    return map;
-  }
-
-  /**
-   * Drops the document-type-specific fields from stored entries, leaving the generic shape the
-   * tree state holds. The document type is implied by the whole editor's selection, so it is
-   * carried by the selection and not by each entry.
-   * @param entries The stored document-type entries.
-   * @returns The same entries as `PermissionEntry` values.
-   */
-  #toPermissionEntries(entries: ReadonlyArray<DocTypePermissionEntry>): PermissionEntry[] {
-    return entries.map((e) => ({
-      id: e.id,
-      nodeKey: e.nodeKey,
-      roleAlias: e.roleAlias,
-      verb: e.verb,
-      state: e.state,
-      scope: e.scope,
-      isPriorityOverride: e.isPriorityOverride,
-    }));
-  }
-
-  /**
-   * Turns a node from the content tree endpoints into this editor's tree node, keeping only its
-   * structure and taking entries and stamp from the document-type buckets.
-   *
-   * Deliberately picks fields rather than spreading the node: the content node's own `entries`
-   * and `stamp` describe content permissions, and a stamp from there sent with a document-type
-   * save would be compared against the wrong thing.
-   * @param node The node as the content tree endpoint returned it.
-   * @param byNode The document-type buckets for the selected pair.
-   * @returns The node, collapsed, carrying its document-type entries and stamp.
-   */
-  #toTreeNodeState(node: TreeNode, byNode: ReadonlyMap<string, NodeBucket>): TreeNodeState {
-    const bucket = byNode.get(node.key) ?? EMPTY_BUCKET;
+    const [rules, nodes] = await Promise.all([
+      getCreateRules(roleAlias, signal),
+      onlyWithRules || asked.length > 0 ? getNodesWithCreateRules(roleAlias, asked, signal) : [],
+      readLevel(null),
+      onlyWithRules ? undefined : readOpen(this._treeNodes ?? []),
+    ]);
     return {
-      key: node.key,
-      name: node.name,
-      icon: node.icon,
-      hasChildren: node.hasChildren,
-      entries: bucket.entries,
-      stamp: bucket.stamp,
-      expanded: false,
-      loading: false,
+      rules: rules.map((rule) => toTypeRule(rule, this.#localKeyOf(rule.nodeKey))),
+      levels,
+      ruleNodes: onlyWithRules ? nodes : null,
+      asked,
+      present: nodes.map((node) => node.key),
     };
   }
 
   /**
-   * Walks the loaded tree and sets each node's `entries` and `stamp` from the supplied buckets. A
-   * node without a bucket has nothing stored, so it takes an empty list and the empty-set stamp.
-   * The virtual-root row is keyed locally; the lookup uses `VIRTUAL_ROOT_NODE_KEY` for it.
-   * @param nodes The nodes to update, recursing into their loaded children.
-   * @param byNode The buckets from {@link UapDocTypePermissionsEditorRootElement.#groupByNode}.
+   * Opens or closes a page, fetching the pages below it the first time.
+   * @param node The page.
    */
-  #applyBucketsRecursive(nodes: TreeNodeState[], byNode: ReadonlyMap<string, NodeBucket>): void {
-    for (const node of nodes) {
-      const lookupKey = node.key === VIRTUAL_ROOT_LOCAL_KEY ? VIRTUAL_ROOT_NODE_KEY : node.key;
-      const bucket = byNode.get(lookupKey) ?? EMPTY_BUCKET;
-      node.entries = bucket.entries;
-      node.stamp = bucket.stamp;
-      if (node.children) this.#applyBucketsRecursive(node.children, byNode);
-    }
-  }
-
-  /**
-   * Expands or collapses a node, fetching its children the first time.
-   *
-   * The children's entries and stamps come from the document-type read, not from the content tree
-   * call that supplies their structure. The selection is captured before the awaits and checked
-   * after them, so a response that arrives after the user switched user group or document type is
-   * dropped rather than written into the new pair's tree.
-   * @param node The node whose toggle was clicked.
-   */
-  async #toggleExpand(node: TreeNodeState): Promise<void> {
-    if (node.expanded) {
-      this.#updateNode(node.key, { expanded: false });
+  async #toggleExpand(node: StructureTreeNode): Promise<void> {
+    if (node.expanded || node.children) {
+      this.#updateNode(node.key, { expanded: !node.expanded });
       return;
     }
-    if (node.children) {
-      this.#updateNode(node.key, { expanded: true });
-      return;
-    }
-    const roleAlias = this._selectedRole!.alias;
-    const contentTypeKey = this._selectedDocType!.key;
     this.#updateNode(node.key, { loading: true });
     try {
       const children = await getTreeChildren(node.key, '$everyone');
-      const editorNodes = await getDocTypePermissionsForEditor(roleAlias, contentTypeKey);
-      if (this._selectedRole?.alias !== roleAlias || this._selectedDocType?.key !== contentTypeKey) return;
-
-      const byNode = this.#groupByNode(editorNodes);
       this.#updateNode(node.key, {
         expanded: true,
         loading: false,
-        children: children.map((c) => this.#toTreeNodeState(c, byNode)),
+        children: mergeLevels(null, new Map([[null, children]])),
       });
     } catch (err) {
       this.#updateNode(node.key, { loading: false });
@@ -670,372 +490,556 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   }
 
   /**
-   * Immutably updates the node with the given key. Reassigns `_treeNodes` so Lit picks up the
-   * change. Delegates the recursive walk to the shared `updateNode` helper.
-   * @param key The local key of the node to change.
+   * Immutably updates a page in the tree.
+   * @param key The page.
    * @param changes The fields to merge into it.
    */
-  #updateNode(key: string, changes: Partial<TreeNodeState>): void {
-    this._treeNodes = updateNode(this._treeNodes, key, changes);
+  #updateNode(key: string, changes: Partial<StructureTreeNode>): void {
+    if (this._treeNodes) this._treeNodes = updateNode(this._treeNodes, key, changes);
   }
 
-  // ── Permission dialog ───────────────────────────────────────────────────
+  /**
+   * Switches between the whole tree and only the pages with rules. Unsaved changes stay.
+   * @param onlyWithRules Whether to show only the pages with rules.
+   */
+  async #switchView(onlyWithRules: boolean): Promise<void> {
+    if (this._saving || this._switching) {
+      // Puts the toggle back where it was.
+      this.requestUpdate();
+      return;
+    }
+    this._switching = true;
+    this._wantsOnlyWithRules = onlyWithRules;
+    await this.#liveEvents.refresh();
+    // Still the old view if the read failed. What went wrong is on screen through `_error`. Not when another
+    // user group is being loaded meanwhile: that load fetches the view asked for here.
+    if (!this._loading) this._wantsOnlyWithRules = this._onlyWithRules;
+    this._switching = false;
+    this.#rememberSelection();
+  }
+
+  // ── What the editor holds ───────────────────────────────────────────────
 
   /**
-   * Opens the scope dialog for one cell, seeded from the cell's pending value if it has one and
-   * its stored value otherwise.
-   *
-   * What is stored goes along, so that the dialog can tell when somebody else changes it. For a
-   * flagged cell it is left out: the entries held here are from before the other person's write.
-   * @param node The node whose cell was clicked.
+   * The key the server knows a page by.
+   * @param nodeKey The local key.
+   * @returns The same key, but for the whole site.
    */
-  #openPicker(node: TreeNodeState): void {
-    // A save in flight is about to replace what is stored with the user's own edits. A dialog open at
-    // that moment would report them as somebody else's change, and an edit made in it would be thrown
-    // away when the save clears the pending ones.
+  #apiKeyOf(nodeKey: string): string {
+    return nodeKey === SITE ? VIRTUAL_ROOT_NODE_KEY : nodeKey;
+  }
+
+  /**
+   * The key the editor knows a page by; the inverse of `#apiKeyOf`.
+   * @param nodeKey The key as the server gives it.
+   * @returns The local key.
+   */
+  #localKeyOf(nodeKey: string): string {
+    return nodeKey === VIRTUAL_ROOT_NODE_KEY ? SITE : nodeKey;
+  }
+
+  /**
+   * Finds a page in whichever view has loaded it.
+   * @param key The page.
+   * @returns The page, or null when neither view knows it.
+   */
+  #findNode(key: string): StructureNode | null {
+    return findNode(this._treeNodes ?? [], key) ?? this._ruleNodes.find((n) => n.key === key) ?? null;
+  }
+
+  /**
+   * Finds a rule.
+   * @param target What the rule is about.
+   * @returns The rule, or undefined when the editor has none.
+   */
+  #findRule(target: string): TypeRule | undefined {
+    return this._rules.find((rule) => rule.target === target);
+  }
+
+  /**
+   * Whether the editor holds something of the user's for a rule that must not be thrown away.
+   * @param target What the rule is about.
+   * @returns `true` if it has an unsaved change or is flagged.
+   */
+  #holdsWork = (target: string): boolean => this._pendingChanges.has(target) || this._conflicts.has(target);
+
+  /**
+   * The pages that have to be read whatever is on screen: the ones holding unsaved work and the one that is open.
+   * Not the whole site, which is no page.
+   * @returns The keys.
+   */
+  #neededKeys(): Set<string> {
+    const keys = new Set([...this._pendingChanges.keys(), ...this._conflicts].map((target) => parseTargetKey(target).nodeKey));
+    if (this.#openNodeKey) keys.add(this.#openNodeKey);
+    keys.delete(SITE);
+    return keys;
+  }
+
+  /**
+   * Reduces the entries of a rule to what the screen and a comparison care about.
+   * @param entries The entries.
+   * @returns The create entries.
+   */
+  #cellOf(entries: ReadonlyArray<PermissionEntry>): CellEntry[] {
+    return entries
+      .filter((e) => e.verb === CREATE_VERB)
+      .map((e) => ({ state: e.state, scope: e.scope, isPriorityOverride: e.isPriorityOverride }));
+  }
+
+  /**
+   * What the screen shows for a rule: its unsaved value if it has one, otherwise what is stored.
+   * @param rule The rule.
+   * @returns The entries.
+   */
+  #shownCell(rule: TypeRule): ReadonlyArray<CellEntry> {
+    return shownEntries(rule, rule.nodeKey === SITE, this._pendingChanges.get(rule.target) ?? this.#cellOf(rule.entries));
+  }
+
+  /**
+   * The default behaviour of a page, also when it isn't set.
+   * @param nodeKey The local key of the page.
+   * @returns The rule.
+   */
+  #defaultRuleOf(nodeKey: string): TypeRule {
+    return this.#findRule(targetKey(nodeKey, DEFAULT_BEHAVIOUR_KEY))
+      ?? newTypeRule(nodeKey, { key: DEFAULT_BEHAVIOUR_KEY, name: '', icon: null });
+  }
+
+  /**
+   * The rows of a page. The whole site always has one for its default behaviour.
+   * @param nodeKey The local key of the page.
+   * @param unfolded Whether to give all of them.
+   * @returns The rules, and how many page types are folded away.
+   */
+  #rowsOf(nodeKey: string, unfolded = this._unfolded.has(nodeKey)): { rows: TypeRule[]; more: number } {
+    const { rows, more } = rowsOfPage(this._rules, nodeKey, unfolded, this.#holdsWork);
+    if (nodeKey !== SITE || (rows[0] && isDefaultBehaviour(rows[0].contentTypeKey))) return { rows, more };
+    return { rows: [this.#defaultRuleOf(SITE), ...rows], more };
+  }
+
+  /**
+   * Names a rule.
+   * @param rule The rule.
+   * @returns "Default behaviour", or "Only" with the page type.
+   */
+  #labelOf(rule: TypeRule): string {
+    return isDefaultBehaviour(rule.contentTypeKey)
+      ? this.#term('uap_createMenu_default')
+      : this.#term('uap_rulesOnlyType', rule.name);
+  }
+
+  // ── The rules of one page ───────────────────────────────────────────────
+
+  /**
+   * Opens the sidebar with all rules of a page, each starting from its unsaved value if it has one and its stored
+   * value otherwise.
+   * @param nodeKey The local key of the page.
+   * @param target The rule to start at, or null for the first one.
+   * @param added A rule that is only being added now, and so is not among those of the page yet.
+   */
+  #openRules(nodeKey: string, target: string | null = null, added: TypeRule | null = null): void {
+    // A save in flight is about to replace what is stored with the user's own edits. A sidebar open at that
+    // moment would report them as somebody else's change, and an edit made in it would be thrown away when
+    // the save clears the pending ones.
+    const node = nodeKey === SITE ? null : this.#findNode(nodeKey);
+    if (this._saving || !this._selectedRole || (nodeKey !== SITE && !node)) return;
+
+    this.#openNodeKey = nodeKey;
+    const rules = includeAddedRule(
+      [this.#defaultRuleOf(nodeKey), ...this.#rowsOf(nodeKey, true).rows.filter((rule) => !isDefaultBehaviour(rule.contentTypeKey))],
+      added);
+    this.#sidebarRules = new Map(rules.map((rule) => [rule.target, rule]));
+
+    this._sidebar.open({
+      headline: this.#term('uap_createMenu_sidebarHeadline', this._selectedRole.name),
+      nodeName: node?.name ?? this.#term('uap_createMenu_wholeSite'),
+      nodePath: node ? this.#namesAbove(nodeKey) : [],
+      icon: node ? (node.icon ?? TYPE_ICON) : SITE_ICON,
+      isWholeSite: nodeKey === SITE,
+      targets: rules.map((rule) => this.#sidebarTarget(rule)),
+      startTarget: target,
+    });
+  }
+
+  /**
+   * Describes a rule for the sidebar.
+   *
+   * What is stored goes along, so that the sidebar can tell when somebody else changes it. For a flagged rule it is
+   * left out: the entries held here are from before the other person's write.
+   * @param rule The rule.
+   * @returns The rule as the sidebar wants it.
+   */
+  #sidebarTarget(rule: TypeRule): CreateMenuTarget {
+    const isWholeSite = rule.nodeKey === SITE;
+    const isDefault = isDefaultBehaviour(rule.contentTypeKey);
+    const seed: DraftSeed = {
+      verb: CREATE_VERB,
+      layout: isWholeSite ? SITE_LAYOUT : PAGE_LAYOUT,
+      current: this.#shownCell(rule),
+      stored: this._conflicts.has(rule.target) ? undefined : shownEntries(rule, isWholeSite, this.#cellOf(rule.entries)),
+      pending: this._pendingChanges.has(rule.target),
+    };
+    return { target: rule.target, label: this.#labelOf(rule), icon: isDefault ? DEFAULT_ICON : (rule.icon ?? TYPE_ICON), isDefault, seed };
+  }
+
+  /**
+   * Tells the open sidebar what is stored now for every rule of its page. A rule somebody else added appears in it,
+   * and one they removed is reported as having nothing set.
+   * @param fresh Every rule, as just read.
+   */
+  #updateSidebar(fresh: ReadonlyArray<TypeRule>): void {
+    const nodeKey = this.#openNodeKey;
+    if (nodeKey === null) return;
+
+    const rules = fresh.filter((rule) => rule.nodeKey === nodeKey);
+    for (const rule of rules) this.#sidebarRules.set(rule.target, rule);
+    const byDefault = targetKey(nodeKey, DEFAULT_BEHAVIOUR_KEY);
+    const cells = new Map(rules.map((rule) => [rule.target, this.#cellOf(rule.entries)] as const));
+    // Always reported, because what "nothing stored" looks like is different for the whole site.
+    if (!cells.has(byDefault)) cells.set(byDefault, []);
+
+    this._sidebar.updateStored(
+      new Map([...cells].map(([target, entries]) => [
+        target,
+        new Map([[CREATE_VERB, shownEntries({ contentTypeKey: parseTargetKey(target).contentTypeKey ?? '' }, nodeKey === SITE, entries)]]),
+      ])),
+      rules.map((rule) => this.#sidebarTarget(rule)),
+    );
+  }
+
+  /**
+   * Lets the user pick a page type for a new rule, with Umbraco's own picker. Only the types that can be created
+   * somewhere can be picked: a rule for another one would never do anything.
+   * @param nodeKey The local key of the page the rule is for.
+   * @param taken The targets that have a rule there already; their types can't be picked.
+   * @returns The rule, with nothing set unless it turns out to be stored; null when nothing was picked.
+   */
+  async #pickTypeRule(nodeKey: string, taken: ReadonlyArray<string>): Promise<TypeRule | null> {
+    if (this.#picking) return null;
+    this.#picking = true;
+    try {
+      const types = new Map<string, CreateMenuDocumentType>(
+        (await getCreateMenuDocumentTypes()).map((type) => [type.key.toLowerCase(), type]));
+      const picked = await umbOpenModal(this, UMB_DOCUMENT_TYPE_PICKER_MODAL, {
+        data: {
+          hideTreeRoot: true,
+          pickableFilter: (item) => types.get(item.unique.toLowerCase())?.canBeCreated === true
+            && !taken.includes(targetKey(nodeKey, item.unique)),
+        },
+      }).catch(() => undefined);
+      const type = types.get(picked?.selection?.[0]?.toLowerCase() ?? '');
+      return type ? (this.#findRule(targetKey(nodeKey, type.key)) ?? newTypeRule(nodeKey, type)) : null;
+    } catch (err) {
+      this.#notificationContext?.peek('danger', { data: { message: describeError(err) } });
+      return null;
+    } finally {
+      this.#picking = false;
+    }
+  }
+
+  /**
+   * Adds a rule for a page type to the page that is open in the sidebar.
+   * @param e The event, with the rules that are there already.
+   */
+  async #addTypeRule(e: CustomEvent<UapRulesAddDetail>): Promise<void> {
+    const nodeKey = this.#openNodeKey;
+    if (nodeKey === null) return;
+    const rule = await this.#pickTypeRule(nodeKey, e.detail.targets);
+    // Closed meanwhile.
+    if (!rule || this.#openNodeKey !== nodeKey) return;
+    this.#sidebarRules.set(rule.target, rule);
+    this._sidebar.addTarget(this.#sidebarTarget(rule));
+  }
+
+  /** Adds a rule for a page type to the whole site: first the type, then the sidebar. */
+  async #addSiteTypeRule(): Promise<void> {
     if (this._saving) return;
+    const roleAlias = this._selectedRole?.alias;
+    const rule = await this.#pickTypeRule(SITE, this.#rowsOf(SITE, true).rows.map((r) => r.target));
+    // The grid stayed usable meanwhile, and a page was opened. That one goes first.
+    if (!rule || this._selectedRole?.alias !== roleAlias || this.#openNodeKey !== null) return;
+    this.#openRules(SITE, rule.target, rule);
+  }
 
-    this._pickerNode = node;
-    this._pickerIsVirtualRoot = node.key === VIRTUAL_ROOT_LOCAL_KEY;
+  /**
+   * The names of the pages above a page, from whichever view knows them.
+   * @param key The page.
+   * @returns The names, from the top down.
+   */
+  #namesAbove(key: string): string[] {
+    const path = findPath(this._treeNodes ?? [], key);
+    if (path) return path.slice(0, -1).map((n) => n.name);
 
-    const entries = this.#getCellEntries(node);
+    const names: string[] = [];
+    const byKey = new Map(this._ruleNodes.map((n) => [n.key, n]));
+    for (let node = byKey.get(byKey.get(key)?.parentKey ?? ''); node; node = byKey.get(node.parentKey ?? '')) {
+      names.unshift(node.name);
+    }
+    return names;
+  }
 
-    if (this._pickerIsVirtualRoot) {
-      const first = entries[0];
-      this._pickerNodeState = first ? (first.state === 'Allow' ? 'allow' : 'deny') : 'inherit';
-      this._pickerDescState = 'inherit';
-      this._pickerSameAsNode = true;
-      this._pickerNodeIsPriorityOverride = first?.isPriorityOverride === true;
-      this._pickerDescIsPriorityOverride = false;
-    } else {
-      const decomposed = decomposeEntries(entries);
-      this._pickerNodeState = decomposed.nodeState;
-      this._pickerDescState = decomposed.descState;
-      this._pickerSameAsNode = decomposed.sameAsNode;
-      this._pickerNodeIsPriorityOverride = decomposed.nodeIsPriorityOverride;
-      this._pickerDescIsPriorityOverride = decomposed.descIsPriorityOverride;
+  /**
+   * Lets the user pick the page for a new rule with Umbraco's own page picker, then opens it.
+   *
+   * The page can be anywhere in the tree, loaded or not. Marking it as open first makes the refresh read it, along
+   * with the pages above it.
+   */
+  async #addRule(): Promise<void> {
+    if (this._saving) return;
+    const picked = await umbOpenModal(this, UMB_DOCUMENT_PICKER_MODAL, { data: { hideTreeRoot: true } })
+      .catch(() => undefined);
+    const key = picked?.selection?.[0];
+    if (!key) return;
+
+    const roleAlias = this._selectedRole?.alias;
+    this.#openNodeKey = key;
+    await this.#liveEvents.refresh();
+    // The grid stayed usable meanwhile, and another page was opened. That one goes first.
+    if (this.#openNodeKey !== key) return;
+
+    // What is known only counts if that read landed, for the user group it was asked for.
+    const isCurrent = this._selectedRole?.alias === roleAlias && this._refreshPhase !== 'failed'
+      && !this._saving && !this._loading;
+    const isKnown = this.#findNode(key) !== null;
+    if (isKnown && isCurrent) {
+      this.#openRules(key);
+      return;
+    }
+    this.#openNodeKey = null;
+    if (!isKnown && isCurrent) {
+      this.#warn('uap_rulesUnavailable');
+    }
+  }
+
+  /**
+   * Handles `uap-rules-apply` from the sidebar: records every changed rule of the open page as a pending change,
+   * unless it is what is already stored. See {@link judgeApply} for why such a no-op must not be recorded.
+   * @param e The apply event, with per rule the chosen entries and what the sidebar knew to be stored.
+   */
+  #handleRulesApply(e: CustomEvent<UapRulesApplyDetail>): void {
+    const next = new Map(this._pendingChanges);
+    const settled: string[] = [];
+
+    for (const { target, changes: [change] } of e.detail.rules) {
+      const known = this.#sidebarRules.get(target);
+      if (!change || !known) continue;
+      const isWholeSite = known.nodeKey === SITE;
+      const applied = storedEntries(known, isWholeSite, change.entries);
+      const verdict = judgeApply({
+        applied,
+        // Looked up afresh rather than remembered from when the sidebar opened, which may be outdated.
+        baseline: this.#cellOf(this.#findRule(target)?.entries ?? []),
+        stored: change.stored && storedEntries(known, isWholeSite, [...change.stored]),
+        flagged: this._conflicts.has(target),
+      });
+      if (verdict === 'record') {
+        next.set(target, applied);
+        this._rules = includeTypeRule(this._rules, known);
+      } else {
+        next.delete(target);
+      }
+      if (verdict === 'resolve') settled.push(target);
     }
 
-    const flagged = this._conflicts.has(conflictKey(node.key, this._selectedDocType?.key ?? '', VERB));
-    const stored = flagged ? undefined : this.#cellOf(node.entries);
-    void this.updateComplete.then(() => this._scopeDialog.open(stored));
-  }
-
-  /**
-   * Handles `uap-scope-apply` from the shared scope dialog: records the composed entries as the
-   * pending change for the cell that opened it, unless they are what is already stored. See
-   * {@link judgeApply} for why such a no-op must not be recorded.
-   * @param e The apply event carrying the composed entries and what the dialog knew to be stored.
-   */
-  #handleScopeApply(e: CustomEvent<UapScopeApplyDetail>): void {
-    if (!this._pickerNode) return;
-    const nodeKey = this._pickerNode.key;
-    const cell = conflictKey(nodeKey, this._selectedDocType?.key ?? '', VERB);
-    const { entries, stored } = e.detail;
-    const verdict = judgeApply({
-      applied: entries,
-      // Looked up afresh rather than read off the node the dialog opened on, which may be outdated.
-      baseline: this.#cellOf(this.#findNode(nodeKey)?.entries ?? []),
-      stored,
-      flagged: this._conflicts.has(cell),
-    });
-
-    const next = new Map(this._pendingChanges);
-    if (verdict === 'record') next.set(nodeKey, entries);
-    else next.delete(nodeKey);
     this._pendingChanges = next;
-
-    if (verdict === 'resolve') this.#resolveFlag(cell);
-  }
-
-  /**
-   * Takes the flag off one cell, after the user settled on the value that is stored, and re-reads the
-   * server. The re-read is needed for the reason given on `#loadStoredForConflicts`: the cell's
-   * baseline and its concurrency stamp were held back while it was flagged.
-   * @param cell The flag's key.
-   */
-  #resolveFlag(cell: string): void {
-    const next = new Set(this._conflicts);
-    next.delete(cell);
-    this._conflicts = next;
-    void this.#liveEvents.refresh();
+    if (settled.length > 0) {
+      // Re-read, because the baseline and the stamp of a flagged rule were held back. See `#loadStoredForConflicts`.
+      this._conflicts = new Set([...this._conflicts].filter((target) => !settled.includes(target)));
+      void this.#liveEvents.refresh();
+    }
   }
 
   // ── Live reconciliation ─────────────────────────────────────────────────
 
   /**
-   * Refetches the stored values and works out, node by node, what a live change means for an
-   * editor holding unsaved work.
+   * Reads the server again and works out, rule by rule, what a live change means for an editor holding unsaved work.
    *
-   * The decision itself is delegated to the pure, unit-tested `reconcileNode`, with a single verb
-   * (`VERB`) standing in for the verb dimension the node Permissions Editor iterates over. There
-   * is one request to make: `getDocTypePermissionsForEditor` answers for the whole (user group,
-   * document type) pair whatever the tree depth, so there is no "not fetched this pass" gap to
-   * skip around. A node absent from the response has nothing stored, and reconciles against an
-   * empty cell like any other value.
+   * The decision itself is up to the pure `reconcileNode`. A rule the user has not touched takes the server's value
+   * silently. One where both sides moved is flagged, and nothing else happens to it: the pending changes are only
+   * ever replaced by an explicit choice. Its entries and stamp stay what they were, or the next pass would read it
+   * as unchanged and the next save would be accepted.
    *
-   * What is written back is always `reconcileNode`'s `nextBase`, never the raw server response: a
-   * conflicted verb must keep the entries it had, or the next pass would read it as unchanged and
-   * the flag would silently stop meaning anything. A node that is flagged keeps its stamp for the
-   * same reason.
-   *
-   * Where the verdict is that the server moved and the user's pending entry is just the value that
-   * was loaded, the entry is dropped along with adopting the server's value. Adopting a value
-   * while a pending entry still says otherwise would leave the grid, and the next save, showing the
-   * old value under the new stamp - a silent revert of the other person's write.
-   *
-   * Cancellable and selection-guarded like the other loaders in this file: the fetch is assigned
-   * to `#loadAbortController`, and the selected user group and document type are captured once up
-   * front and checked again after the one await this method makes. Without that, switching either
-   * selection mid-fetch would let a response for the *new* pair land on the *old* pair's tree and
-   * conflict state.
-   * @returns A promise that resolves when the pass is done and rejects if the fetch failed, so
-   * the refresh control does not claim the data was updated.
+   * Cancellable like `#load`, and the user group is checked again after the awaits: an answer for another group must
+   * not land here.
+   * @returns A promise that rejects if the read failed, so that the refresh control does not claim that the data was
+   * updated.
    */
   async #reconcileWithServer(): Promise<void> {
-    if (!this._selectedRole || !this._selectedDocType) return;
-    // No tree while loading: the load that builds it is still in flight, and going on would abort it. No tree
-    // otherwise: the last load failed, and refreshing is how to get out of that.
-    if (this._treeNodes.length === 0) {
+    if (!this._selectedRole) return;
+    // Nothing loaded: the load is still in flight, and going on would abort it. Or it failed, and refreshing is how
+    // to get out of that.
+    if (this._treeNodes === null) {
       if (this._loading) return;
-      await this.#loadTree();
-      // Rethrown so the refresh control does not claim the data was updated.
+      await this.#load();
       if (this._error) throw new Error(this._error);
       return;
     }
     const roleAlias = this._selectedRole.alias;
-    const contentTypeKey = this._selectedDocType.key;
 
     this.#loadAbortController?.abort();
     const controller = new AbortController();
     this.#loadAbortController = controller;
 
-    /** Whether this pass has been overtaken by a selection change, a newer load or the editor's own save. */
-    const superseded = (): boolean =>
-      controller.signal.aborted ||
-      this._selectedRole?.alias !== roleAlias ||
-      this._selectedDocType?.key !== contentTypeKey ||
-      this._saving;
-
     try {
-      const editorNodes = await getDocTypePermissionsForEditor(roleAlias, contentTypeKey, controller.signal);
-      // `_saving` too: a read that finished after the save began may predate its write, and would
-      // be reconciled against as if it were somebody else's change.
-      if (superseded()) return;
+      const fresh = await this.#read(roleAlias, controller.signal);
+      // Work on a rule that isn't stored: it is new, somebody removed it, or its document type was deleted.
+      const stored = new Set(fresh.rules.map((rule) => rule.target));
+      const types = this._rules.some((rule) => !stored.has(rule.target) && this.#holdsWork(rule.target))
+        ? await getDocTypes(controller.signal)
+        : null;
+      // `_saving` too: a read that finished after the save began may predate its write, and would be reconciled
+      // against as if it were somebody else's change.
+      if (controller.signal.aborted || this._selectedRole?.alias !== roleAlias || this._saving) return;
 
-      const fresh = this.#groupByNode(editorNodes);
-      // Starts from what is already flagged and only ever grows: a flag is removed by the user
-      // acting on it, never by a later pass that happens to read the cell as unchanged.
+      if (types) this.#dropWorkOnDeletedTypes(types);
+      this.#dropWorkOnGonePages(fresh.asked, fresh.present);
+
+      // A failure before this one, if any, has been made up for.
+      this._error = null;
+      this.#rulesOf = roleAlias;
+      if (fresh.ruleNodes) this._ruleNodes = this.#adoptRuleNodes(fresh.ruleNodes);
+      this._treeNodes = mergeLevels(this._treeNodes, fresh.levels);
+      this._onlyWithRules = fresh.ruleNodes !== null;
+
+      // The open sidebar has to hear about changes to its own page: the baselines adopted below would otherwise
+      // make overwriting one look like an ordinary edit.
+      this.#updateSidebar(fresh.rules);
+
       const conflicts = new Set(this._conflicts);
-      const stalePending = new Set<string>();
-
-      for (const node of this.#flattenNodes(this._treeNodes)) {
-        const apiKey = node.key === VIRTUAL_ROOT_LOCAL_KEY ? VIRTUAL_ROOT_NODE_KEY : node.key;
-        const theirsForNode = fresh.get(apiKey) ?? EMPTY_BUCKET;
-        const pendingForNode = this._pendingChanges.get(node.key);
-
-        const baseCell = this.#cellOf(node.entries);
-        const theirsCell = this.#cellOf(theirsForNode.entries);
-        const pendingCell: CellEntry[] | undefined = pendingForNode?.map((p) => ({
-          state: p.state,
-          scope: p.scope,
-          isPriorityOverride: p.isPriorityOverride,
-        }));
-
-        // The open scope dialog has to hear about a change to its own cell: the baseline adopted below
-        // would otherwise make overwriting it look like an ordinary edit.
-        if (node.key === this._pickerNode?.key) this._scopeDialog.updateStored(theirsCell);
-
-        const base = new Map<string, ReadonlyArray<CellEntry>>([[VERB, baseCell]]);
-        const theirs = new Map<string, ReadonlyArray<CellEntry>>([[VERB, theirsCell]]);
-        const pending = pendingCell ? new Map<string, ReadonlyArray<CellEntry>>([[VERB, pendingCell]]) : undefined;
-
-        const flagKey = conflictKey(node.key, contentTypeKey, VERB);
-        const alreadyFlagged = new Set<string>(this._conflicts.has(flagKey) ? [VERB] : []);
-
-        const result = reconcileNode({ base, pending, theirs, conflicted: alreadyFlagged });
-        for (const verb of result.conflictedVerbs) {
-          conflicts.add(conflictKey(node.key, contentTypeKey, verb));
-        }
-        // A flagged cell keeps its pending entry whatever else is true of it: that is a decision
-        // for the user. Only an entry the verdict says is not an edit at all is dropped.
-        if (pendingCell && !result.conflictedVerbs.includes(VERB) && isStalePending(baseCell, pendingCell, theirsCell)) {
-          stalePending.add(node.key);
-        }
-
-        // Rebuilt from the per-verb merge: a conflicted verb keeps the entries it had before this
-        // event, a clean verb takes the fresh ones.
-        const mergedEntries = this.#entriesFromNextBase(apiKey, roleAlias, result.nextBase, theirsForNode.entries);
-
-        // A node with a flagged verb keeps the stamp it has. Adopting the server's would let the
-        // next save for that node sail through the concurrency check on a value nobody has agreed
-        // to overwrite. Nothing remembers the stamp that was skipped: resolving the conflict
-        // re-reads the server (see `#loadStoredForConflicts`), which supplies a current one.
-        if (result.adoptStamp) {
-          this.#updateNode(node.key, { entries: mergedEntries, stamp: theirsForNode.stamp });
-        } else {
-          this.#updateNode(node.key, { entries: mergedEntries });
-        }
-      }
-
-      if (superseded()) return;
-
-      if (stalePending.size > 0) {
-        const next = new Map(this._pendingChanges);
-        for (const key of stalePending) next.delete(key);
-        this._pendingChanges = next;
-      }
+      const byTarget = new Map(fresh.rules.map((rule) => [rule.target, rule]));
+      this._rules = adoptTypeRules(fresh.rules, this._rules, this.#holdsWork)
+        .map((rule) => this.#reconcileRule(rule, byTarget.get(rule.target), conflicts));
       this.#adoptConflicts(conflicts);
     } catch (err) {
       if (controller.signal.aborted) return;
       this._error = describeError(err);
-      // Still loading means this pass cut off a selection change, which had already emptied the
-      // entries (see `#reloadEntries`). There are no unsaved changes to lose at that point.
-      if (this._loading) this._treeNodes = [];
+      // This pass took over from a load that was replacing what is on screen: another group's rules, or those from
+      // before a save. Better no grid.
+      if (this._loading || this.#rulesOf !== roleAlias) this.#clearGrid();
       // Rethrown so the refresh control does not claim the data was updated.
       throw err;
     } finally {
-      // This pass aborted whatever load was running when it started, and that load's own `finally`
-      // skips clearing the loader for exactly that reason, so it has to be cleared here.
+      // This pass aborted whatever load was running when it started, and that load's own `finally` skips clearing
+      // the loader for exactly that reason, so it has to be cleared here.
       if (!controller.signal.aborted) this._loading = false;
     }
   }
 
   /**
-   * Adopts the flagged-cell set a reconcile pass just computed, without disturbing what is
-   * already on screen. The set is a superset of the previous one by construction (flags are
-   * sticky), so this only ever adds.
-   *
-   * A pass that finds exactly the cells already flagged leaves the state alone: swapping in an
-   * equal set would re-render the grid and, worse, bring back a banner the person had dismissed
-   * for those very cells. The banner returns only when a pass flags a cell that was not flagged
-   * before, which is genuinely new news.
-   * @param next The previous flags plus any this pass found, keyed `nodeKey|contentTypeKey|verb`.
+   * Compares a rule the editor holds with what is stored for it now, and takes over what is not in dispute.
+   * @param rule The rule as the editor holds it, from before this read.
+   * @param stored The rule as it is stored now. Every rule was read, so one that isn't there has nothing stored.
+   * @param conflicts The flagged rules, to which this one is added when it is in dispute.
+   * @returns The rule to hold from now on.
    */
-  #adoptConflicts(next: Set<string>): void {
-    const previous = this._conflicts;
-    const unchanged = next.size === previous.size && [...next].every((c) => previous.has(c));
-    if (unchanged) return;
-    if ([...next].some((c) => !previous.has(c))) this._bannerDismissed = false;
+  #reconcileRule(rule: TypeRule, stored: TypeRule | undefined, conflicts: Set<string>): TypeRule {
+    const theirs = stored ?? { ...newTypeRule(rule.nodeKey, { key: rule.contentTypeKey, name: rule.name, icon: rule.icon }) };
+    const pending = this._pendingChanges.get(rule.target);
+    const { conflictedVerbs, adoptStamp } = reconcileNode({
+      base: new Map([[CREATE_VERB, this.#cellOf(rule.entries)]]),
+      pending: pending ? new Map([[CREATE_VERB, pending]]) : undefined,
+      theirs: new Map([[CREATE_VERB, this.#cellOf(theirs.entries)]]),
+      conflicted: new Set(this._conflicts.has(rule.target) ? [CREATE_VERB] : []),
+    });
+    if (conflictedVerbs.length > 0) conflicts.add(rule.target);
+
+    // A flagged rule keeps the entries and the stamp it has. Taking over the stamp would let the next save through
+    // on a value nobody has agreed to overwrite.
+    return adoptStamp ? { ...rule, entries: theirs.entries, stamp: theirs.stamp } : rule;
+  }
+
+  /**
+   * Lets go of unsaved work on a rule for a document type that was deleted, and says so. It can't be saved any more.
+   * @param types The document types there are.
+   */
+  #dropWorkOnDeletedTypes(types: ReadonlyArray<{ key: string }>): void {
+    const gone = workOnDeletedTypes(this._rules, types.map((type) => type.key), this.#holdsWork);
+    this.#dropWork(gone);
+    for (const name of new Set(gone.map((rule) => rule.name))) this.#warn('uap_rulesTypeGone', name);
+  }
+
+  /**
+   * Lets go of unsaved work on a page that was deleted, and says so. Its row goes with the page, so the user couldn't
+   * undo the change any more, while the server would refuse everything else in the save along with it. A sidebar that
+   * is open on the page closes, for the same reason.
+   * @param asked The pages the server was asked for.
+   * @param present The pages it gave.
+   */
+  #dropWorkOnGonePages(asked: ReadonlyArray<string>, present: ReadonlyArray<string>): void {
+    const gone = workOnGonePages(this._rules, asked, present, this.#holdsWork);
+    const nameOf = (nodeKey: string): string => this.#findNode(nodeKey)?.name ?? nodeKey;
+    const names = new Set(gone.map((rule) => nameOf(rule.nodeKey)));
+
+    const open = this.#openNodeKey;
+    if (open !== null && open !== SITE && this._sidebar.isOpen && asked.includes(open) && !present.includes(open)) {
+      if (this._sidebar.hasUnappliedChoices) names.add(nameOf(open));
+      else this.#warn('uap_rulesUnavailable');
+      this.#openNodeKey = null;
+      this._sidebar.discard();
+    }
+    this.#dropWork(gone);
+    for (const name of names) this.#warn('uap_createMenu_pageGone', name);
+  }
+
+  /**
+   * Forgets the unsaved work on rules, and the rules themselves.
+   * @param rules The rules.
+   */
+  #dropWork(rules: ReadonlyArray<TypeRule>): void {
+    if (rules.length === 0) return;
+    const targets = new Set(rules.map((rule) => rule.target));
+    this._pendingChanges = new Map([...this._pendingChanges].filter(([target]) => !targets.has(target)));
+    this._conflicts = new Set([...this._conflicts].filter((target) => !targets.has(target)));
+    this._rules = this._rules.filter((rule) => !targets.has(rule.target));
+  }
+
+  /**
+   * Shows a warning.
+   * @param key The localization key.
+   * @param args What goes in the text.
+   */
+  #warn(key: string, ...args: unknown[]): void {
+    this.#notificationContext?.peek('warning', { data: { message: this.#term(key, ...args) } });
+  }
+
+  /**
+   * Adopts the flags a reconcile pass just computed. It is a superset of the previous ones (flags are sticky).
+   *
+   * A pass that finds nothing new leaves the state alone: swapping in an equal set would bring back a banner the
+   * person had dismissed for those very rules.
+   * @param next The previous flags plus any this pass found.
+   */
+  #adoptConflicts(next: ReadonlySet<string>): void {
+    if ([...next].every((target) => this._conflicts.has(target))) return;
+    this._bannerDismissed = false;
     this._conflicts = next;
   }
 
   /**
-   * Flattens a per-verb `nextBase` merge (as `reconcileNode` returns it) back into the flat
-   * entry list `TreeNodeState.entries` holds. The synthesised `id` is display-only, the same
-   * convention the node Permissions Editor uses when it fabricates entries client-side.
-   *
-   * Entries for verbs `nextBase` does not cover are carried over from the fresh read rather than
-   * dropped. `nextBase` only knows `VERB`, and a save rebuilds a node's whole entry list from
-   * `node.entries`, so an entry lost here would be deleted from the server by the next save of a
-   * node the user never touched that verb on.
-   * @param nodeKey The API node key (real key, or `VIRTUAL_ROOT_NODE_KEY`).
-   * @param roleAlias The user group these entries belong to.
-   * @param nextBase The per-verb entries to flatten.
-   * @param freshEntries The node's freshly-read entries, the source for verbs `nextBase` lacks.
-   * @returns The flat entry list.
+   * Takes over a fresh list of the pages with rules, without losing a page the editor can't do without.
+   * @param fresh The pages as just read.
+   * @returns The new list.
    */
-  #entriesFromNextBase(
-    nodeKey: string,
-    roleAlias: string,
-    nextBase: ReadonlyMap<string, ReadonlyArray<CellEntry>>,
-    freshEntries: ReadonlyArray<PermissionEntry>,
-  ): PermissionEntry[] {
-    const result: PermissionEntry[] = [];
-    for (const [verb, cellEntries] of nextBase) {
-      for (const e of cellEntries) {
-        result.push({
-          id: `${nodeKey}-${verb}-${result.length}`,
-          nodeKey,
-          roleAlias,
-          verb,
-          state: e.state,
-          scope: e.scope,
-          isPriorityOverride: e.isPriorityOverride,
-        });
-      }
-    }
-    for (const e of freshEntries) {
-      if (!nextBase.has(e.verb)) result.push(e);
-    }
-    return result;
+  #adoptRuleNodes(fresh: CreateRuleTreeNode[]): ReadonlyArray<CreateRuleTreeNode> {
+    const needed = this.#neededKeys();
+    // A page that is only in the tree so far, with the way to it, in the shape of this list.
+    const fromTree = [...needed].flatMap((key) =>
+      (findPath(this._treeNodes ?? [], key) ?? []).map(({ key: k, name, icon, hasChildren }, i, path) =>
+        ({ key: k, name, icon, hasChildren, parentKey: path[i - 1]?.key ?? null })));
+    const listed = new Set(this._ruleNodes.map((n) => n.key));
+    return retainNodes(fresh, [...this._ruleNodes, ...fromTree.filter((n) => !listed.has(n.key))], needed);
   }
 
   /**
-   * Reduces a node's stored entries to the fields a comparison cares about. Filters to `VERB`
-   * because the stored list carries every verb stored for the triple, and only this editor's
-   * verb is a cell here.
-   * @param entries The node's entries.
-   * @returns The cell's entries.
-   */
-  #cellOf(entries: ReadonlyArray<PermissionEntry>): CellEntry[] {
-    return entries
-      .filter((e) => e.verb === VERB)
-      .map((e) => ({ state: e.state, scope: e.scope, isPriorityOverride: e.isPriorityOverride }));
-  }
-
-  /**
-   * Walks the loaded tree depth-first.
+   * Resolves every flagged rule to its stored value, keeping every other pending change, then reads the server again
+   * so that the grid actually shows it.
    *
-   * Recursive and private: the return type is annotated explicitly, otherwise TypeScript infers
-   * `any` for a recursive private method (CLAUDE.md #4).
-   * @param nodes The nodes to walk.
-   * @returns Every loaded node, parents before children.
-   */
-  #flattenNodes(nodes: TreeNodeState[]): TreeNodeState[] {
-    const out: TreeNodeState[] = [];
-    for (const node of nodes) {
-      out.push(node);
-      if (node.children?.length) out.push(...this.#flattenNodes(node.children));
-    }
-    return out;
-  }
-
-  /**
-   * Resolves every currently-flagged cell to its stored value, keeping every other pending
-   * change untouched, then re-reads the server so the grid actually shows that stored value.
-   *
-   * Scoped to the flagged cells on purpose. Discarding everything would be simpler and would
-   * throw away edits elsewhere in the tree that nobody is contesting - which is the outcome this
-   * whole feature exists to avoid. With one verb, a flagged cell and its node's pending change
-   * coincide, so resolving the cell is dropping that node's pending entry.
-   *
-   * THE RE-READ IS NOT OPTIONAL - do not remove it as a redundant round trip. A conflicted verb's
-   * baseline is deliberately frozen (see `reconcileNode`): `node.entries` still holds the value
-   * from *before* the other person's write, and the node's stamp was held back to match. Dropping
-   * the pending change only removes the user's edit; it does not make the entries current. Without
-   * the re-read the cell keeps showing the pre-conflict value, and - if anything were to advance
-   * the stamp without the entries - `#saveChanges`, which builds its request from `node.entries`
-   * plus pending changes, would send that stale value under a stamp the server accepts. The other
-   * person's change would be silently reverted: no 409, no dialog, nothing to notice.
-   *
-   * The re-read fetches entries and stamp in the same response, so they cannot disagree. It goes
-   * through the live-event controller, exactly as the manual refresh control does, which runs
-   * `#reconcileWithServer`. That matters: a plain reload replaces every node's baseline, and for a
-   * cell the user is still editing that would quietly absorb somebody else's write that had landed
-   * but not yet been reconciled - the pending change would then overwrite it under a fresh stamp.
-   * Reconciling compares first and only adopts what is not in dispute. It also queues behind any
-   * run already in flight instead of aborting it.
-   *
-   * Until that read lands, the nodes still hold their old stamp, so a save made in the meantime is
-   * refused by the server rather than written stale.
-   *
-   * Used for both the banner's "Load stored values" and the save-time conflict dialog's, so the
-   * two cannot end in different states.
+   * The re-read is not optional: the entries and the stamp of a flagged rule are from before the other person's
+   * write. Until it lands the rule still has its old stamp, so a save in the meantime is refused rather than written
+   * stale. Used for both the banner and the dialog, so that the two cannot end in different states.
    */
   #loadStoredForConflicts(): void {
-    const next = new Map(this._pendingChanges);
-    const currentContentTypeKey = this._selectedDocType?.key.toLowerCase();
-
-    for (const cell of this._conflicts) {
-      const { nodeKey, contentTypeKey, verb } = parseConflictKey(cell);
-      // A flag for another document type cannot name a cell of the tree on screen. Flags are reset
-      // whenever the selection changes, so this is defence against a future path forgetting to.
-      if (contentTypeKey !== currentContentTypeKey || verb !== VERB) continue;
-      next.delete(nodeKey);
-    }
-
-    this._pendingChanges = next;
+    this._pendingChanges = new Map([...this._pendingChanges].filter(([target]) => !this._conflicts.has(target)));
     this.#resetLiveState();
     void this.#liveEvents.refresh();
   }
@@ -1043,133 +1047,77 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
   // ── Save ─────────────────────────────────────────────────────────────────
 
   /**
-   * Writes every pending change in one all-or-nothing request, and stops to ask if the stored
-   * values moved since this editor read them.
-   *
-   * One request rather than a loop of one save per node: a rejection partway through a loop would
-   * leave some nodes written and some not, with nothing afterwards able to tell which.
-   *
-   * Each request node names the full triple - node, user group and document type - and carries the
-   * stamp of *that* triple's entries as read from `getDocTypePermissionsForEditor`. The stamp on
-   * the tree node is that one and never the content stamp the content tree endpoint first
-   * supplied (see {@link UapDocTypePermissionsEditorRootElement.#toTreeNodeState}).
-   * @param force Whether to write through a stale stamp. Only true after the user has confirmed
-   * via the conflict dialog, and the dialog's overwrite handler is the only caller that passes it.
+   * Writes every pending change in one all-or-nothing request, and stops to ask if what is stored changed since this
+   * editor read it.
+   * @param force Whether to write through a stale stamp. Only true after the user has confirmed in the dialog.
    */
   async #saveChanges(force = false): Promise<void> {
-    if (!this._pendingChanges.size || !this._selectedRole || !this._selectedDocType || this._saving) return;
-    this._saving = true;
+    if (!this._pendingChanges.size || !this._selectedRole || this._saving) return;
     const roleAlias = this._selectedRole.alias;
-    const contentTypeKey = this._selectedDocType.key;
+    this._saving = true;
 
     try {
-      const nodes: BatchSaveDocTypeNode[] = [];
+      // One document type or page that is gone would get the whole save refused.
+      const pages = [...this.#neededKeys()];
+      const [types, present] = await Promise.all([
+        getDocTypes(),
+        pages.length > 0 ? getNodesWithCreateRules(roleAlias, pages) : [],
+      ]);
+      this.#dropWorkOnDeletedTypes(types);
+      this.#dropWorkOnGonePages(pages, present.map((node) => node.key));
+      if (this._pendingChanges.size === 0) return;
 
-      for (const [nodeKey, pending] of this._pendingChanges) {
-        const node = this.#findNode(nodeKey);
-        if (!node) continue;
-
-        // The server replaces the whole triple, every verb, so the request is built from what is
-        // stored plus this editor's one change. Entries for other verbs are carried through
-        // untouched: leaving them out would delete them from the server.
-        const others = node.entries
-          .filter((e) => e.verb !== VERB)
-          .map((e) => ({ verb: e.verb, state: e.state, scope: e.scope, isPriorityOverride: e.isPriorityOverride }));
-        const mine = pending.map((p) => ({
-          verb: VERB,
-          state: p.state,
-          scope: p.scope,
-          isPriorityOverride: p.isPriorityOverride,
-        }));
-
-        // Two different things look like "no stamp", and only one of them may skip the check.
-        // A node with nothing stored has a real stamp (the empty-set one, see `EMPTY_BUCKET`), and
-        // is checked like any other. An empty string is a genuinely absent stamp - the server sent
-        // none - and sending it as `''` would compare as a value that never matches, so it is
-        // omitted and the server skips the check for that node.
-        nodes.push({
-          nodeKey: nodeKey === VIRTUAL_ROOT_LOCAL_KEY ? VIRTUAL_ROOT_NODE_KEY : nodeKey,
-          roleAlias,
-          contentTypeKey,
-          entries: [...others, ...mine],
-          expectedStamp: node.stamp === '' ? undefined : node.stamp,
-        });
-      }
-
+      const nodes = [...this._pendingChanges].flatMap(([target, entries]) => {
+        const rule = this.#findRule(target);
+        return rule ? [toSaveNode(rule, this.#apiKeyOf(rule.nodeKey), roleAlias, entries)] : [];
+      });
       const result = await saveDocTypePermissionsBatch(nodes, force);
-
       if (!result.ok) {
-        // Not an error path. A conflict is the answer this feature exists to produce, and what
-        // happens next is the user's decision, not this method's.
+        // Not an error path: what happens next is the user's decision.
         this.#openConflictDialog(result.conflicts);
         return;
       }
 
-      // Adopt the stamps the server just handed back before reloading, so the nodes this save
-      // touched are immediately correct even though the reload below re-derives the same thing.
-      // Keyed by the full triple: a stamp for another user group or document type is not this
-      // tree's, and is skipped.
-      for (const [key, stamp] of result.stamps) {
-        const [savedNodeKey, savedRoleAlias, savedContentTypeKey] = key.split('|');
-        if (savedRoleAlias !== roleAlias || savedContentTypeKey?.toLowerCase() !== contentTypeKey.toLowerCase()) continue;
-        const localKey = savedNodeKey === VIRTUAL_ROOT_NODE_KEY ? VIRTUAL_ROOT_LOCAL_KEY : savedNodeKey!;
-        this.#updateNode(localKey, { stamp });
-      }
-
-      await this.#reloadEntries();
+      await this.#load();
       this._pendingChanges = new Map();
       this.#resetLiveState();
-      this.#notificationContext?.peek('positive', { data: { message: this.#localize.term('uap_permissionsSaved') } });
+      clearEffectivePermissionCache();
+      this.#notificationContext?.peek('positive', { data: { message: this.#term('uap_permissionsSaved') } });
     } catch (err) {
-      this.#notificationContext?.peek('danger', { data: { message: this.#localize.term('uap_saveFailed', describeError(err)) } });
+      this.#notificationContext?.peek('danger', { data: { message: this.#term('uap_saveFailed', describeError(err)) } });
     } finally {
       this._saving = false;
     }
   }
 
   /**
-   * Turns the server's triple-level conflict list into per-node lines for the confirmation
-   * dialog, flags the same cells on the grid, and opens the dialog.
+   * Turns the server's list of conflicts into lines for the confirmation dialog, flags the same rules on the grid,
+   * and opens the dialog.
    *
-   * The server names each conflict by node, user group and document type. A conflict for a pair
-   * other than the one on screen (the selection changed while the save was in flight) describes a
-   * tree that is no longer here, and is ignored rather than written into this one.
-   *
-   * The affected nodes' entries are advanced to what the server just reported, but their stamp is
-   * left alone, exactly as for a live-detected conflict - `#loadStoredForConflicts` resolves both
-   * the same way, by re-reading the server rather than trusting either half of what is held here.
-   * The advanced entries are what keeps a confirmed overwrite from reverting the node's other
-   * verbs; the flags set here are sticky, so the advanced baseline cannot make a later pass read
-   * the cell as clean.
-   * @param conflicts The conflicting triples the server refused to overwrite.
+   * The entries of those rules are advanced to what the server just reported, so that a confirmed overwrite does not
+   * revert what another package stored next to them. Their stamp is left alone, exactly as for a conflict that was
+   * noticed live. The flags are sticky, so the advanced entries can't make a later pass read the rule as unchanged.
+   * @param conflicts The rules the server refused to overwrite.
    */
   #openConflictDialog(conflicts: BatchSaveDocTypeConflict[]): void {
     const lines: UapConflictLine[] = [];
     const flagged = new Set(this._conflicts);
-    const verbName = this.#localize.term('uap_docTypePermissions_verbInsert');
-    const roleAlias = this._selectedRole?.alias;
-    const currentContentTypeKey = this._selectedDocType?.key.toLowerCase();
 
     for (const conflict of conflicts) {
-      if (conflict.roleAlias !== roleAlias || conflict.contentTypeKey.toLowerCase() !== currentContentTypeKey) continue;
+      const nodeKey = this.#localKeyOf(conflict.nodeKey);
+      const rule = this.#findRule(targetKey(nodeKey, conflict.contentTypeKey));
+      const pending = rule && this._pendingChanges.get(rule.target);
+      if (!rule || !pending) continue;
 
-      const localKey = conflict.nodeKey === VIRTUAL_ROOT_NODE_KEY ? VIRTUAL_ROOT_LOCAL_KEY : conflict.nodeKey;
-      const isVirtualRoot = localKey === VIRTUAL_ROOT_LOCAL_KEY;
-      const nodeName = isVirtualRoot
-        ? this.#localize.term('uap_contentRoot')
-        : (this.#findNode(localKey)?.name ?? localKey);
-
-      this.#updateNode(localKey, { entries: this.#toPermissionEntries(conflict.currentEntries) });
-
-      const pending = this._pendingChanges.get(localKey);
-      if (!pending) continue;
-
-      flagged.add(conflictKey(localKey, conflict.contentTypeKey, VERB));
+      const { entries } = toTypeRule({ ...rule, nodeKey: conflict.nodeKey, entries: conflict.currentEntries }, nodeKey);
+      this._rules = this._rules.map((r) => (r.target === rule.target ? { ...r, entries } : r));
+      flagged.add(rule.target);
+      const nodeName = nodeKey === SITE ? this.#term('uap_createMenu_wholeSite') : (this.#findNode(nodeKey)?.name ?? nodeKey);
       lines.push({
-        nodeName,
-        verbName,
-        stored: this.#describeCell(conflict.currentEntries.filter((e) => e.verb === VERB), isVirtualRoot),
-        mine: this.#describeCell(pending, isVirtualRoot),
+        nodeName: `${nodeName} · ${this.#labelOf(rule)}`,
+        verbName: this.#term('uap_createMenu_column'),
+        stored: this.#describe(rule, this.#cellOf(entries)),
+        mine: this.#describe(rule, pending),
       });
     }
 
@@ -1178,167 +1126,170 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
     this._conflictDialog.open();
   }
 
-  /** Closes the save-time conflict dialog without changing anything. */
-  #closeConflictDialog(): void {
-    this._conflictDialog.close();
-  }
-
   /**
-   * Renders a set of stored/pending entries as the short human-readable phrase the conflict
-   * dialog shows for "stored" and "yours" - the same phrasing `uap-permission-scope-dialog` uses
-   * for its live preview, reused here so every surface describes a cell the same way.
-   * @param entries The cell's entries.
-   * @param isVirtualRoot Whether the cell belongs to the virtual root, which has no descendant side.
-   * @returns The localized description.
+   * Says what a rule does, for the conflict dialog.
+   * @param rule The rule.
+   * @param entries Its entries, stored or not saved yet.
+   * @returns The sentence.
    */
-  #describeCell(
-    entries: ReadonlyArray<{ state: PermissionState; scope: PermissionScope; isPriorityOverride: boolean }>,
-    isVirtualRoot: boolean,
-  ): string {
-    const stateLabel = (s: 'allow' | 'deny'): string =>
-      s === 'allow' ? this.#localize.term('uap_allow') : this.#localize.term('uap_deny');
-
-    // Read the same way `#openPicker` reads it: the virtual root is one entry, whatever its scope.
-    if (isVirtualRoot) {
-      const first = entries[0];
-      return first
-        ? this.#localize.term('uap_previewVirtualSet', stateLabel(first.state === 'Allow' ? 'allow' : 'deny'))
-        : this.#localize.term('uap_previewVirtualInherit');
-    }
-
-    const d = decomposeEntries(entries);
-    const nodeState = d.nodeState;
-    const descState = d.descState;
-
-    if (nodeState === 'inherit' && descState === 'inherit') {
-      return this.#localize.term('uap_previewBothInherit');
-    }
-    // Neither side is 'inherit' from here on: the both-inherit case returned above, and
-    // `sameAsNode` (nodeState === descState) together with that rules it out for this branch.
-    if (d.sameAsNode) {
-      return this.#localize.term('uap_previewUniform', stateLabel(nodeState as 'allow' | 'deny'));
-    }
-    if (nodeState !== 'inherit' && descState === 'inherit') {
-      return this.#localize.term('uap_previewNodeOnly', stateLabel(nodeState));
-    }
-    if (nodeState === 'inherit' && descState !== 'inherit') {
-      return this.#localize.term('uap_previewDescOnly', stateLabel(descState));
-    }
-    return this.#localize.term(
-      'uap_previewSplit',
-      stateLabel(nodeState as 'allow' | 'deny'),
-      stateLabel(descState as 'allow' | 'deny'),
-    );
+  #describe(rule: TypeRule, entries: ReadonlyArray<CellEntry>): string {
+    const isWholeSite = rule.nodeKey === SITE;
+    const layout = isWholeSite ? SITE_LAYOUT : PAGE_LAYOUT;
+    return describeScopeState(
+      scopeStateFromEntries(shownEntries(rule, isWholeSite, entries), layout), layout, wordedFor('create', this.#term));
   }
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
+  // ── Rendering ─────────────────────────────────────────────────────────────
 
-  /**
-   * Recursive lookup wrapper using the shared `findNode` helper.
-   * @param key The local key of the node to find.
-   * @returns The node, or `null` when it is not in the loaded tree.
-   */
-  #findNode(key: string): TreeNodeState | null {
-    return findNode(this._treeNodes, key);
-  }
-
-  /**
-   * The entries a cell should currently display: its pending value if it has one, otherwise the
-   * stored entries for this editor's verb. Filtered to `VERB` because the stored list carries
-   * every verb stored for the triple, and only this one is shown.
-   * @param node The node the cell belongs to.
-   * @returns The pending entries, or the stored entries for `VERB`.
-   */
-  #getCellEntries(node: TreeNodeState): PendingVerbEntries | PermissionEntry[] {
-    const pending = this._pendingChanges.get(node.key);
-    if (pending !== undefined) return pending;
-    return node.entries.filter((e) => e.verb === VERB);
-  }
-
-  /**
-   * Computes the cell's display info. For the virtual-root row, an empty entry list defaults
-   * to a visible Allow (rather than the usual Inherit dash) to reflect default-Allow semantics.
-   * @param node The node the cell belongs to.
-   * @returns What the permission block should draw.
-   */
-  #getDisplayInfo(node: TreeNodeState): CellInfo {
-    const entries = this.#getCellEntries(node);
-    if (entries.length === 0 && node.key === VIRTUAL_ROOT_LOCAL_KEY) {
-      return { split: false, nodeClass: 'allow', descClass: 'allow' };
-    }
-    return getCellInfo(entries);
-  }
-
-  // ── Selection panel ──────────────────────────────────────────────────────
-
-  /** The selector options for the selection panel: a user-group picker and a document-type picker. */
+  /** The selector options for the selection panel: a single user-group picker. */
   get #selectionGroups(): UapSelectorGroup[] {
-    return [
-      {
-        options: [
-          { id: 'group', label: this.#localize.term('uap_chooseRole'), icon: 'icon-users', ...(this._selectedRole ? { selectedName: this._selectedRole.name } : {}) },
-        ],
-      },
-      {
-        options: [
-          { id: 'docType', label: this.#localize.term('uap_chooseDocType'), icon: this._selectedDocType?.icon ?? 'icon-document', ...(this._selectedDocType ? { selectedName: this._selectedDocType.name } : {}) },
-        ],
-      },
-    ];
+    return [{
+      options: [{
+        id: 'group',
+        label: this.#term('uap_chooseRole'),
+        icon: 'icon-users',
+        ...(this._selectedRole ? { selectedName: this._selectedRole.name } : {}),
+      }],
+    }];
   }
 
   /**
-   * Routes a click on one of the selection panel's controls to its picker.
-   * @param id The id of the selector option that was clicked.
+   * Shows all page types of a page, and puts the focus on the first one that appears: the button that was clicked
+   * is gone.
+   * @param nodeKey The local key of the page.
    */
-  #onSelectorClick(id: string): void {
-    if (id === 'group') void this.#openRolePicker();
-    else if (id === 'docType') void this.#openDocTypePicker();
+  #unfold(nodeKey: string): void {
+    const before = new Set(this.#rowsOf(nodeKey).rows.map((rule) => rule.target));
+    this._unfolded = new Set([...this._unfolded, nodeKey]);
+    const first = this.#rowsOf(nodeKey).rows.find((rule) => !before.has(rule.target));
+    void this.updateComplete.then(() => {
+      const rows = [...this.renderRoot.querySelectorAll<HTMLElement>('tr[data-target]')];
+      rows.find((row) => row.dataset.target === first?.target)?.querySelector<HTMLElement>('.for-cell button')?.focus();
+    });
   }
 
-  // ── Rendering ────────────────────────────────────────────────────────────
-
   /**
-   * Renders a level of the tree and, for expanded nodes, everything beneath it.
+   * Renders a level of the tree and everything that is open beneath it.
    *
    * Recursive and private, so the return type is annotated explicitly (CLAUDE.md #4).
-   * @param nodes The sibling nodes to render.
-   * @param depth The nesting depth, used for indentation.
-   * @returns One row per visible node, parents before children.
+   * @param nodes The pages.
+   * @param depth How far to indent them.
+   * @returns The rows, parents before children.
    */
-  #renderRows(nodes: TreeNodeState[], depth: number): TemplateResult[] {
+  #renderRows(nodes: ReadonlyArray<StructureTreeNode>, depth: number): TemplateResult[] {
     return nodes.flatMap((node) => [
-      this.#renderRow(node, depth),
+      ...this.#renderPage(node, depth),
       ...(node.expanded && node.children ? this.#renderRows(node.children, depth + 1) : []),
     ]);
   }
 
   /**
-   * Renders one node's row: its expander, icon and name, then the single permission cell,
-   * outlined when the server has changed it under an unsaved edit.
-   * @param node The node to render.
-   * @param depth The nesting depth, used for indentation.
-   * @param expander Whether the row makes room for an expander.
-   * @returns The table row.
+   * Renders only the pages with rules, with the way to them.
+   * @returns The rows.
    */
-  #renderRow(node: TreeNodeState, depth: number, expander = true): TemplateResult {
-    const hasPending = this._pendingChanges.has(node.key);
-    const info = this.#getDisplayInfo(node);
-    const conflicted = this._conflicts.has(conflictKey(node.key, this._selectedDocType?.key ?? '', VERB));
+  #renderRuleRows(): TemplateResult[] {
+    return buildRuleRows(this._ruleNodes, (n) => this.#rowsOf(n.key).rows.length > 0).flatMap((row) =>
+      (row.kind === 'node'
+        ? this.#renderPage(row.node, row.depth, false)
+        : [renderPathRow(
+            row.nodes,
+            row.depth,
+            COLUMNS,
+            (name) => this.#term('uap_createMenu_edit', name),
+            (key) => this.#openRules(key),
+          )]));
+  }
+
+  /**
+   * Renders a page: a row per rule, or one with a dash when it has none. The page is named on the first row.
+   * @param node The page, or what stands for the whole site.
+   * @param depth How far to indent it.
+   * @param expander Whether the row makes room for an expander.
+   * @returns The rows.
+   */
+  #renderPage(node: RowNode, depth: number, expander = true): TemplateResult[] {
+    const { rows, more } = this.#rowsOf(node.key);
+    const name = this.#renderName(node, depth, expander);
+    if (rows.length === 0) {
+      return [html`
+        <tr class="row-open" @click=${() => this.#openRules(node.key)}>
+          <td class="node-cell">${name}</td>
+          <td class="for-cell"></td>
+          <td class="perm-td" title=${this.#term('uap_rulesNoneSet')}><uap-perm-block></uap-perm-block></td>
+        </tr>
+      `];
+    }
+    return [
+      ...rows.map((rule, i) => this.#renderRule(node, rule, i === 0 ? name : nothing, i < rows.length - 1 || more > 0)),
+      ...(more > 0
+        ? [html`
+            <tr class="row-more">
+              <td class="node-cell"></td>
+              <td class="for-cell" colspan=${COLUMNS - 1}>
+                <button type="button" class="more" @click=${() => this.#unfold(node.key)}>
+                  ${this.#term('uap_createMenu_moreTypes', more)}
+                </button>
+              </td>
+            </tr>`]
+        : []),
+    ];
+  }
+
+  /**
+   * Renders the name of a page, with its expander and icon.
+   * @param node The page.
+   * @param depth How far to indent it.
+   * @param expander Whether to make room for an expander.
+   * @returns The content of the first column.
+   */
+  #renderName(node: RowNode, depth: number, expander: boolean): TemplateResult {
+    const toggle = (e: Event): void => {
+      // The row itself opens the page.
+      e.stopPropagation();
+      void this.#toggleExpand(node as StructureTreeNode);
+    };
     return html`
-      <tr class=${hasPending ? 'row-pending' : ''}>
-        <td class="node-cell">
-          <div class="node-inner" style="--depth: ${depth}">
-            ${expander ? renderTreeExpander(node, (key) => this.#localize.term(key), () => void this.#toggleExpand(node)) : nothing}
-            <umb-icon name=${node.icon ?? 'icon-document'}></umb-icon>
-            <span class="node-name">${node.name}</span>
+      <div class="node-inner" style="--depth: ${depth}">
+        ${expander ? renderTreeExpander(node, this.#term, toggle) : nothing}
+        <button type="button" class="node-button" aria-label=${this.#term('uap_createMenu_edit', node.name)} title=${node.name}>
+          <umb-icon name=${node.icon ?? TYPE_ICON}></umb-icon>
+          <span class="node-name">${node.name}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  /**
+   * Renders the row of a rule.
+   * @param node The page it is on.
+   * @param rule The rule.
+   * @param name What is in the first column.
+   * @param hasMore Whether another row of the same page follows.
+   * @returns The row.
+   */
+  #renderRule(node: RowNode, rule: TypeRule, name: TemplateResult | typeof nothing, hasMore: boolean): TemplateResult {
+    const isPending = this._pendingChanges.has(rule.target);
+    const isDefault = isDefaultBehaviour(rule.contentTypeKey);
+    const label = this.#labelOf(rule);
+    return html`
+      <tr
+        data-target=${rule.target}
+        class="row-open ${isPending ? 'row-pending' : ''} ${hasMore ? 'more-rules' : ''}"
+        @click=${() => this.#openRules(node.key, rule.target)}>
+        <td class="node-cell">${name}</td>
+        <td class="for-cell">
+          <div class="for-name ${isDefault ? 'default' : ''}">
+            <button type="button" class="node-button" aria-label=${this.#term('uap_createMenu_edit', `${node.name}, ${label}`)} title=${label}>
+              <umb-icon name=${isDefault ? DEFAULT_ICON : (rule.icon ?? TYPE_ICON)}></umb-icon>
+              <span class="node-name">${label}</span>
+            </button>
           </div>
         </td>
-        <td class="perm-td ${conflicted ? 'conflicted' : ''}" @click=${() => this.#openPicker(node)}>
+        <td class="perm-td ${this._conflicts.has(rule.target) ? 'conflicted' : ''}">
           <uap-perm-block
-            .info=${info}
-            ?pending=${hasPending}
-            priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
+            .info=${getCellInfo(this.#shownCell(rule))}
+            ?pending=${isPending}
+            priority-override-title=${this.#term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
         </td>
       </tr>
     `;
@@ -1354,138 +1305,145 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
       <thead>
         <tr>
           <th class="node-header">${nameHeader}</th>
-          <th class="verb-header">${this.#localize.term('uap_docTypePermissions_verbInsert')}</th>
+          <th class="for-header">${this.#term('uap_rulesAppliesTo')}</th>
+          <th class="verb-header">${this.#term('uap_createMenu_column')}</th>
         </tr>
       </thead>
     `;
   }
 
   /**
-   * Renders the default permissions and the tree as two blocks. The default row is the virtual root,
-   * index 0 of `_treeNodes`; it is only shown apart, and behaves like every other row. Without any
-   * pages there is no second block, because a title above an empty table would look broken.
+   * Renders the whole site and the pages as two blocks. Without any pages there is no second block, because a title
+   * above an empty table would look broken.
+   * @param pages The top of the tree.
    * @returns The blocks.
    */
-  #renderBlocks(): TemplateResult {
-    const [defaultRow, ...pages] = this._treeNodes;
-    const defaultsTitle = this.#localize.term('uap_contentRoot');
-    const treeTitle = pages.length > 0 ? this.#localize.term('uap_docTypePermissions_perPage') : '';
+  #renderBlocks(pages: ReadonlyArray<StructureTreeNode>): TemplateResult {
+    const siteTitle = this.#term('uap_createMenu_wholeSite');
+    const treeTitle = pages.length > 0 ? this.#term('uap_createMenu_perPage') : '';
+    const rows = this._onlyWithRules ? this.#renderRuleRows() : this.#renderRows(pages, 0);
+    const everyPage: StructureNode = { key: SITE, name: this.#term('uap_rulesEverywhere'), icon: SITE_ICON, hasChildren: false };
 
     return html`
       <uap-permission-blocks
-        .defaultsTitle=${defaultsTitle}
-        .defaultsText=${this.#localize.term('uap_docTypePermissions_defaultsText')}
+        .defaultsTitle=${siteTitle}
+        .defaultsText=${this.#term('uap_createMenu_wholeSiteText')}
         .treeTitle=${treeTitle}
-        .treeText=${this.#localize.term('uap_permissionsPerPageText')}>
-        <table slot="defaults" aria-label=${defaultsTitle}>
+        .treeText=${this.#term('uap_createMenu_perPageText')}>
+        <table slot="defaults" aria-label=${siteTitle}>
           ${this.#renderHead('')}
-          <tbody>
-            ${this.#renderRow(defaultRow, 0, false)}
-          </tbody>
+          <tbody>${this.#renderPage(everyPage, 0, false)}</tbody>
         </table>
+        <uui-button
+          slot="defaults-footer"
+          class="add-rule"
+          look="placeholder"
+          label=${this.#term('uap_rulesAddType')}
+          ?disabled=${this._saving}
+          @click=${() => void this.#addSiteTypeRule()}></uui-button>
         ${treeTitle
+          ? html`<uui-toggle
+              slot="tree-actions"
+              label-position="left"
+              label=${this.#term('uap_rulesOnly')}
+              .checked=${live(this._wantsOnlyWithRules)}
+              ?disabled=${this._saving}
+              @change=${(e: Event) => void this.#switchView((e.target as HTMLInputElement).checked)}></uui-toggle>`
+          : nothing}
+        ${treeTitle && rows.length > 0
           ? html`<table slot="tree" aria-label=${treeTitle}>
-              ${this.#renderHead(this.#localize.term('uap_contentNodeHeader'))}
-              <tbody>
-                ${this.#renderRows(pages, 0)}
-              </tbody>
+              ${this.#renderHead(this.#term('uap_contentNodeHeader'))}
+              <tbody>${rows}</tbody>
             </table>`
+          : nothing}
+        ${treeTitle && rows.length === 0
+          ? html`<p slot="tree">${this.#term('uap_rulesNone', this._selectedRole?.name ?? '')}</p>`
+          : nothing}
+        ${treeTitle && this._onlyWithRules
+          ? html`<uui-button
+              slot="tree-footer"
+              class="add-rule"
+              look="placeholder"
+              label=${this.#term('uap_rulesAdd')}
+              @click=${() => void this.#addRule()}></uui-button>`
           : nothing}
       </uap-permission-blocks>
     `;
   }
 
   override render(): TemplateResult {
-    const hasPending = this._pendingChanges.size > 0;
-    const docTypeName = this._selectedDocType?.name ?? '';
-    const insertLabel = this.#localize.term('uap_docTypePermissions_verbInsert');
-    const pickerVerbLabel = docTypeName ? `${insertLabel} – ${docTypeName}` : insertLabel;
-    const pickerNodeName = this._pickerIsVirtualRoot
-      ? this.#localize.term('uap_contentRoot')
-      : (this._pickerNode?.name ?? '');
-
+    const title = this.#term('uap_docTypePermissions_workspaceTitle');
     return html`
-      <umb-body-layout headline=${this.#localize.term('uap_docTypePermissions_workspaceTitle')}>
-      <uap-page-intro
-        surface="uap-doc-type-permissions"
-        headline=${this.#localize.term('uap_docTypePermissions_workspaceTitle')}>
-      </uap-page-intro>
-
-      <uap-selection-panel
-        detached
-        .groups=${this.#selectionGroups}
-        promptText=${this.#localize.term('uap_docTypePermissions_pickToStart')}
-        ctaIcon="icon-diploma"
-        orLabel=${this.#localize.term('uap_subjectOr')}
-        ?clearable=${true}
-        clearLabel=${this.#localize.term('uap_clearSelection')}
-        @uap-selector-click=${(e: CustomEvent<{ id: string }>) => this.#onSelectorClick(e.detail.id)}
-        @uap-selection-clear=${() => void this.#onClearSelection()}>
-
-        ${hasPending
-          ? html`
-              <div slot="actions">
-                <uui-button label=${this.#localize.term('uap_saveChanges')} look="primary" color="positive" ?loading=${this._saving} @click=${() => void this.#saveChanges()}>
-                  ${this.#localize.term('uap_saveChanges')}
+      <umb-body-layout headline=${title}>
+        <uap-page-intro surface="uap-doc-type-permissions" headline=${title}></uap-page-intro>
+        <p class="explanation">${this.#term('uap_createMenu_explanation')}</p>
+        <uap-selection-panel
+          detached
+          .groups=${this.#selectionGroups}
+          promptText=${this.#term('uap_createMenu_pickGroup')}
+          ctaIcon="icon-diploma"
+          orLabel=${this.#term('uap_subjectOr')}
+          ?clearable=${true}
+          clearLabel=${this.#term('uap_clearSelection')}
+          @uap-selector-click=${() => void this.#openRolePicker()}
+          @uap-selection-clear=${() => void this.#onClearSelection()}>
+          ${this._pendingChanges.size > 0
+            ? html`<div slot="actions">
+                <uui-button label=${this.#term('uap_saveChanges')} look="primary" color="positive" ?loading=${this._saving} ?disabled=${this._switching} @click=${() => void this.#saveChanges()}>
+                  ${this.#term('uap_saveChanges')}
                 </uui-button>
-                <uui-button label=${this.#localize.term('uap_discard')} look="outline" @click=${() => this.#discardChanges()}>
-                  ${this.#localize.term('uap_discard')}
+                <uui-button label=${this.#term('uap_discard')} look="outline" @click=${() => this.#discardChanges()}>
+                  ${this.#term('uap_discard')}
                 </uui-button>
-              </div>
-            `
-          : nothing}
-        <uap-live-refresh
-          slot="actions"
-          .phase=${this._refreshPhase}
-          @uap-live-refresh=${() => void this.#liveEvents.refresh()}>
-        </uap-live-refresh>
-
-        ${this._error ? html`<p class="error-msg">⚠ ${this._error}</p>` : nothing}
-        ${this._loading ? html`<div class="loading"><uui-loader></uui-loader></div>` : nothing}
-
-        ${this._conflicts.size > 0 && !this._bannerDismissed
-          ? html`<uap-live-banner
-              .conflictCount=${this._conflicts.size}
-              @uap-live-load-stored=${() => this.#loadStoredForConflicts()}
-              @uap-live-keep-mine=${() => { this._bannerDismissed = true; }}>
-            </uap-live-banner>`
-          : nothing}
-
-        ${!this._loading && this._treeNodes.length > 0 ? this.#renderBlocks() : nothing}
-      </uap-selection-panel>
+              </div>`
+            : nothing}
+          <uap-live-refresh
+            slot="actions"
+            .phase=${this._refreshPhase}
+            @uap-live-refresh=${() => void this.#liveEvents.refresh()}>
+          </uap-live-refresh>
+          ${this._error ? html`<p class="error-msg">⚠ ${this._error}</p>` : nothing}
+          ${this._loading ? html`<div class="loading"><uui-loader></uui-loader></div>` : nothing}
+          ${this._conflicts.size > 0 && !this._bannerDismissed
+            ? html`<uap-live-banner
+                .conflictCount=${this._conflicts.size}
+                @uap-live-load-stored=${() => this.#loadStoredForConflicts()}
+                @uap-live-keep-mine=${() => { this._bannerDismissed = true; }}>
+              </uap-live-banner>`
+            : nothing}
+          ${!this._loading && this._treeNodes ? this.#renderBlocks(this._treeNodes) : nothing}
+        </uap-selection-panel>
       </umb-body-layout>
 
-      <uap-permission-scope-dialog
-        .verb=${pickerVerbLabel}
-        .nodeName=${pickerNodeName}
-        .isVirtualRoot=${this._pickerIsVirtualRoot}
-        .inheritLabel=${this._pickerIsVirtualRoot ? '' : this.#localize.term('uap_docTypePermissions_notSet')}
-        .initialNodeState=${this._pickerNodeState}
-        .initialDescState=${this._pickerDescState}
-        .initialSameAsNode=${this._pickerSameAsNode}
-        .initialNodeIsPriorityOverride=${this._pickerNodeIsPriorityOverride}
-        .initialDescIsPriorityOverride=${this._pickerDescIsPriorityOverride}
-        @uap-scope-apply=${(e: CustomEvent<UapScopeApplyDetail>) => this.#handleScopeApply(e)}>
-      </uap-permission-scope-dialog>
+      <!-- The rules of one page, outside umb-body-layout so that it is always on top -->
+      <uap-create-menu-sidebar
+        @uap-rules-apply=${(e: CustomEvent<UapRulesApplyDetail>) => this.#handleRulesApply(e)}
+        @uap-rules-add=${(e: CustomEvent<UapRulesAddDetail>) => void this.#addTypeRule(e)}
+        @uap-rules-closed=${() => { this.#openNodeKey = null; }}>
+      </uap-create-menu-sidebar>
 
-      <!-- Save-time conflict confirmation — rendered outside umb-body-layout so it always layers on top -->
+      <!-- The question when a save would overwrite somebody else's change -->
       <uap-conflict-dialog
-        @uap-conflict-cancel=${() => this.#closeConflictDialog()}
-        @uap-conflict-load-stored=${() => { this.#closeConflictDialog(); this.#loadStoredForConflicts(); }}
-        @uap-conflict-overwrite=${() => { this.#closeConflictDialog(); void this.#saveChanges(true); }}>
+        @uap-conflict-cancel=${() => this._conflictDialog.close()}
+        @uap-conflict-load-stored=${() => { this._conflictDialog.close(); this.#loadStoredForConflicts(); }}
+        @uap-conflict-overwrite=${() => { this._conflictDialog.close(); void this.#saveChanges(true); }}>
       </uap-conflict-dialog>
     `;
   }
 
   static override styles = [
     permissionTableStyles,
+    appliesToStyles,
     css`
       :host {
         display: block;
         height: 100%;
-        --uap-name-width: 70%;
-        --uap-table-min-width: 380px;
+        /* Three columns fit almost everywhere. */
+        --uap-table-min-width: 560px;
+        --uap-name-width: 44%;
       }
+
+      .explanation { max-width: 100ch; margin: 0 0 var(--uui-size-space-5); color: var(--uui-color-text-alt); line-height: 1.5; }
 
       .loading {
         display: flex;
@@ -1493,18 +1451,44 @@ export class UapDocTypePermissionsEditorRootElement extends UmbLitElement {
         padding: 32px;
       }
 
+      .add-rule {
+        display: block;
+        margin-top: 8px;
+      }
+
       .error-msg {
         padding: 12px 18px;
         color: var(--uui-color-danger, #b91c1c);
       }
+
+      /* Next to the names there is only one column to scroll to. */
+      th.for-header { width: auto; }
+      .for-header, .for-cell { position: static; }
+      .verb-header { width: 170px; }
+
+      .for-name.default .node-name { font-style: italic; }
+
+      .row-more:hover td { background-color: var(--uui-color-surface, #fff); }
+      .more {
+        padding: 6px 0;
+        border: none;
+        border-radius: 3px;
+        background: none;
+        color: var(--uui-color-interactive);
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .more:hover { text-decoration: underline; }
+      .more:focus-visible { outline: 2px solid var(--uui-color-focus); outline-offset: 2px; }
     `,
   ];
 }
+
+export default UapDocTypePermissionsEditorRootElement;
 
 declare global {
   interface HTMLElementTagNameMap {
     'uap-doc-type-permissions-editor-root': UapDocTypePermissionsEditorRootElement;
   }
 }
-
-export default UapDocTypePermissionsEditorRootElement;

@@ -256,12 +256,18 @@ public sealed class DocTypePermissionService(
     /// <see cref="DocTypePermissionFamily.Unknown"/>, which consumers treat as "wake both": a spurious
     /// wake costs one refetch that reconciles to no change, whereas a missed wake is a silently stale
     /// screen. A throw is contained rather than propagated because by now the write has committed, and a
-    /// failed lookup must not turn it into a reported failure.
+    /// failed lookup must not turn it into a reported failure. The default behaviour belongs to no content type
+    /// and is for documents only, so there is nothing to look up.
     /// </remarks>
     /// <param name="contentTypeKey">The content type whose family to resolve.</param>
     /// <returns>The content type's family, or <see cref="DocTypePermissionFamily.Unknown"/>.</returns>
     private async Task<DocTypePermissionFamily> ResolveFamilyAsync(Guid contentTypeKey)
     {
+        if (contentTypeKey == AdvancedPermissionsConstants.DefaultBehaviourContentTypeKey)
+        {
+            return DocTypePermissionFamily.Document;
+        }
+
         try
         {
             var contentType = await contentTypeService.GetAsync(contentTypeKey);

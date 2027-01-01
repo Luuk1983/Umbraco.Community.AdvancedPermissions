@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Community.AdvancedPermissions.Controllers.Models;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Concurrency;
+using Umbraco.Community.AdvancedPermissions.Abstractions.Constants;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Exceptions;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Interfaces;
 using Umbraco.Community.AdvancedPermissions.Abstractions.Models;
@@ -91,6 +92,63 @@ internal static class PermissionSaveRequests
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Checks the entries of a default behaviour
+    /// (<see cref="AdvancedPermissionsConstants.DefaultBehaviourContentTypeKey"/>), which has to give one answer
+    /// for every place. An ordinary document type keeps what it has always accepted.
+    /// </summary>
+    /// <param name="nodeKey">The node the entries are for, or the virtual root.</param>
+    /// <param name="contentTypeKey">The document type the entries are for.</param>
+    /// <param name="entries">The mapped entries.</param>
+    /// <param name="problem">The problem to return, when the entries are refused.</param>
+    /// <returns><see langword="true"/> when the entries can be saved, and for every other key.</returns>
+    internal static bool IsValidDefaultBehaviour(
+        Guid nodeKey,
+        Guid contentTypeKey,
+        IReadOnlyList<(string Verb, PermissionState State, PermissionScope Scope, bool IsPriorityOverride)> entries,
+        out ProblemDetails? problem)
+    {
+        problem = null;
+        if (contentTypeKey != AdvancedPermissionsConstants.DefaultBehaviourContentTypeKey)
+        {
+            return true;
+        }
+
+        // The Library has no default behaviour.
+        foreach (var (verb, _, _, _) in entries)
+        {
+            if (!string.Equals(verb, AdvancedPermissionsConstants.VerbCreateOfType, StringComparison.Ordinal))
+            {
+                problem = Invalid("Invalid verb", $"The default behaviour can only have the verb '{AdvancedPermissionsConstants.VerbCreateOfType}', not '{verb}'.");
+                return false;
+            }
+        }
+
+        // For the pages the whole site counts whatever its scope is, but at the top level of the content tree the
+        // scope does count. Any other scope would give two answers for one rule.
+        if (nodeKey == AdvancedPermissionsConstants.VirtualRootNodeKey
+            && entries.Any(entry => entry.Scope != PermissionScope.ThisNodeAndDescendants))
+        {
+            problem = Invalid("Invalid scope", $"The default behaviour of the whole site can only have the scope '{PermissionScope.ThisNodeAndDescendants}'.");
+            return false;
+        }
+
+        // Two entries only go together when one is for the node itself and the other for its descendants.
+        if (entries.Count > 1
+            && (entries.Count > 2
+                || entries[0].Scope == entries[1].Scope
+                || entries.Any(entry => entry.Scope == PermissionScope.ThisNodeAndDescendants)))
+        {
+            problem = Invalid("Overlapping entries", $"The default behaviour on node '{nodeKey}' has more than one entry for the same pages.");
+            return false;
+        }
+
+        return true;
+
+        static ProblemDetails Invalid(string title, string detail) =>
+            new() { Title = title, Detail = detail, Status = StatusCodes.Status400BadRequest };
     }
 
     /// <summary>
@@ -238,7 +296,8 @@ internal static class PermissionSaveRequests
         Func<DocTypePermissionEntry, DocTypePermissionEntryResponseModel> mapEntry,
         CancellationToken cancellationToken)
     {
-        if (!TryMapEntries(request.Entries, validVerbs, verbDescription, out var mapped, out var problem))
+        if (!TryMapEntries(request.Entries, validVerbs, verbDescription, out var mapped, out var problem)
+            || !IsValidDefaultBehaviour(request.NodeKey, request.ContentTypeKey, mapped, out problem))
         {
             return new BadRequestObjectResult(problem);
         }
@@ -286,7 +345,8 @@ internal static class PermissionSaveRequests
 
         foreach (var node in request.Nodes)
         {
-            if (!TryMapEntries(node.Entries, validVerbs, verbDescription, out var mapped, out var problem))
+            if (!TryMapEntries(node.Entries, validVerbs, verbDescription, out var mapped, out var problem)
+                || !IsValidDefaultBehaviour(node.NodeKey, node.ContentTypeKey, mapped, out problem))
             {
                 return new BadRequestObjectResult(problem);
             }

@@ -27,11 +27,12 @@ In de tabel krijgt de regel een eigen rij onder de pagina. In de kolom **Geldt v
 
 - **Het gaat om de onderliggende pagina’s.** Een typeregel op Nieuws geldt voor elk Nieuwsitem daaronder, hoe diep ook, en voor nieuwe. Hij geldt nooit voor Nieuws zelf, ook niet als dat zelf een Nieuwsitem is. In de Standaardmachtigingen geldt hij voor elke pagina van dat type.
 - **Binnen één groep gaat de dichtstbijzijnde regel voor,** zoals altijd. Heeft één pagina allebei, dan gaat de regel voor het paginatype vóór de regel voor alle paginatypes. Een regel voor alle paginatypes op een pagina ertussen gaat dus vóór een typeregel hogerop.
+- **Ook tussen gebruikersgroepen gaat de typeregel voor,** maar niet van verder weg. Op dezelfde pagina of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep. Bijvoorbeeld: niemand mag op Home verwijderen, en één groep mag daar Nieuwsitems verwijderen. Dan kan die groep de Nieuwsitems onder Home verwijderen, en verder niets.
 - **Een regel op een pagina zelf gaat altijd vóór een typeregel,** ook als de typeregel Prioriteitsoverschrijving heeft. Zie het voorbeeld van de Homepage hieronder.
 - **"Niet ingesteld" in een typeregel** betekent dat hier geen regel voor dat type is: die pagina’s volgen de regel voor alle paginatypes.
 - **Nieuw** betekent: nieuwe pagina’s maken *onder* een pagina van dat type. Welke types iemand mag aanmaken, stel je in bij de Documenttype-machtigingeneditor.
 - **Sorteren** kan niet per paginatype. Umbraco controleert het voor alle pagina’s die worden gesorteerd en voor de pagina erboven.
-- **Een Toestaan voor een type voegt niets toe** als de groep die machtiging al voor alle paginatypes heeft.
+- **Een Toestaan voor een type voegt niets toe** als de groep die machtiging al voor alle paginatypes heeft. De uitzondering is een Weigeren voor alle paginatypes van een andere groep van de gebruiker: het Toestaan voor het type gaat daarvóór als het op dezelfde pagina of dichter bij de pagina staat.
 - **Een typeregel verwijderen** doe je met de knop onderaan het zijpaneel als je hem hebt geopend, zoals "De regel voor Nieuwsitem verwijderen". Op een pagina met typeregels haalt "De regel voor alle paginatypes verwijderen" alleen de algemene regel weg.
 
 Houd hier rekening mee, door de manier waarop Umbraco machtigingen controleert:

@@ -86,6 +86,12 @@ export interface EffectivePermission {
    * by the priority override path. Empty/undefined when no override fired.
    */
   suppressedReasoning?: ReasoningStep[];
+  /**
+   * General rules that gave way to a rule for the page's document type, which was set on the same node or closer
+   * to the page. Absent when nothing gave way. Can overlap with `suppressedReasoning`: such a rule would have given
+   * way without the priority override too.
+   */
+  gaveWayReasoning?: ReasoningStep[];
 }
 
 /** The effective permissions of a subject at a node, plus whether start nodes let it reach the node. */

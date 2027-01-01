@@ -10,8 +10,8 @@ namespace Umbraco.Community.AdvancedPermissions.Core.Tests;
 /// <summary>
 /// Pins how rules for one document type take part in the resolution. The page is a News item below
 /// Newsroom › Archive. Within one user group the closest rule counts and at one place the rule for the type
-/// goes before the general one; between user groups the order is the existing one, where a rule for a type is
-/// simply an inherited rule.
+/// goes before the general one. Between user groups a rule for a type is an inherited rule too; when it goes
+/// before a general one is in <see cref="TypeRuleBetweenGroupsTests"/>.
 /// </summary>
 public class ContentTypeRuleResolutionTests
 {

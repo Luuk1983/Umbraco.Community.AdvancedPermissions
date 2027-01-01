@@ -35,6 +35,7 @@ const TERMS: Readonly<Record<string, 0 | 1 | 2>> = {
   rulesRemoveAllTypes: 0,
   rulesMeans: 2,
   rulesSameText: 0,
+  roleAllTypes: 1,
   roleOnlyType: 2,
 };
 

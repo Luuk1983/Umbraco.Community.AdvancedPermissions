@@ -1202,6 +1202,7 @@ export type EffectivePermissionItemModel = {
     reasoning: Array<ReasoningItemModel>;
     wasPriorityOverrideActive: boolean;
     suppressedReasoning: Array<ReasoningItemModel>;
+    gaveWayReasoning?: Array<ReasoningItemModel> | null;
 };
 
 export type EffectivePermissionsResponseModel = {

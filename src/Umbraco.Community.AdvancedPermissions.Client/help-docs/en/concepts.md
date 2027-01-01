@@ -33,6 +33,8 @@ In the Content Permissions Editor a rule can also be limited to one **page type*
 
 For the pages it reaches, it is an **inherited** entry like any other. The closest entry of a group counts, and on the same node the rule for the page type goes before the rule for all page types.
 
+Between user groups it is a level of its own too. On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group. For example: nobody may delete on Home, and one group may delete News items there. Then that group can delete the News items below Home, and nothing else.
+
 <a id="default-row"></a>
 ## The Default permissions
 
@@ -59,6 +61,8 @@ When deciding whether a user has a permission on a node, the package gathers eve
 2. **Explicit Allow** overrides any inherited permission.
 3. **Inherited Deny** overrides an inherited Allow.
 4. **Inherited Allow**.
+
+On the same node or closer to the page, a rule for one page type goes before a rule for all page types, also one of another user group.
 
 A rule for one page type is always inherited, so anything set on the node itself goes before it.
 

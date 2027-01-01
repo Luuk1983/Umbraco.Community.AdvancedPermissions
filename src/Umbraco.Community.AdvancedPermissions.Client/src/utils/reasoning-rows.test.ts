@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PermissionEntry, PermissionScope, PermissionState } from '../models/permission.models.js';
-import { buildReasoningRows, isDeterminingRow } from './reasoning-rows.js';
+import type { EffectivePermission, PermissionEntry, PermissionScope, PermissionState, ReasoningStep } from '../models/permission.models.js';
+import { buildReasoningRows, decisiveDenies, gaveWay, isDeterminingRow } from './reasoning-rows.js';
 
 const entry = (nodeKey: string, roleAlias: string, state: PermissionState, scope: PermissionScope = 'ThisNodeAndDescendants'): PermissionEntry =>
   ({ id: `${nodeKey}-${roleAlias}-${state}-${scope}`, nodeKey, roleAlias, verb: 'Update', state, scope, isPriorityOverride: false });
@@ -70,5 +70,54 @@ describe('isDeterminingRow', () => {
 
   it('is nobody without a step', () => {
     expect(isDeterminingRow({ role: 'writers', entries: [] }, 'home', undefined)).toBe(false);
+  });
+});
+
+const step = (contributingRole: string, state: PermissionState, sourceNodeKey = 'home', contentTypeKey: string | null = null): ReasoningStep =>
+  ({ contributingRole, state, isExplicit: false, sourceNodeKey, sourceScope: null, isFromGroupDefault: false, isPriorityOverride: false, contentTypeKey });
+
+describe('gaveWay', () => {
+  const row = { role: 'writers', entries: [] };
+
+  it('is true for the line of one of the rules that gave way', () => {
+    expect(gaveWay(row, 'home', [step('editors', 'Deny'), step('writers', 'Deny')])).toBe(true);
+  });
+
+  it('is false for another user group, page or page type', () => {
+    expect(gaveWay(row, 'home', [step('editors', 'Deny')])).toBe(false);
+    expect(gaveWay(row, 'page', [step('writers', 'Deny')])).toBe(false);
+    expect(gaveWay({ ...row, contentTypeKey: 'blog' }, 'home', [step('writers', 'Deny')])).toBe(false);
+  });
+
+  it('is false when nothing gave way', () => {
+    expect(gaveWay(row, 'home', undefined)).toBe(false);
+    expect(gaveWay(row, 'home', [])).toBe(false);
+  });
+});
+
+describe('decisiveDenies', () => {
+  const overridden = (extra: Partial<EffectivePermission>): EffectivePermission => ({
+    verb: 'Delete',
+    isAllowed: true,
+    isExplicit: false,
+    reasoning: [step('writers', 'Allow', 'home', 'blog')],
+    wasPriorityOverrideActive: true,
+    suppressedReasoning: [step('editors', 'Deny'), step('translators', 'Allow')],
+    ...extra,
+  });
+
+  it('gives the denies that would have won without the override', () => {
+    expect(decisiveDenies(overridden({})).map((s) => s.contributingRole)).toEqual(['editors']);
+  });
+
+  it('leaves out a deny that would have given way anyway', () => {
+    expect(decisiveDenies(overridden({ gaveWayReasoning: [step('editors', 'Deny')] }))).toEqual([]);
+    expect(decisiveDenies(overridden({ gaveWayReasoning: [step('editors', 'Deny', 'elsewhere')] }))).toHaveLength(1);
+  });
+
+  it('gives nothing when the result is Deny or no override was active', () => {
+    expect(decisiveDenies(overridden({ isAllowed: false }))).toEqual([]);
+    expect(decisiveDenies(overridden({ wasPriorityOverrideActive: false }))).toEqual([]);
+    expect(decisiveDenies(null)).toEqual([]);
   });
 });

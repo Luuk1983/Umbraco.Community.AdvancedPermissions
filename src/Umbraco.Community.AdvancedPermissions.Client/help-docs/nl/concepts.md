@@ -33,6 +33,8 @@ In de editor voor contentmachtigingen kun je een regel ook beperken tot één **
 
 Voor de pagina die hij bereikt is het een **overgeërfde** invoer zoals elke andere. De dichtstbijzijnde invoer van een groep telt, en op dezelfde pagina gaat de regel voor het paginatype vóór de regel voor alle paginatypes.
 
+Ook tussen gebruikersgroepen is het een eigen niveau. Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep. Bijvoorbeeld: niemand mag op Home verwijderen, en één groep mag daar Nieuwsitems verwijderen. Dan kan die groep de Nieuwsitems onder Home verwijderen, en verder niets.
+
 <a id="default-row"></a>
 ## De Standaardmachtigingen
 
@@ -59,6 +61,8 @@ Bij het bepalen of een gebruiker een machtiging op een knooppunt heeft, verzamel
 2. **Expliciet Toestaan** overschrijft elke geërfde machtiging.
 3. **Geërfd Weigeren** overschrijft een geërfd Toestaan.
 4. **Geërfd Toestaan**.
+
+Op hetzelfde knooppunt of dichter bij de pagina gaat een regel voor één paginatype vóór een regel voor alle paginatypes, ook die van een andere gebruikersgroep.
 
 Een regel voor één paginatype is altijd overgeërfd, dus alles wat op de pagina zelf is ingesteld gaat ervoor.
 

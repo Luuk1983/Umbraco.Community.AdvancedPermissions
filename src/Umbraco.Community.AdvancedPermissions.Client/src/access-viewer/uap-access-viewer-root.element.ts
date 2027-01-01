@@ -564,6 +564,7 @@ export class UapAccessViewerRootElement extends UmbLitElement {
         // winning reasoning AND the suppressed reasoning — when a priority override fires, the
         // overridden role (e.g. an Administrators Deny that lost to an All Users override) lives in
         // suppressedReasoning, and it must still appear in the chain so admins can see what was set.
+        // The same goes for a rule that gave way to the rule for the page type.
         relevantRoles = new Set(['$everyone']);
         const ep = node.effectivePerms?.get(verb);
         if (ep) {
@@ -571,6 +572,9 @@ export class UapAccessViewerRootElement extends UmbLitElement {
             relevantRoles.add(step.contributingRole);
           }
           for (const step of ep.suppressedReasoning ?? []) {
+            relevantRoles.add(step.contributingRole);
+          }
+          for (const step of ep.gaveWayReasoning ?? []) {
             relevantRoles.add(step.contributingRole);
           }
         }

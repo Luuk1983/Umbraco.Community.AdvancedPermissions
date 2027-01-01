@@ -13,7 +13,7 @@ import { VIRTUAL_ROOT_NODE_KEY } from '../../models/permission.models.js';
 import { blockedBannerTerm, blockedHeadingTerm, blockedNoteTerm, isBlocked } from '../../start-nodes/start-node-display.js';
 import type { BlueprintAccessNote } from '../../start-nodes/blueprint-access.js';
 import type { CellInfo } from '../../utils/cell-info.js';
-import { isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
+import { decisiveDenies, gaveWay, isDeterminingRow, type ReasoningRoleEntries } from '../../utils/reasoning-rows.js';
 import './uap-perm-block.element.js';
 
 /**
@@ -342,8 +342,9 @@ export class UapReasoningDialogElement extends UmbLitElement {
             descOverride: hasPriorityOverride,
           };
           const showStar = this.showStars && isDeterminingRow(row, nodeKey, winner);
+          const yields = gaveWay(row, nodeKey, this.effectivePerm?.gaveWayReasoning);
           return html`
-            <div class="security-entry">
+            <div class="security-entry ${yields ? 'gave-way' : ''}">
               <uap-perm-block
                 .info=${info}
                 priority-override-title=${this.#localize.term('uap_priorityOverrideBadgeTitle')}></uap-perm-block>
@@ -351,6 +352,7 @@ export class UapReasoningDialogElement extends UmbLitElement {
               ${showStar
                 ? html`<span class="winner-star" title=${this.#localize.term('uap_determiningEntry')}>★</span>`
                 : nothing}
+              ${yields ? html`<span class="gave-way-note">${this.#localize.term('uap_reasoningGaveWay')}</span>` : nothing}
             </div>
           `;
         })}
@@ -362,15 +364,12 @@ export class UapReasoningDialogElement extends UmbLitElement {
    * Renders the "Priority override changed the result" section — shown ONLY when the override
    * was actually decisive. The override can only ever flip the outcome Deny → Allow (suppressing
    * a Deny that would otherwise have won), so it mattered exactly when the result is Allow AND a
-   * suppressed entry is a Deny. That suppressed Deny is the rule that would have won without it.
+   * suppressed entry is a Deny. That suppressed Deny is the rule that would have won without it,
+   * unless it would have given way to the rule for the page type anyway.
    * No extra resolve is needed — both facts are already in the resolved permission.
    */
   #renderSuppressedSection(): TemplateResult {
-    const ep = this.effectivePerm;
-    if (!ep?.wasPriorityOverrideActive || !ep.isAllowed) {
-      return html``;
-    }
-    const wouldHaveWon = (ep.suppressedReasoning ?? []).filter((r) => r.state === 'Deny');
+    const wouldHaveWon = decisiveDenies(this.effectivePerm);
     if (wouldHaveWon.length === 0) {
       return html``;
     }
@@ -543,6 +542,16 @@ export class UapReasoningDialogElement extends UmbLitElement {
       gap: 6px;
       padding: 2px 0;
       --uap-perm-block-height: 24px;
+    }
+    .security-entry.gave-way {
+      opacity: 0.55;
+    }
+    .gave-way .security-role {
+      flex-shrink: 0;
+    }
+    .gave-way-note {
+      font-size: 12px;
+      font-style: italic;
     }
     .security-entry uap-perm-block {
       width: auto;

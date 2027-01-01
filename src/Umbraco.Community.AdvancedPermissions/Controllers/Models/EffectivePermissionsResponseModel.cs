@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Umbraco.Community.AdvancedPermissions.Controllers.Models;
 
 /// <summary>
@@ -51,7 +53,16 @@ public sealed record EffectivePermissionItem(
     bool IsExplicit,
     IReadOnlyList<ReasoningItem> Reasoning,
     bool WasPriorityOverrideActive,
-    IReadOnlyList<ReasoningItem> SuppressedReasoning);
+    IReadOnlyList<ReasoningItem> SuppressedReasoning)
+{
+    /// <summary>
+    /// The general rules that gave way to a rule for one document type, set on the same node or closer to the
+    /// target. <see langword="null"/> when nothing gave way, and then left out of the answer. A rule can also be
+    /// in <see cref="SuppressedReasoning"/>: it would have given way without the override too.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ReasoningItem>? GaveWayReasoning { get; init; }
+}
 
 /// <summary>
 /// Describes a single role's contribution to a permission resolution result.

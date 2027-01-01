@@ -1,4 +1,4 @@
-import type { PermissionEntry, ReasoningStep } from '../models/permission.models.js';
+import type { EffectivePermission, PermissionEntry, ReasoningStep } from '../models/permission.models.js';
 
 /** One line of the explanation: what one rule sets on a page. */
 export interface ReasoningRoleEntries {
@@ -96,4 +96,33 @@ export function isDeterminingRow(
     && step.contributingRole === row.role
     && step.sourceNodeKey === nodeKey
     && (step.contentTypeKey ?? null) === (row.contentTypeKey ?? null);
+}
+
+/**
+ * Whether a line is a rule that gave way to the rule for the page's document type.
+ * @param row The line.
+ * @param nodeKey The page it is on.
+ * @param steps The rules that gave way, as the server reports them.
+ * @returns `true` when it is one of them.
+ */
+export function gaveWay(row: ReasoningRoleEntries, nodeKey: string, steps: ReadonlyArray<ReasoningStep> | undefined): boolean {
+  return steps?.some((step) => isDeterminingRow(row, nodeKey, step)) ?? false;
+}
+
+/**
+ * The denies that would have won without the priority override, so the ones it made a difference for. The override
+ * can only turn a Deny into an Allow. A Deny that would have given way to the rule for a page type anyway is not
+ * among them.
+ * @param effective The resolved permission.
+ * @returns The denies. Empty when the override did not change the result.
+ */
+export function decisiveDenies(effective: EffectivePermission | null): ReasoningStep[] {
+  if (!effective?.wasPriorityOverrideActive || !effective.isAllowed) return [];
+
+  return (effective.suppressedReasoning ?? []).filter((denied) =>
+    denied.state === 'Deny'
+    && !(effective.gaveWayReasoning ?? []).some((step) =>
+      step.contributingRole === denied.contributingRole
+      && step.sourceNodeKey === denied.sourceNodeKey
+      && (step.contentTypeKey ?? null) === (denied.contentTypeKey ?? null)));
 }

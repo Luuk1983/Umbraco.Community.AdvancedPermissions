@@ -15,7 +15,7 @@ This viewer shows the **effective** (fully resolved) permission for any user or 
 
 ## Rules for one page type
 
-A rule can be limited to one page type (see **Concepts**). The table shows the result for each page, with those rules taken into account. In the reasoning such a rule has a line of its own, with the type behind the group: "Writers, only News item". The star marks the line that decided the result, also when one group has two rules on the same page that disagree.
+A rule can be limited to one page type (see **Concepts**). The table shows the result for each page, with those rules taken into account. In the reasoning such a rule has a line of its own, with the type behind the group: "Writers, only News item". The star marks the line that decided the result, also when one group has two rules on the same page that disagree. A dimmed line with "gives way to the rule for this page type" is a rule for all page types that didn't count, because the rule for the page type goes before it.
 
 ## Start nodes
 
